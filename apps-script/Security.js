@@ -16,7 +16,9 @@ function actionUrl_(op, id) {
     '&op=' + op + '&id=' + encodeURIComponent(id) + '&sig=' + sign_(op, id);
 }
 function checkApiKey_(key) {
-  if (!key || key !== prop_('API_KEY')) throw new Error('Clé invalide.');
+  // espaces et retours à la ligne ignorés : ils se glissent facilement lors d'un copier-coller
+  var expected = String(prop_('API_KEY') || '').trim();
+  if (!key || !expected || String(key).trim() !== expected) throw new Error('Clé invalide.');
 }
 function withLock_(fn) {
   var lock = LockService.getScriptLock();

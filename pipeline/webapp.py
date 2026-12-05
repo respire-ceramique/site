@@ -9,7 +9,7 @@ import urllib.request
 
 def call(action: str, **payload) -> dict:
     url = os.environ["RESPIRE_WEBAPP_URL"]
-    body = json.dumps({"action": action, "key": os.environ["RESPIRE_KEY"], **payload}).encode()
+    body = json.dumps({"action": action, "key": os.environ["RESPIRE_KEY"].strip(), **payload}).encode()
     # text/plain : Apps Script lit le corps tel quel ; la redirection 302 de Google
     # est suivie automatiquement (en GET, comme attendu).
     req = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "text/plain"})
