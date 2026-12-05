@@ -86,7 +86,7 @@ function sendReservationMail_(p, r, isReminder) {
   var photos = json_(p.photos, []);
   var days = Math.floor(daysSince_(r.creeLe));
   var html = layout_(
-    '<h2 style="margin:0 0 12px">' + (isReminder ? 'Rappel : ' : '') + esc_(title_(p)) + ' réservé par ' + esc_(r.prenom) + '</h2>' +
+    '<h2 style="margin:0 0 12px">' + (isReminder ? 'Rappel – ' : '') + 'Réservation de ' + esc_(r.prenom) + ' : ' + esc_(title_(p)) + '</h2>' +
     (isReminder ? '<p>Réservé depuis ' + days + ' jours. Où en es-tu ? Un clic suffit pour clore.</p>' : '') +
     imagesHtml_(photos.slice(0, 1), inline, 'p', 160) +
     '<table style="margin:12px 0;border-collapse:collapse">' +
@@ -99,7 +99,7 @@ function sendReservationMail_(p, r, isReminder) {
     button_('Vendue', actionUrl_('sold', r.id), '#2f7d4a') +
     button_('Annuler la réservation', actionUrl_('cancel', r.id), '#a33b3b'));
   var opts = isEmail_(r.contact) ? { replyTo: r.contact } : {};
-  send_(adminEmail_(), 'Respire · ' + (isReminder ? 'Rappel : ' : 'Réservation : ') + title_(p) + ' par ' + r.prenom, html, inline, opts);
+  send_(adminEmail_(), 'Respire · ' + (isReminder ? 'Rappel – ' : '') + 'Réservation de ' + r.prenom + ' : ' + title_(p), html, inline, opts);
 }
 
 /** Au visiteur qui avait demandé à être prévenu. */

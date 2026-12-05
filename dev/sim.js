@@ -163,7 +163,7 @@ function runPipeline(kind) {
     log(`GitHub Actions (simulé) : ${kind} démarre`);
     const child = spawn(PY, [script], {
       cwd: ROOT,
-      env: { ...process.env, RESPIRE_WEBAPP_URL: BASE + "/exec", RESPIRE_KEY: API_KEY, RESPIRE_SITE_DIR: SITE_OUT },
+      env: { ...process.env, RESPIRE_WEBAPP_URL: BASE + "/exec", RESPIRE_KEY: API_KEY, RESPIRE_SITE_DIR: SITE_OUT, RESPIRE_DEMO_TEXTS: path.join(ROOT, "dev/demo_texts.json") },
     });
     let out = "";
     child.stdout.on("data", (d) => (out += d));

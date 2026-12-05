@@ -5,3 +5,8 @@ dev/state/
 .DS_Store
 dev/photos-instagram/
 apps-script/.clasp.json
+design/maquettes/img/
+design/captures/
+design/guide/ecrans/
+design/*.pdf
+design/guide/*.pdf

@@ -77,14 +77,14 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert.deepStrictEqual(await api({ action: "notify", pieceId: bolId, email: "marc@exemple.test" }), { ok: true });
   ok("réservation : la pièce passe en « réservée », une 2e réservation est refusée, alerte enregistrée");
 
-  const resaMail = lastMail((m) => /Réservation : Bol par Léa/.test(m.subject));
+  const resaMail = lastMail((m) => /Réservation de Léa : Bol/.test(m.subject));
   assert(resaMail && resaMail.replyTo === "lea@exemple.test" && links(resaMail).some((l) => l.startsWith("mailto:lea@")));
   ok("mail de réservation à Yara : Répondre, Vendue, Annuler");
 
   await post("/admin/daily", "days=6");
   assert(!lastMail((m) => /Rappel/.test(m.subject)), "pas de relance avant J+7");
   await post("/admin/daily", "days=1");
-  assert(lastMail((m) => /Rappel : Bol par Léa/.test(m.subject)), "relance J+7");
+  assert(lastMail((m) => /Rappel – Réservation de Léa : Bol/.test(m.subject)), "relance J+7");
   await post("/admin/daily", "days=3");
   assert.strictEqual(state().outbox.filter((m) => /Rappel/.test(m.subject)).length, 1, "pas de relance à J+10");
   await post("/admin/daily", "days=4");
@@ -98,7 +98,7 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   ok("annulation : la pièce redevient disponible et la personne en attente est prévenue");
 
   await api({ action: "reserve", pieceId: bolId, prenom: "Zoé", contact: "06 12 34 56 78" });
-  const resa2 = lastMail((m) => /Bol par Zoé/.test(m.subject));
+  const resa2 = lastMail((m) => /Réservation de Zoé : Bol/.test(m.subject));
   assert(links(resa2).some((l) => l === "sms:0612345678"));
   assert.match(await click(links(resa2).find((l) => /op=sold/.test(l))), /Bravo/);
   assert.strictEqual((await status())[bolId], "vendue");

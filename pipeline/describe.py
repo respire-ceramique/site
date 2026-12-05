@@ -52,7 +52,12 @@ def _jpeg_b64(path: str, side: int = 1024) -> str:
 
 def describe(piece_type: str, dims_text: str, photos: list[str], cfg: dict) -> dict:
     key = os.environ.get("GEMINI_API_KEY")
-    if not key:
+    if not key:  # mode démo / simulateur uniquement
+        demo = os.environ.get("RESPIRE_DEMO_TEXTS")
+        if demo and os.path.exists(demo):
+            texts = json.load(open(demo, encoding="utf-8"))
+            if piece_type in texts:
+                return {"type": piece_type, "phrase": texts[piece_type], "doute": ""}
         return {"type": piece_type, "phrase": f"[Démo, sans Gemini] Un joli {piece_type} fait main.",
                 "doute": "Texte de démonstration : clé Gemini absente."}
     parts = [{"text": PROMPT.format(type=piece_type, dims=dims_text, style=" / ".join(STYLE))}]
