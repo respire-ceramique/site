@@ -185,7 +185,7 @@ function statusMap_() {
 }
 
 function dispatch_(type) {
-  var repo = prop_('GITHUB_REPO'), token = prop_('GITHUB_TOKEN');
+  var repo = githubRepo_(), token = prop_('GITHUB_TOKEN');
   if (!repo || !token) { console.warn('GitHub non configuré : ' + type + ' non envoyé.'); return; }
   var res = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/dispatches', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,

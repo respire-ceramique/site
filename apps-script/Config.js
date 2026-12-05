@@ -4,8 +4,8 @@
  *   SHEET_ID, INBOX_ID, ONLINE_ID, SOLD_ID   : créés par setup()
  *   SECRET    : signe les boutons des mails (créé par setup())
  *   API_KEY   : clé partagée avec GitHub Actions (créée par setup())
- *   GITHUB_REPO  : « compte/depot » ; GITHUB_TOKEN : jeton à portée limitée au dépôt
- *   WEBAPP_URL   : URL /exec du déploiement « application web »
+ *   GITHUB_TOKEN : jeton à portée limitée au dépôt (seul secret à saisir à la main)
+ *   GITHUB_REPO, WEBAPP_URL : facultatifs, remplacent les valeurs de CFG
  *   ADMIN_EMAIL  : destinataire des mails de gestion (par défaut : le compte de Yara)
  */
 var CFG = {
@@ -15,6 +15,9 @@ var CFG = {
   SOLD: 'Vendues',
   SHEET_NAME: 'Respire – registre',
   SITE_URL: 'https://respire-ceramique.fr',
+  // Valeurs publiques (non secrètes) ; une propriété du script du même nom les remplace.
+  GITHUB_REPO: 'respire-ceramique/site',
+  WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbx5sY3tkEifk12lhe20Ggt-56_XnTZKuY0uX73SysPTlxPI9wpe9SapVWY0AAiyYSI/exec',
   SENDER_NAME: 'Respire',
   STABLE_MINUTES: 10,      // dossier inchangé depuis N minutes => dépôt terminé
   MIN_PHOTOS: 3,           // 2 photos de mesure + au moins 1 de présentation
@@ -28,7 +31,8 @@ function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k
 function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, v); }
 function now_() { return new Date(); }
 function adminEmail_() { return prop_('ADMIN_EMAIL') || Session.getEffectiveUser().getEmail(); }
-function webappUrl_() { return prop_('WEBAPP_URL') || ScriptApp.getService().getUrl(); }
+function webappUrl_() { return prop_('WEBAPP_URL') || CFG.WEBAPP_URL || ScriptApp.getService().getUrl(); }
+function githubRepo_() { return prop_('GITHUB_REPO') || CFG.GITHUB_REPO; }
 function newId_(prefix) {
   var d = Utilities.formatDate(now_(), 'Europe/Paris', 'yyyyMMdd');
   return (prefix ? slug_(prefix) + '-' : '') + d + '-' + Utilities.getUuid().replace(/-/g, '').slice(0, 5);
