@@ -43,7 +43,10 @@ jobs:
           RESPIRE_WEBAPP_URL: ${{ secrets.RESPIRE_WEBAPP_URL }}
           RESPIRE_KEY: ${{ secrets.RESPIRE_KEY }}
       - name: Brancher le site sur Apps Script
-        run: printf 'window.RESPIRE = { api: "%s" };\n' "${{ secrets.RESPIRE_WEBAPP_URL }}" > site/assets/config.js
+        env:
+          API_URL: ${{ secrets.RESPIRE_WEBAPP_URL }}
+        run: |
+          printf 'window.RESPIRE = { api: "%s" };\n' "$API_URL" > site/assets/config.js
       - name: Enregistrer les changements du catalogue
         if: github.event_name != 'push'
         run: |
