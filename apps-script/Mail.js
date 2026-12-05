@@ -1,0 +1,115 @@
+/** Mails envoyés depuis le Gmail de Yara. Des boutons (liens), jamais de formulaires dans le mail. */
+
+function esc_(s) {
+  return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function cm_(mm) { return mm ? String(Math.round(Number(mm)) / 10).replace('.', ',') + ' cm' : ''; }
+function dimsText_(p) {
+  var parts = [];
+  if (p.hauteur_mm) parts.push('hauteur ' + cm_(p.hauteur_mm));
+  if (p.diametre_mm) parts.push('diamètre ' + cm_(p.diametre_mm));
+  if (p.longueur_mm) parts.push('longueur ' + cm_(p.longueur_mm));
+  if (p.largeur_mm) parts.push('largeur ' + cm_(p.largeur_mm));
+  return parts.join(' · ') || 'dimensions non mesurées';
+}
+function title_(p) { var t = String(p.type || 'pièce'); return t.charAt(0).toUpperCase() + t.slice(1); }
+
+function button_(label, url, color) {
+  return '<a href="' + esc_(url) + '" style="display:inline-block;margin:6px 8px 6px 0;padding:12px 20px;' +
+    'border-radius:24px;background:' + (color || '#2f4aa0') + ';color:#fff;text-decoration:none;font-weight:600">' +
+    esc_(label) + '</a>';
+}
+
+function layout_(inner) {
+  return '<div style="font-family:Helvetica,Arial,sans-serif;color:#2b2b2b;max-width:620px;line-height:1.5">' +
+    inner + '<p style="color:#888;font-size:12px;margin-top:28px">Respire · message automatique</p></div>';
+}
+
+/** Vignette d'une photo Drive (null si Drive n'en a pas encore calculé). */
+function thumb_(fileId) {
+  try { return DriveApp.getFileById(fileId).getThumbnail(); } catch (e) { return null; }
+}
+
+function imagesHtml_(ids, inline, prefix, size, opacity) {
+  return ids.map(function (id, i) {
+    var b = thumb_(id);
+    if (!b) return '<span style="font-size:12px;color:#888">[aperçu indisponible]</span> ';
+    var cid = prefix + i;
+    inline[cid] = b;
+    return '<img src="cid:' + cid + '" style="width:' + size + 'px;height:' + size + 'px;object-fit:cover;' +
+      'border-radius:8px;margin:0 6px 6px 0;opacity:' + (opacity || 1) + '">';
+  }).join('');
+}
+
+function send_(to, subject, html, inline, opts) {
+  var o = { htmlBody: html, name: CFG.SENDER_NAME, inlineImages: inline || {} };
+  if (opts) Object.keys(opts).forEach(function (k) { o[k] = opts[k]; });
+  GmailApp.sendEmail(to, subject, html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), o);
+}
+
+/** Mail récapitulatif après analyse : Publier / Corriger. */
+function sendProposalMail_(p) {
+  var inline = {};
+  var a = json_(p.analyse, {});
+  var photos = json_(p.photos, []), mesure = json_(p.photosMesure, []);
+  var alertes = (a.alertes || []).map(function (x) { return '<li>' + esc_(x) + '</li>'; }).join('');
+  var html = layout_(
+    '<h2 style="margin:0 0 4px">' + esc_(title_(p)) + ' : prêt à publier ?</h2>' +
+    '<p style="margin:0 0 16px;color:#666">Rien ne part en ligne sans ton clic.</p>' +
+    '<p style="margin:0"><b>Photos retenues pour le site</b></p>' + imagesHtml_(photos, inline, 'p', 140) +
+    '<p style="margin:12px 0 0"><b>Photos de mesure écartées</b> <span style="color:#888">(jamais publiées)</span></p>' +
+    imagesHtml_(mesure, inline, 'm', 80, 0.6) +
+    '<table style="margin:16px 0;border-collapse:collapse">' +
+    '<tr><td style="padding:4px 16px 4px 0;color:#666">Dimensions</td><td>' + esc_(dimsText_(p)) + '</td></tr>' +
+    '<tr><td style="padding:4px 16px 4px 0;color:#666">Prix suggéré</td><td><b>' + (p.prix ? esc_(p.prix) + ' €' : 'non calculé') + '</b>' +
+    (a.prix_explication ? ' <span style="color:#888;font-size:12px">(' + esc_(a.prix_explication) + ')</span>' : '') + '</td></tr>' +
+    '<tr><td style="padding:4px 16px 4px 0;color:#666;vertical-align:top">Texte</td><td><i>' + (esc_(p.description) || 'à écrire') + '</i></td></tr>' +
+    '</table>' +
+    (alertes ? '<div style="background:#fff4e0;border-radius:8px;padding:8px 14px;margin-bottom:12px"><b>À vérifier</b><ul style="margin:4px 0">' + alertes + '</ul></div>' : '') +
+    button_('Publier', actionUrl_('publish', p.id), '#2f7d4a') + button_('Corriger', actionUrl_('correct', p.id), '#8a6d3b'));
+  send_(adminEmail_(), 'Respire · ' + title_(p) + ' à valider' + (p.prix ? ' (' + p.prix + ' €)' : ''), html, inline);
+}
+
+function replyUrl_(p, r) {
+  if (isEmail_(r.contact)) {
+    return 'mailto:' + r.contact + '?subject=' + encodeURIComponent('Votre réservation chez Respire : ' + p.type) +
+      '&body=' + encodeURIComponent('Bonjour ' + r.prenom + ',\n\n');
+  }
+  return 'sms:' + String(r.contact).replace(/[^+0-9]/g, '');
+}
+
+/** Mail de réservation (et relances hebdomadaires). */
+function sendReservationMail_(p, r, isReminder) {
+  var inline = {};
+  var photos = json_(p.photos, []);
+  var days = Math.floor(daysSince_(r.creeLe));
+  var html = layout_(
+    '<h2 style="margin:0 0 12px">' + (isReminder ? 'Rappel : ' : '') + esc_(title_(p)) + ' réservé par ' + esc_(r.prenom) + '</h2>' +
+    (isReminder ? '<p>Réservé depuis ' + days + ' jours. Où en es-tu ? Un clic suffit pour clore.</p>' : '') +
+    imagesHtml_(photos.slice(0, 1), inline, 'p', 160) +
+    '<table style="margin:12px 0;border-collapse:collapse">' +
+    '<tr><td style="padding:4px 16px 4px 0;color:#666">Prénom</td><td>' + esc_(r.prenom) + '</td></tr>' +
+    '<tr><td style="padding:4px 16px 4px 0;color:#666">Contact</td><td>' + esc_(r.contact) + '</td></tr>' +
+    '<tr><td style="padding:4px 16px 4px 0;color:#666;vertical-align:top">Message</td><td>' + (esc_(r.message).replace(/\n/g, '<br>') || '<span style="color:#888">(aucun)</span>') + '</td></tr>' +
+    '<tr><td style="padding:4px 16px 4px 0;color:#666">Pièce</td><td>' + esc_(dimsText_(p)) + (p.prix ? ' · ' + esc_(p.prix) + ' €' : '') + '</td></tr>' +
+    '</table>' +
+    button_('Répondre à l\'acheteur', replyUrl_(p, r), '#2f4aa0') +
+    button_('Vendue', actionUrl_('sold', r.id), '#2f7d4a') +
+    button_('Annuler la réservation', actionUrl_('cancel', r.id), '#a33b3b'));
+  var opts = isEmail_(r.contact) ? { replyTo: r.contact } : {};
+  send_(adminEmail_(), 'Respire · ' + (isReminder ? 'Rappel : ' : 'Réservation : ') + title_(p) + ' par ' + r.prenom, html, inline, opts);
+}
+
+/** Au visiteur qui avait demandé à être prévenu. */
+function sendAvailableMail_(p, email) {
+  var url = CFG.SITE_URL + '/#' + encodeURIComponent(p.id);
+  var html = layout_(
+    '<p>Bonjour,</p><p>Bonne nouvelle : le ' + esc_(p.type) + ' que vous attendiez est de nouveau disponible.</p>' +
+    button_('Voir la pièce', url, '#2f4aa0') +
+    '<p>Premier arrivé, premier servi !</p><p>Yara · Respire</p>' +
+    '<p style="color:#888;font-size:12px">Vous recevez ce message une seule fois, parce que vous l\'avez demandé sur ' +
+    esc_(CFG.SITE_URL.replace(/^https?:\/\//, '')) + '. Votre adresse a été supprimée de nos listes.</p>');
+  send_(email, 'Respire · Le ' + p.type + ' que vous attendiez est disponible', html);
+}

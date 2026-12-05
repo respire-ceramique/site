@@ -1,0 +1,178 @@
+(function () {
+  "use strict";
+  var API = (window.RESPIRE || {}).api;
+  var pieces = [];
+  var current = null;
+  var filter = "tout";
+
+  function plural(t) {
+    var w = t.charAt(0).toUpperCase() + t.slice(1);
+    return /[sx]$/.test(w) ? w : w + "s";
+  }
+  function renderFilters(visible) {
+    var nav = document.getElementById("filters");
+    var counts = {};
+    visible.forEach(function (p) { counts[p.type] = (counts[p.type] || 0) + 1; });
+    var types = Object.keys(counts).sort();
+    nav.textContent = "";
+    if (types.length < 2) { filter = "tout"; return; }
+    if (filter !== "tout" && !counts[filter]) filter = "tout";
+    [["tout", "Tout", visible.length]].concat(types.map(function (t) { return [t, plural(t), counts[t]]; }))
+      .forEach(function (f) {
+        var b = el("button", "", f[1]);
+        b.type = "button";
+        b.appendChild(el("span", "", f[2]));
+        b.setAttribute("aria-pressed", String(filter === f[0]));
+        b.onclick = function () { filter = f[0]; render(); };
+        nav.appendChild(b);
+      });
+  }
+
+  function cm(mm) { return mm ? String(Math.round(mm) / 10).replace(".", ",") : ""; }
+  function dims(p) {
+    var out = [];
+    if (p.diametre_mm) out.push("Ø " + cm(p.diametre_mm) + " cm");
+    if (p.longueur_mm) out.push(cm(p.longueur_mm) + " × " + cm(p.largeur_mm) + " cm");
+    if (p.hauteur_mm) out.push("H " + cm(p.hauteur_mm) + " cm");
+    return out.join(" · ");
+  }
+  function title(p) { return p.type.charAt(0).toUpperCase() + p.type.slice(1); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function render() {
+    var grid = document.getElementById("grid");
+    grid.textContent = "";
+    var visible = pieces.filter(function (p) { return p.statut === "publiee" || p.statut === "reservee"; });
+    document.getElementById("empty").hidden = visible.length > 0;
+    renderFilters(visible);
+    visible.forEach(function (p) {
+      var card = el("article", "piece" + (p.statut === "reservee" ? " is-reserved" : ""));
+      card.id = p.id;
+      card.hidden = filter !== "tout" && p.type !== filter;
+      var fig = el("button", "photo");
+      fig.type = "button";
+      fig.setAttribute("aria-label", "Voir les photos : " + title(p));
+      if (p.photos[0]) {
+        var img = el("img");
+        img.src = p.photos[0].vignette;
+        img.alt = title(p) + (p.description ? " : " + p.description : "");
+        img.loading = "lazy";
+        fig.appendChild(img);
+      }
+      if (p.photos.length > 1) fig.appendChild(el("span", "count", p.photos.length + " photos"));
+      if (p.statut === "reservee") fig.appendChild(el("span", "badge", "Réservée"));
+      fig.onclick = function () { openViewer(p, 0); };
+      card.appendChild(fig);
+      var body = el("div", "body");
+      var head = el("div", "head");
+      head.appendChild(el("h3", "", title(p)));
+      if (p.prix) head.appendChild(el("span", "price", p.prix + " €"));
+      body.appendChild(head);
+      if (dims(p)) body.appendChild(el("p", "dims", dims(p)));
+      if (p.description) body.appendChild(el("p", "desc", p.description));
+      var btn = el("button", "btn" + (p.statut === "reservee" ? " btn-ghost" : ""),
+        p.statut === "reservee" ? "Me prévenir si elle se libère" : "Je la veux");
+      btn.type = "button";
+      btn.onclick = function () { p.statut === "reservee" ? openForm("notify", p) : openForm("want", p); };
+      body.appendChild(btn);
+      card.appendChild(body);
+      grid.appendChild(card);
+    });
+    if (location.hash) {
+      var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (target) { target.scrollIntoView({ block: "center" }); target.classList.add("flash"); }
+    }
+  }
+
+  // Visionneuse
+  var vIndex = 0, vPiece = null;
+  function openViewer(p, i) {
+    vPiece = p; vIndex = i;
+    showPhoto();
+    document.getElementById("viewer").showModal();
+  }
+  function showPhoto() {
+    var ph = vPiece.photos[vIndex];
+    var img = document.getElementById("viewer-img");
+    img.src = ph.src;
+    img.alt = title(vPiece) + " (photo " + (vIndex + 1) + "/" + vPiece.photos.length + ")";
+    document.querySelector(".viewer-nav").hidden = vPiece.photos.length < 2;
+  }
+  document.getElementById("prev").onclick = function () { vIndex = (vIndex - 1 + vPiece.photos.length) % vPiece.photos.length; showPhoto(); };
+  document.getElementById("next").onclick = function () { vIndex = (vIndex + 1) % vPiece.photos.length; showPhoto(); };
+
+  // Formulaires
+  function openForm(kind, p) {
+    current = p;
+    var dlg = document.getElementById(kind);
+    var form = dlg.querySelector("form");
+    form.reset();
+    form.querySelector(".form-msg").textContent = "";
+    form.querySelector("button[type=submit]").disabled = false;
+    form.querySelector("button[type=submit]").hidden = false;
+    var thumb = document.getElementById("want-thumb");
+    if (thumb) thumb.src = p.photos[0] ? p.photos[0].vignette : "";
+    var label = document.getElementById("want-piece");
+    if (label) label.textContent = title(p) + (p.prix ? " · " + p.prix + " €" : "") + (dims(p) ? " · " + dims(p) : "");
+    dlg.showModal();
+  }
+  document.querySelectorAll("[data-close]").forEach(function (b) {
+    b.onclick = function () { b.closest("dialog").close(); };
+  });
+  document.querySelectorAll("dialog").forEach(function (d) {
+    d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+  });
+
+  function post(data) {
+    if (!API) return Promise.reject(new Error("Réservations pas encore branchées."));
+    return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json(); });
+  }
+
+  function handle(formId, action, onOk) {
+    var form = document.getElementById(formId);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = form.querySelector(".form-msg"), btn = form.querySelector("button[type=submit]");
+      var data = { action: action, pieceId: current.id };
+      new FormData(form).forEach(function (v, k) { data[k] = v; });
+      btn.disabled = true;
+      msg.className = "form-msg";
+      msg.textContent = "Envoi…";
+      post(data).then(function (res) {
+        if (res.ok) { btn.hidden = true; msg.textContent = onOk; return; }
+        msg.className = "form-msg err";
+        msg.textContent = res.error || "Une erreur est survenue.";
+        btn.disabled = false;
+        if (res.code === "deja_reservee") { current.statut = "reservee"; render(); }
+        if (res.code === "indisponible") { current.statut = "vendue"; render(); }
+      }).catch(function (err) {
+        msg.className = "form-msg err";
+        msg.textContent = (err && err.message) || "Connexion impossible. Vous pouvez aussi écrire à Yara sur Instagram.";
+        btn.disabled = false;
+      });
+    });
+  }
+  handle("want-form", "reserve", "Merci ! C'est noté, je vous recontacte très vite. Yara");
+  handle("notify-form", "notify", "C'est noté : vous serez prévenu(e) si elle se libère.");
+  document.getElementById("want").addEventListener("close", function () {
+    if (document.querySelector("#want-form button[type=submit]").hidden) { current.statut = "reservee"; render(); }
+  });
+
+  // Chargement : catalogue publié + statut en direct (« Réservée » sans attendre la mise à jour du site)
+  fetch("data/pieces.json?t=" + Date.now()).then(function (r) { return r.json(); }).then(function (list) {
+    pieces = list;
+    render();
+    if (!API) return;
+    fetch(API + "?action=status").then(function (r) { return r.json(); }).then(function (s) {
+      if (!s.ok) return;
+      pieces.forEach(function (p) { if (s.pieces[p.id]) p.statut = s.pieces[p.id]; });
+      render();
+    }).catch(function () { /* le catalogue publié suffit */ });
+  });
+})();

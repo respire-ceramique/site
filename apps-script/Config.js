@@ -1,0 +1,39 @@
+/**
+ * Respire : automatisation sur le compte Google de Yara.
+ * Réglages. Les secrets sont dans les « Propriétés du script » (jamais dans le code) :
+ *   SHEET_ID, INBOX_ID, ONLINE_ID, SOLD_ID   : créés par setup()
+ *   SECRET    : signe les boutons des mails (créé par setup())
+ *   API_KEY   : clé partagée avec GitHub Actions (créée par setup())
+ *   GITHUB_REPO  : « compte/depot » ; GITHUB_TOKEN : jeton à portée limitée au dépôt
+ *   WEBAPP_URL   : URL /exec du déploiement « application web »
+ *   ADMIN_EMAIL  : destinataire des mails de gestion (par défaut : le compte de Yara)
+ */
+var CFG = {
+  ROOT_FOLDER: 'Respire',
+  INBOX: 'À publier',
+  ONLINE: 'En ligne',
+  SOLD: 'Vendues',
+  SHEET_NAME: 'Respire – registre',
+  SITE_URL: 'https://respire-ceramique.fr',
+  SENDER_NAME: 'Respire',
+  STABLE_MINUTES: 10,      // dossier inchangé depuis N minutes => dépôt terminé
+  MIN_PHOTOS: 3,           // 2 photos de mesure + au moins 1 de présentation
+  REMIND_DAYS: 7,          // relance à J+7 puis chaque semaine
+  RESERVE_PER_HOUR: 5,     // garde-fou contre les réservations en rafale
+  PURGE_MONTHS: 12,        // A_VALIDER : durée de conservation des données d'acheteurs
+  ANALYSE_RETRY_MINUTES: 60
+};
+
+function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
+function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, v); }
+function now_() { return new Date(); }
+function adminEmail_() { return prop_('ADMIN_EMAIL') || Session.getEffectiveUser().getEmail(); }
+function webappUrl_() { return prop_('WEBAPP_URL') || ScriptApp.getService().getUrl(); }
+function newId_(prefix) {
+  var d = Utilities.formatDate(now_(), 'Europe/Paris', 'yyyyMMdd');
+  return (prefix ? slug_(prefix) + '-' : '') + d + '-' + Utilities.getUuid().replace(/-/g, '').slice(0, 5);
+}
+function slug_(s) {
+  return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'piece';
+}

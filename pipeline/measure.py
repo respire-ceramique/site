@@ -1,0 +1,224 @@
+"""Mesure des pièces par traitement d'image classique (OpenCV, sans IA).
+
+Principe :
+- la carte Respire (rose, dimensions connues) donne l'échelle en pixels par mm ;
+- vue de dessus : l'ellipse ajustée sur le contour donne le diamètre
+  (ou longueur x largeur pour une pièce ovale) ;
+- vue de profil : le rectangle englobant donne hauteur et largeur.
+
+Sur la vue de dessus, la carte est posée au niveau de la base, mais le bord
+de la pièce est plus haut, donc plus près de l'objectif : il paraît plus grand.
+Si la photo indique la focale (EXIF « équivalent 35 mm ») et que la hauteur
+est connue, on corrige cet effet. Sinon, la mesure est signalée comme non corrigée.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image, ImageOps
+
+try:  # photos HEIC des iPhone
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+except ImportError:
+    pass
+
+EXIF_IFD = 0x8769
+FOCAL_35MM = 0xA405
+DIAG_35MM = 43.27  # diagonale d'un capteur 24x36 en mm
+
+
+@dataclass
+class Photo:
+    path: Path
+    img: np.ndarray
+    focal35: float | None
+    card: dict | None = None
+    contour: np.ndarray | None = None
+    ellipse_fit: float | None = None  # 1.0 = contour parfaitement elliptique
+
+
+@dataclass
+class Mesure:
+    hauteur_mm: float | None = None
+    diametre_mm: float | None = None
+    longueur_mm: float | None = None
+    largeur_mm: float | None = None
+    photo_dessus: str | None = None
+    photo_profil: str | None = None
+    photos_mesure: list[str] = field(default_factory=list)
+    alertes: list[str] = field(default_factory=list)
+
+
+def load(path: Path, max_side: int) -> Photo:
+    pil = ImageOps.exif_transpose(Image.open(path))
+    focal = None
+    try:
+        focal = pil.getexif().get_ifd(EXIF_IFD).get(FOCAL_35MM)
+        focal = float(focal) if focal else None
+    except Exception:
+        focal = None
+    pil = pil.convert("RGB")
+    scale = max_side / max(pil.size)
+    if scale < 1:
+        pil = pil.resize((round(pil.width * scale), round(pil.height * scale)), Image.LANCZOS)
+    img = cv2.cvtColor(np.asarray(pil), cv2.COLOR_RGB2BGR)
+    return Photo(path=Path(path), img=img, focal35=focal)
+
+
+def find_card(img: np.ndarray, cfg: dict) -> dict | None:
+    """Repère la carte rose. Renvoie son contour et l'échelle en px/mm."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    mask = np.zeros(hsv.shape[:2], np.uint8)
+    for lo, hi in cfg["hsv_roses"]:
+        mask |= cv2.inRange(hsv, np.array(lo), np.array(hi))
+    k = cv2.getStructuringElement(cv2.MORPH_RECT, (9, 9))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, k, iterations=2)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, k)
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    long_mm, short_mm = cfg["longueur_mm"], cfg["largeur_mm"]
+    target = long_mm / short_mm
+    min_area = img.shape[0] * img.shape[1] * 0.002
+    best = None
+    for c in contours:
+        area = cv2.contourArea(c)
+        if area < min_area:
+            continue
+        (cx, cy), (w, h), ang = cv2.minAreaRect(c)
+        lo_, sh_ = max(w, h), min(w, h)
+        if sh_ == 0:
+            continue
+        ratio_err = abs(lo_ / sh_ - target) / target
+        rectangularity = area / (w * h)
+        if ratio_err > cfg["tolerance_ratio"] or rectangularity < 0.8:
+            continue
+        if best is None or area > best["area"]:
+            ppm = (lo_ / long_mm + sh_ / short_mm) / 2
+            best = {
+                "area": area,
+                "box": cv2.boxPoints(((cx, cy), (w, h), ang)).astype(np.int32),
+                "px_per_mm": ppm,
+                "ratio_err": ratio_err,
+                "vertical": h > w if abs(ang) < 45 else w > h,
+            }
+    return best
+
+
+def segment_piece(img: np.ndarray, card_box: np.ndarray) -> np.ndarray | None:
+    """Sépare la pièce du fond uni : distance de couleur au fond (bords de l'image)."""
+    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)  # pas de flou : il élargirait les bords
+    h, w = lab.shape[:2]
+    b = max(4, int(min(h, w) * 0.03))
+    border = np.concatenate([lab[:b].reshape(-1, 3), lab[-b:].reshape(-1, 3),
+                             lab[:, :b].reshape(-1, 3), lab[:, -b:].reshape(-1, 3)])
+    bg = np.median(border, axis=0)
+    dist = np.linalg.norm(lab - bg, axis=2)
+    # seuil calé sur le « bruit » du fond lui-même : tout ce qui s'en écarte
+    # nettement est la pièce, même un liseré peu contrasté
+    border_d = np.linalg.norm(border - bg, axis=1)
+    thr = max(np.percentile(border_d, 99.5) * 1.5, 6.0)
+    mask = (dist > thr).astype(np.uint8) * 255
+    # retirer la carte (un peu élargie pour effacer son liseré)
+    card_mask = np.zeros_like(mask)
+    cv2.fillPoly(card_mask, [card_box], 255)
+    card_mask = cv2.dilate(card_mask, np.ones((15, 15), np.uint8))
+    mask[card_mask > 0] = 0
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, k)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, k, iterations=3)
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    if not contours:
+        return None
+    c = max(contours, key=cv2.contourArea)
+    if cv2.contourArea(c) < h * w * 0.002:
+        return None
+    return c
+
+
+def ellipse_fit(contour: np.ndarray) -> float:
+    """Rapport aire du contour / aire de l'ellipse ajustée (1.0 pour une ellipse)."""
+    if len(contour) < 5:
+        return 0.0
+    (_, _), (a, b), _ = cv2.fitEllipse(contour)
+    ea = math.pi * a * b / 4
+    return cv2.contourArea(contour) / ea if ea else 0.0
+
+
+def round_mm(v: float | None, step: int) -> float | None:
+    return None if v is None else float(round(v / step) * step)
+
+
+def measure_piece(paths: list[Path], cfg: dict) -> tuple[Mesure, list[str]]:
+    """Analyse toutes les photos d'une pièce.
+
+    Renvoie la mesure et la liste des photos de présentation (sans carte).
+    """
+    carte, mcfg = cfg["carte"], cfg["mesure"]
+    photos = [load(p, mcfg["cote_max_px"]) for p in paths]
+    m = Mesure()
+    with_card = []
+    for ph in photos:
+        ph.card = find_card(ph.img, carte)
+        if ph.card:
+            ph.contour = segment_piece(ph.img, ph.card["box"])
+            if ph.contour is not None:
+                ph.ellipse_fit = ellipse_fit(ph.contour)
+            with_card.append(ph)
+
+    presentation = [str(ph.path) for ph in photos if ph.card is None]
+    m.photos_mesure = [str(ph.path) for ph in with_card]
+
+    usable = [ph for ph in with_card if ph.contour is not None]
+    if len(with_card) < 2:
+        m.alertes.append(f"{len(with_card)} photo(s) avec la carte trouvée(s) au lieu de 2 : mesure incomplète.")
+    if len(with_card) > 2:
+        m.alertes.append(f"La carte apparaît sur {len(with_card)} photos : vérifier lesquelles sont des photos de mesure.")
+    if not usable:
+        m.alertes.append("Pièce non détourée : fond pas assez contrasté ?")
+        return m, presentation
+
+    # vue de dessus = contour le plus proche d'une ellipse ; vue de profil = une autre
+    usable.sort(key=lambda ph: abs(1 - ph.ellipse_fit))
+    top = usable[0] if abs(1 - usable[0].ellipse_fit) < 0.08 else None
+    profile = next((ph for ph in usable if ph is not top), None)
+
+    if profile is not None:
+        x, y, w, h = cv2.boundingRect(profile.contour)
+        ppm = profile.card["px_per_mm"]
+        m.hauteur_mm = h / ppm
+        m.largeur_mm = w / ppm
+        m.photo_profil = str(profile.path)
+    else:
+        m.alertes.append("Vue de profil non identifiée : hauteur inconnue.")
+
+    if top is not None:
+        (_, _), (a, b), _ = cv2.fitEllipse(top.contour)
+        ppm = top.card["px_per_mm"]
+        major, minor = max(a, b) / ppm, min(a, b) / ppm
+        factor = 1.0
+        if top.focal35 and m.hauteur_mm:
+            hh, ww = top.img.shape[:2]
+            f_px = top.focal35 * math.hypot(hh, ww) / DIAG_35MM
+            dist_base = f_px / ppm  # distance objectif-plan de la carte, en mm
+            if dist_base > m.hauteur_mm * 1.5:
+                factor = (dist_base - m.hauteur_mm) / dist_base
+        else:
+            m.alertes.append("Vue de dessus non corrigée de la perspective (focale EXIF ou hauteur manquante) : diamètre probablement surestimé.")
+        major, minor = major * factor, minor * factor
+        if minor / major > 0.92:
+            m.diametre_mm = (major + minor) / 2
+            m.largeur_mm = None  # le diamètre suffit pour une pièce ronde
+        else:
+            m.longueur_mm, m.largeur_mm = major, minor
+        m.photo_dessus = str(top.path)
+    else:
+        m.alertes.append("Vue de dessus non identifiée.")
+
+    step = mcfg["arrondi_mm"]
+    for k in ("hauteur_mm", "diametre_mm", "longueur_mm", "largeur_mm"):
+        setattr(m, k, round_mm(getattr(m, k), step))
+    return m, presentation

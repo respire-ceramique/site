@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+/*
+ * Test de bout en bout sur le simulateur (dev/sim.js doit tourner : node dev/sim.js).
+ * Rejoue le parcours complet : dépôt -> analyse -> mail -> Publier / Corriger ->
+ * réservation -> alerte -> relances J+7 -> annulation -> réservation -> vendue ->
+ * vente par déplacement manuel du dossier.
+ * Usage : node tests/e2e.js
+ */
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const assert = require("assert");
+const ROOT = path.resolve(__dirname, "..");
+const B = "http://localhost:" + (process.env.PORT || 8787);
+const STATE = path.join(ROOT, "dev/state/state.json");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const state = () => JSON.parse(fs.readFileSync(STATE, "utf8"));
+const post = (url, body) => fetch(B + url, { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), redirect: "manual" });
+const api = async (d) => (await post("/exec", d)).json();
+const status = async () => (await (await fetch(B + "/exec?action=status")).json()).pieces;
+const links = (m) => [...m.html.matchAll(/href="([^"]+)"/g)].map((x) => x[1].replace(/&amp;/g, "&"));
+const lastMail = (pred) => state().outbox.filter(pred).pop();
+async function click(url) {
+  const u = new URL(url);
+  const r = await (await post("/run", { fn: "runAction", args: [u.searchParams.get("op"), u.searchParams.get("id"), u.searchParams.get("sig")] })).json();
+  return r.ok ? r.result : "ERREUR " + r.error;
+}
+async function until(fn, label, ms = 60000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { const v = await fn(); if (v) return v; await sleep(500); }
+  throw new Error("Délai dépassé : " + label);
+}
+const site = () => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, "dev/state/site/data/pieces.json"), "utf8")); } catch (e) { return []; } };
+let n = 0;
+const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
+
+(async () => {
+  await post("/admin/reset", "");
+  await post("/admin/scan", "");
+  await until(() => state().outbox.length >= 5, "5 mails de validation", 120000);
+  const proposals = state().outbox.filter((m) => /à valider/.test(m.subject));
+  assert.strictEqual(proposals.length, 5);
+  ok("dépôt détecté, 5 pièces analysées, 5 mails « à valider »");
+  const vaseMail = proposals.find((m) => /Vase/.test(m.subject));
+  assert(/hauteur 21 cm · diamètre 11 cm/.test(vaseMail.html), "dimensions du vase");
+  assert(/Photos de mesure écartées/.test(vaseMail.html) && /mail\d+_m1/.test(vaseMail.html), "photos de mesure listées");
+  ok("mail : dimensions mesurées, photos retenues et photos de mesure écartées");
+
+  const pub = (m) => links(m).find((l) => /op=publish/.test(l));
+  const id = (m) => new URL(pub(m)).searchParams.get("id");
+  assert.match(await click(pub(vaseMail)), /C'est parti/);
+  assert.match(await click(pub(vaseMail).replace(/sig=[^&]+/, "sig=faux")), /ERREUR Lien invalide/);
+  ok("Publier fonctionne ; un lien à la signature modifiée est refusé");
+
+  const bolMail = proposals.find((m) => /Bol/.test(m.subject));
+  const corr = new URL(links(bolMail).find((l) => /action=correct/.test(l)));
+  const r = await (await post("/run", { fn: "saveCorrection", args: [corr.searchParams.get("id"), corr.searchParams.get("sig"),
+    { type: "bol", prix: "28", hauteur_cm: "7", diametre_cm: "13", description: "Texte corrigé.", photos: [] }, true] })).json();
+  assert(!r.ok && /au moins une photo/.test(r.error), "publication refusée sans photo");
+  assert.strictEqual(JSON.parse(state().sheets[state().props.SHEET_ID].Pieces.find((x) => x[0] === corr.searchParams.get("id"))[12]).length, 2, "rien enregistré");
+  ok("Corriger : refusé sans photo cochée, et rien n'est enregistré");
+
+  const bolId = id(bolMail), vaseId = id(vaseMail);
+  await until(async () => site().some((p) => p.id === vaseId), "vase sur le site");
+  const photoFiles = fs.readdirSync(path.join(ROOT, "dev/state/site/images", vaseId));
+  const vasePhotos = site().find((p) => p.id === vaseId).photos.length;
+  const presentation = fs.readdirSync(path.join(ROOT, "dev/drive/Respire/En ligne/vase")).length - 2; // moins les 2 photos de mesure
+  assert.strictEqual(vasePhotos, presentation, "toutes les photos de présentation, et elles seules");
+  assert.strictEqual(photoFiles.length, 2 * vasePhotos, "grande image + vignette par photo");
+  ok(`le site reçoit le vase avec ${vasePhotos} photo(s) de présentation ; les photos de mesure ne sont pas publiées`);
+
+  assert.match(await click(pub(bolMail)), /C'est parti/);
+  await until(async () => (await status())[bolId] === "publiee", "bol publié");
+  assert.deepStrictEqual(await api({ action: "reserve", pieceId: bolId, prenom: "Léa", contact: "lea@exemple.test", message: "Samedi ?" }), { ok: true });
+  assert.strictEqual((await status())[bolId], "reservee");
+  assert.strictEqual((await api({ action: "reserve", pieceId: bolId, prenom: "Zoé", contact: "0612345678" })).code, "deja_reservee");
+  assert.deepStrictEqual(await api({ action: "notify", pieceId: bolId, email: "marc@exemple.test" }), { ok: true });
+  ok("réservation : la pièce passe en « réservée », une 2e réservation est refusée, alerte enregistrée");
+
+  const resaMail = lastMail((m) => /Réservation : Bol par Léa/.test(m.subject));
+  assert(resaMail && resaMail.replyTo === "lea@exemple.test" && links(resaMail).some((l) => l.startsWith("mailto:lea@")));
+  ok("mail de réservation à Yara : Répondre, Vendue, Annuler");
+
+  await post("/admin/daily", "days=6");
+  assert(!lastMail((m) => /Rappel/.test(m.subject)), "pas de relance avant J+7");
+  await post("/admin/daily", "days=1");
+  assert(lastMail((m) => /Rappel : Bol par Léa/.test(m.subject)), "relance J+7");
+  await post("/admin/daily", "days=3");
+  assert.strictEqual(state().outbox.filter((m) => /Rappel/.test(m.subject)).length, 1, "pas de relance à J+10");
+  await post("/admin/daily", "days=4");
+  assert.strictEqual(state().outbox.filter((m) => /Rappel/.test(m.subject)).length, 2, "relance J+14");
+  ok("relances : J+7 puis J+14, rien entre les deux");
+
+  const cancel = links(resaMail).find((l) => /op=cancel/.test(l));
+  assert.match(await click(cancel), /1 personne\(s\) prévenue/);
+  assert.strictEqual((await status())[bolId], "publiee");
+  assert(lastMail((m) => m.to === "marc@exemple.test" && /disponible/.test(m.subject)));
+  ok("annulation : la pièce redevient disponible et la personne en attente est prévenue");
+
+  await api({ action: "reserve", pieceId: bolId, prenom: "Zoé", contact: "06 12 34 56 78" });
+  const resa2 = lastMail((m) => /Bol par Zoé/.test(m.subject));
+  assert(links(resa2).some((l) => l === "sms:0612345678"));
+  assert.match(await click(links(resa2).find((l) => /op=sold/.test(l))), /Bravo/);
+  assert.strictEqual((await status())[bolId], "vendue");
+  assert(fs.existsSync(path.join(ROOT, "dev/drive/Respire/Vendues/bol")));
+  await until(async () => !site().some((p) => p.id === bolId), "bol retiré du site");
+  assert(!fs.existsSync(path.join(ROOT, "dev/state/site/images", bolId)));
+  ok("Vendue : retirée du site (photos comprises), dossier déplacé dans « Vendues »");
+
+  fs.renameSync(path.join(ROOT, "dev/drive/Respire/En ligne/vase"), path.join(ROOT, "dev/drive/Respire/Vendues/vase"));
+  await post("/admin/scan", "");
+  assert.strictEqual((await status())[vaseId], "vendue");
+  ok("vente manuelle : dossier déplacé dans « Vendues » à la main => pièce vendue");
+
+  console.log(`\n${n} vérifications réussies.`);
+})().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });

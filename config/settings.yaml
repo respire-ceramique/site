@@ -1,0 +1,30 @@
+# Réglages partagés par le pipeline Python.
+# Les valeurs marquées A_VERIFIER ne sont pas confirmées.
+
+carte:
+  # Dimensions de la carte de visite Respire, en millimètres.
+  # A_VERIFIER : 85 x 55 est le format standard ; mesurer la vraie carte.
+  longueur_mm: 85
+  largeur_mm: 55
+  # Couleur de la carte (rose, logo bleu, constaté sur Instagram).
+  # Plages HSV OpenCV (H 0-179). A ajuster sur les vraies photos.
+  hsv_roses:
+    - [[140, 25, 130], [179, 160, 255]]
+    - [[0, 25, 130], [8, 160, 255]]
+  tolerance_ratio: 0.18
+
+mesure:
+  cote_max_px: 1600        # les photos sont réduites avant analyse
+  arrondi_mm: 5            # arrondi des dimensions affichées
+
+gemini:
+  # A_VERIFIER : nom du modèle disponible en offre gratuite au moment de la mise en service.
+  modele: gemini-2.5-flash
+  max_photos: 3
+
+site:
+  nom: Respire
+  instagram: respire.ceramique
+  ville: Saint-Didier-au-Mont-d'Or
+  photo_cote_px: 1600
+  vignette_cote_px: 640

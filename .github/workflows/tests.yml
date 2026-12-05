@@ -1,0 +1,29 @@
+# Vérifie la mécanique à chaque modification : mesure sur images de synthèse
+# et parcours complet sur le simulateur (aucun compte Google nécessaire).
+name: Tests
+on:
+  push:
+    paths: ["pipeline/**", "apps-script/**", "dev/**", "tests/**", "site/assets/**", "config/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m venv .venv && .venv/bin/pip install -r pipeline/requirements.txt
+      - name: Mesure sur pièces de synthèse
+        run: .venv/bin/python dev/make_fake_pieces.py /tmp/fake/drive && .venv/bin/python tests/test_measure.py "/tmp/fake/drive"
+      - name: Parcours complet sur le simulateur
+        run: |
+          node dev/sim.js > /tmp/sim.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8787/exec?action=status >/dev/null && break; sleep 1; done
+          node tests/e2e.js || (cat /tmp/sim.log; exit 1)

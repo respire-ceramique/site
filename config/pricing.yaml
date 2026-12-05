@@ -1,0 +1,39 @@
+# Grille de prix suggérés : type x dimension principale.
+# FICTIF : ces montants servent seulement à tester la mécanique.
+# À remplacer par les prix actuels de Yara et l'étude de marché.
+#
+# Pour chaque type : la dimension qui fait le prix, puis des paliers
+# « jusqu'à N mm -> prix en euros ». Au-delà du dernier palier :
+# prix du dernier palier + increment_par_cm pour chaque cm en plus.
+
+arrondi_euros: 5
+par_defaut:
+  dimension: plus_grande
+  paliers: [[100, 20], [200, 35]]
+  increment_par_cm: 2
+
+types:
+  bol:
+    dimension: diametre_mm
+    paliers: [[90, 18], [130, 25], [170, 35]]
+    increment_par_cm: 2
+  tasse:
+    dimension: hauteur_mm
+    paliers: [[80, 20], [110, 26]]
+    increment_par_cm: 2
+  vase:
+    dimension: hauteur_mm
+    paliers: [[120, 30], [200, 45], [280, 65]]
+    increment_par_cm: 3
+  assiette:
+    dimension: diametre_mm
+    paliers: [[170, 22], [230, 30], [280, 38]]
+    increment_par_cm: 2
+  porte-savon:
+    dimension: longueur_mm
+    paliers: [[130, 15], [160, 18]]
+    increment_par_cm: 1
+  pichet:
+    dimension: hauteur_mm
+    paliers: [[150, 40], [220, 55]]
+    increment_par_cm: 3

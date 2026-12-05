@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+dev/drive/
+dev/state/
+.DS_Store
+dev/photos-instagram/

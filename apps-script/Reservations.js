@@ -1,0 +1,106 @@
+/** Réservations, alertes « Me prévenir », relances et purge. */
+
+function clean_(v, max) { return String(v || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max); }
+function isEmail_(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+function isPhone_(v) { return /^[+0-9][0-9 .\-]{7,18}$/.test(v); }
+
+/** Formulaire « Je la veux » du site. */
+function reserve_(d) {
+  if (d.website) return { ok: true };  // champ piège rempli : robot, on ignore en silence
+  var prenom = clean_(d.prenom, 60), contact = clean_(d.contact, 120), message = clean_(d.message, 1500);
+  if (!prenom) return { ok: false, code: 'champ', error: 'Merci d\'indiquer votre prénom.' };
+  if (!isEmail_(contact) && !isPhone_(contact)) return { ok: false, code: 'champ', error: 'Merci d\'indiquer un e-mail ou un téléphone valide.' };
+
+  var cache = CacheService.getScriptCache();
+  var count = Number(cache.get('reserve_count') || 0);
+  if (count >= CFG.RESERVE_PER_HOUR) return { ok: false, code: 'limite', error: 'Trop de demandes en ce moment, réessayez un peu plus tard.' };
+
+  var res = withLock_(function () {
+    var p = get_('Pieces', d.pieceId);
+    if (!p || (p.statut !== 'publiee' && p.statut !== 'reservee')) return { ok: false, code: 'indisponible', error: 'Cette pièce n\'est plus disponible.' };
+    if (p.statut === 'reservee') return { ok: false, code: 'deja_reservee', error: 'Quelqu\'un vient de la réserver.' };
+    var r = insert_('Reservations', { id: newId_('r'), pieceId: p.id, prenom: prenom, contact: contact,
+      message: message, creeLe: now_(), statut: 'ouverte', nbRelances: 0 });
+    update_('Pieces', p, { statut: 'reservee' });
+    return { ok: true, piece: p, resa: r };
+  });
+  if (!res.ok) return res;
+  cache.put('reserve_count', String(count + 1), 3600);
+  sendReservationMail_(res.piece, res.resa, false);
+  dispatch_('sync');
+  return { ok: true };
+}
+
+/** Bouton « Me prévenir si elle se libère ». */
+function notify_(d) {
+  if (d.website) return { ok: true };
+  var email = clean_(d.email, 120).toLowerCase();
+  if (!isEmail_(email)) return { ok: false, code: 'champ', error: 'Merci d\'indiquer un e-mail valide.' };
+  return withLock_(function () {
+    var p = get_('Pieces', d.pieceId);
+    if (!p || p.statut === 'vendue' || p.statut === 'retiree') return { ok: false, code: 'indisponible', error: 'Cette pièce n\'est plus disponible.' };
+    var dup = find_('Alertes', function (a) { return a.pieceId === p.id && a.email === email; });
+    if (!dup) insert_('Alertes', { id: newId_('a'), pieceId: p.id, email: email, creeLe: now_() });
+    return { ok: true };
+  });
+}
+
+/** Bouton « Annuler la réservation » : la pièce redevient disponible, on prévient les personnes en attente. */
+function cancel_(resaId) {
+  var out = withLock_(function () {
+    var r = get_('Reservations', resaId);
+    if (!r) throw new Error('Réservation inconnue.');
+    if (r.statut !== 'ouverte') return { msg: 'Cette réservation est déjà close (' + r.statut + ').' };
+    var p = get_('Pieces', r.pieceId);
+    update_('Reservations', r, { statut: 'annulee', closLe: now_() });
+    var alerts = [];
+    if (p && p.statut === 'reservee') {
+      update_('Pieces', p, { statut: 'publiee' });
+      alerts = all_('Alertes').filter(function (a) { return a.pieceId === p.id; });
+      alerts.forEach(function (a) { erase_('Alertes', a); });  // e-mail supprimé une fois utilisé
+    }
+    return { msg: 'Réservation annulée : la pièce est de nouveau disponible.' + (alerts.length ? ' ' + alerts.length + ' personne(s) prévenue(s).' : ''), piece: p, alerts: alerts };
+  });
+  if (out.piece) {
+    out.alerts.forEach(function (a) { sendAvailableMail_(out.piece, a.email); });
+    dispatch_('sync');
+  }
+  return out.msg;
+}
+
+/** Bouton « Vendue » : la pièce sort du site et son dossier passe dans « Vendues ». */
+function sold_(resaId) {
+  return withLock_(function () {
+    var r = get_('Reservations', resaId);
+    if (!r) throw new Error('Réservation inconnue.');
+    var p = get_('Pieces', r.pieceId);
+    if (r.statut === 'vendue' || (p && p.statut === 'vendue')) return 'Déjà notée comme vendue.';
+    if (r.statut !== 'ouverte') throw new Error('Cette réservation a été annulée : la pièce n\'est pas réservée par cette personne.');
+    markSold_(p, 'vendue');
+    try { DriveApp.getFolderById(p.dossierId).moveTo(DriveApp.getFolderById(prop_('SOLD_ID'))); } catch (e) { console.warn(e); }
+    return 'Bravo ! La pièce est notée comme vendue et retirée du site.';
+  });
+}
+
+/** Déclencheur quotidien : relances, purge des données personnelles. */
+function dailyJob() {
+  var toRemind = withLock_(function () {
+    var list = [];
+    all_('Reservations').forEach(function (r) {
+      if (r.statut !== 'ouverte') return;
+      if (daysSince_(r.creeLe) >= CFG.REMIND_DAYS && daysSince_(r.derniereRelance) >= CFG.REMIND_DAYS - 0.1) {
+        update_('Reservations', r, { derniereRelance: now_(), nbRelances: Number(r.nbRelances || 0) + 1 });
+        list.push(r);
+      }
+    });
+    // Purge : réservations closes depuis plus de PURGE_MONTHS mois
+    all_('Reservations').forEach(function (r) {
+      if (r.statut !== 'ouverte' && daysSince_(r.closLe) > CFG.PURGE_MONTHS * 30.5) erase_('Reservations', r);
+    });
+    return list;
+  });
+  toRemind.forEach(function (r) {
+    var p = get_('Pieces', r.pieceId);
+    if (p) sendReservationMail_(p, r, true);
+  });
+}

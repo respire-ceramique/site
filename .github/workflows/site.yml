@@ -1,0 +1,59 @@
+# Met à jour et publie le site.
+# - « sync » (envoyé par Apps Script à chaque publication, réservation, annulation ou vente) :
+#   relit le registre, met à jour site/data et site/images, enregistre le changement ;
+# - une fois par jour, par sécurité ;
+# - à chaque modification du code du site.
+# Un push fait avec GITHUB_TOKEN ne relance pas de workflow : le déploiement se fait donc ici.
+name: Site
+on:
+  repository_dispatch:
+    types: [sync]
+  schedule:
+    - cron: "17 5 * * *"
+  push:
+    branches: [main]
+    paths: ["site/**"]
+  workflow_dispatch:
+concurrency:
+  group: site
+  cancel-in-progress: false
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+      - run: pip install -r pipeline/requirements.txt
+      - name: Synchroniser le catalogue
+        if: github.event_name != 'push'
+        run: python pipeline/sync.py
+        env:
+          RESPIRE_WEBAPP_URL: ${{ secrets.RESPIRE_WEBAPP_URL }}
+          RESPIRE_KEY: ${{ secrets.RESPIRE_KEY }}
+      - name: Brancher le site sur Apps Script
+        run: printf 'window.RESPIRE = { api: "%s" };\n' "${{ secrets.RESPIRE_WEBAPP_URL }}" > site/assets/config.js
+      - name: Enregistrer les changements du catalogue
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "respire-bot"
+          git config user.email "respire-bot@users.noreply.github.com"
+          git add site/data site/images
+          git diff --cached --quiet || (git commit -m "Catalogue mis à jour" && git push)
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,196 @@
+/** Cycle de vie d'une pièce : dépôt dans Drive -> analyse -> validation -> en ligne -> vendue. */
+
+var IMAGE_RE = /\.(jpe?g|png|heic|webp)$/i;
+
+function listImages_(folder) {
+  var out = [], it = folder.getFiles();
+  while (it.hasNext()) {
+    var f = it.next();
+    if (IMAGE_RE.test(f.getName()) || /^image\//.test(f.getMimeType())) out.push(f);
+  }
+  out.sort(function (a, b) { return a.getName() < b.getName() ? -1 : 1; });
+  return out;
+}
+
+function typeFromFolder_(name) {
+  // « bol », « Bol 2 », « vase bleu » -> bol, bol, vase
+  var t = String(name).trim().toLowerCase().split(/[\s_(]+/)[0].replace(/[0-9]+$/, '');
+  return t.replace(/s$/, '') || 'pièce';
+}
+
+/** Déclencheur toutes les 10 minutes : détecte les dépôts et les ventes faites à la main. */
+function scanJob() {
+  withLock_(function () {
+    var inbox = DriveApp.getFolderById(prop_('INBOX_ID'));
+    var pieces = all_('Pieces');
+    var byFolder = {};
+    pieces.forEach(function (p) { byFolder[p.dossierId] = p; });
+    var needAnalysis = false;
+
+    var it = inbox.getFolders();
+    while (it.hasNext()) {
+      var folder = it.next();
+      var n = listImages_(folder).length;
+      var p = byFolder[folder.getId()];
+      if (!p) {
+        insert_('Pieces', { id: newId_(typeFromFolder_(folder.getName())), dossierId: folder.getId(),
+          type: typeFromFolder_(folder.getName()), statut: 'depot', nbFichiers: n, vuLe: now_(), creeLe: now_() });
+        continue;
+      }
+      if (p.statut === 'depot') {
+        if (Number(p.nbFichiers) !== n) {
+          update_('Pieces', p, { nbFichiers: n, vuLe: now_() });          // dépôt en cours
+        } else if (n >= CFG.MIN_PHOTOS && daysSince_(p.vuLe) * 1440 >= CFG.STABLE_MINUTES) {
+          update_('Pieces', p, { statut: 'analyse', analyseLe: now_() });  // dépôt terminé
+          needAnalysis = true;
+        }
+      } else if (p.statut === 'proposee' && Number(p.nbFichiers) !== n) {
+        // Yara a ajouté ou retiré des photos après le mail : on recommence
+        update_('Pieces', p, { statut: 'depot', nbFichiers: n, vuLe: now_() });
+      } else if (p.statut === 'analyse' && daysSince_(p.analyseLe) * 1440 > CFG.ANALYSE_RETRY_MINUTES) {
+        update_('Pieces', p, { analyseLe: now_() });
+        needAnalysis = true;                                               // GitHub n'a pas répondu
+      }
+    }
+
+    // Vente faite en déplaçant le dossier dans « Vendues » à la main
+    var soldId = prop_('SOLD_ID');
+    pieces.forEach(function (p) {
+      if (p.statut !== 'publiee' && p.statut !== 'reservee') return;
+      var folder;
+      try { folder = DriveApp.getFolderById(p.dossierId); } catch (e) { folder = null; }
+      if (!folder || folder.isTrashed()) { markSold_(p, 'retiree'); return; }
+      var parents = folder.getParents();
+      while (parents.hasNext()) if (parents.next().getId() === soldId) { markSold_(p, 'vendue'); return; }
+    });
+
+    if (needAnalysis) dispatch_('analyse');
+  });
+}
+
+/** Pour GitHub : pièces à analyser, avec la liste de leurs photos. */
+function pendingForAnalysis_() {
+  return all_('Pieces').filter(function (p) { return p.statut === 'analyse'; }).map(function (p) {
+    var files = listImages_(DriveApp.getFolderById(p.dossierId)).map(function (f) {
+      return { id: f.getId(), name: f.getName(), mime: f.getMimeType() };
+    });
+    return { id: p.id, type: p.type, files: files };
+  });
+}
+
+/** Pour GitHub : contenu d'une photo d'une pièce suivie (et seulement celles-là). */
+function fileData_(fileId) {
+  var f = DriveApp.getFileById(fileId);
+  var parents = f.getParents(), ok = false;
+  var known = {};
+  all_('Pieces').forEach(function (p) { known[p.dossierId] = true; });
+  while (parents.hasNext()) if (known[parents.next().getId()]) ok = true;
+  if (!ok) throw new Error('Fichier hors du périmètre Respire.');
+  return { name: f.getName(), mime: f.getMimeType(), data: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
+
+/** Résultat d'analyse renvoyé par GitHub : on enregistre et on écrit à Yara. */
+function receiveAnalysis_(id, r) {
+  var p = withLock_(function () {
+    var p = get_('Pieces', id);
+    if (!p || p.statut !== 'analyse') return null;
+    return update_('Pieces', p, {
+      statut: 'proposee', hauteur_mm: r.hauteur_mm || '', diametre_mm: r.diametre_mm || '',
+      longueur_mm: r.longueur_mm || '', largeur_mm: r.largeur_mm || '',
+      prix: r.prix_suggere || '', description: r.description || '',
+      photos: r.photos || [], photosMesure: r.photos_mesure || [],
+      analyse: { alertes: r.alertes || [], type_suggere: r.type_suggere, prix_explication: r.prix_explication }
+    });
+  });
+  if (p) sendProposalMail_(p);
+  return !!p;
+}
+
+function missingForPublish_(p) {
+  var miss = [];
+  if (!json_(p.photos, []).length) miss.push('au moins une photo');
+  if (!(Number(p.prix) > 0)) miss.push('un prix');
+  return miss;
+}
+
+/** Bouton « Publier ». */
+function publish_(id) {
+  return withLock_(function () {
+    var p = get_('Pieces', id);
+    if (!p) throw new Error('Pièce inconnue.');
+    if (p.statut === 'publiee' || p.statut === 'reservee') return 'Cette pièce est déjà en ligne.';
+    if (p.statut !== 'proposee') throw new Error('Cette pièce ne peut pas être publiée (statut : ' + p.statut + ').');
+    var miss = missingForPublish_(p);
+    if (miss.length) throw new Error('Il manque ' + miss.join(' et ') + ' : utilisez « Corriger ».');
+    update_('Pieces', p, { statut: 'publiee', publieLe: now_() });
+    try { DriveApp.getFolderById(p.dossierId).moveTo(DriveApp.getFolderById(prop_('ONLINE_ID'))); } catch (e) { console.warn(e); }
+    dispatch_('sync');
+    return 'C\'est parti : la pièce sera en ligne d\'ici quelques minutes.';
+  });
+}
+
+/** Formulaire « Corriger ». data : champs modifiés ; publish : publier dans la foulée. */
+function saveCorrection(id, sig, data, publish) {
+  checkSig_('correct', id, sig);
+  var msg = withLock_(function () {
+    var p = get_('Pieces', id);
+    if (!p) throw new Error('Pièce inconnue.');
+    if (p.statut === 'vendue' || p.statut === 'retiree') throw new Error('Pièce déjà vendue ou retirée.');
+    var num = function (v) { v = String(v || '').replace(',', '.'); return v === '' ? '' : Math.round(Number(v) * 10); };
+    var all = json_(p.photos, []).concat(json_(p.photosMesure, []));
+    var keep = (data.photos || []).filter(function (f) { return all.indexOf(f) >= 0; });
+    if (publish && !keep.length) throw new Error('Cochez au moins une photo à publier.');
+    update_('Pieces', p, {
+      type: slug_(data.type || p.type),
+      hauteur_mm: num(data.hauteur_cm), diametre_mm: num(data.diametre_cm),
+      longueur_mm: num(data.longueur_cm), largeur_mm: num(data.largeur_cm),
+      prix: Number(String(data.prix).replace(',', '.')) || '',
+      description: String(data.description || '').slice(0, 600),
+      photos: keep, photosMesure: all.filter(function (f) { return keep.indexOf(f) < 0; })
+    });
+    if (p.statut === 'publiee' || p.statut === 'reservee') { dispatch_('sync'); return 'Modifications enregistrées ; le site se met à jour.'; }
+    return 'Modifications enregistrées.';
+  });
+  return publish ? publish_(id) : msg;
+}
+
+function markSold_(p, statut) {
+  update_('Pieces', p, { statut: statut });
+  all_('Reservations').forEach(function (r) {
+    if (r.pieceId === p.id && r.statut === 'ouverte') update_('Reservations', r, { statut: 'vendue', closLe: now_() });
+  });
+  all_('Alertes').forEach(function (a) { if (a.pieceId === p.id) erase_('Alertes', a); });
+  dispatch_('sync');
+}
+
+/** Pour GitHub : catalogue public (sans aucune donnée d'acheteur ni photo de mesure). */
+function catalogue_() {
+  return all_('Pieces').filter(function (p) {
+    return ['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0;
+  }).map(function (p) {
+    return { id: p.id, type: p.type, statut: p.statut, hauteur_mm: p.hauteur_mm || null,
+      diametre_mm: p.diametre_mm || null, longueur_mm: p.longueur_mm || null, largeur_mm: p.largeur_mm || null,
+      prix: Number(p.prix) || null, description: p.description, photos: json_(p.photos, []),
+      publieLe: p.publieLe ? date_(p.publieLe).toISOString() : null };
+  });
+}
+
+/** Pour le site : statut en direct de chaque pièce (« Réservée » s'affiche sans attendre GitHub). */
+function statusMap_() {
+  var out = {};
+  all_('Pieces').forEach(function (p) {
+    if (['publiee', 'reservee', 'vendue', 'retiree'].indexOf(p.statut) >= 0) out[p.id] = p.statut;
+  });
+  return out;
+}
+
+function dispatch_(type) {
+  var repo = prop_('GITHUB_REPO'), token = prop_('GITHUB_TOKEN');
+  if (!repo || !token) { console.warn('GitHub non configuré : ' + type + ' non envoyé.'); return; }
+  var res = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/dispatches', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
+    payload: JSON.stringify({ event_type: type })
+  });
+  if (res.getResponseCode() >= 300) console.error('GitHub ' + type + ' : ' + res.getResponseCode() + ' ' + res.getContentText());
+}
