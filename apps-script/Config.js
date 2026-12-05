@@ -20,7 +20,7 @@ var CFG = {
   WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbx5sY3tkEifk12lhe20Ggt-56_XnTZKuY0uX73SysPTlxPI9wpe9SapVWY0AAiyYSI/exec',
   SENDER_NAME: 'Respire',
   STABLE_MINUTES: 10,      // dossier inchangé depuis N minutes => dépôt terminé
-  MIN_PHOTOS: 3,           // 2 photos de mesure + au moins 1 de présentation
+  MIN_PHOTOS: 1,           // une pièce sans photo de mesure reste publiable (dimensions saisies à la main)
   REMIND_DAYS: 7,          // relance à J+7 puis chaque semaine
   RESERVE_PER_HOUR: 5,     // garde-fou contre les réservations en rafale
   PURGE_MONTHS: 12,        // A_VALIDER : durée de conservation des données d'acheteurs
