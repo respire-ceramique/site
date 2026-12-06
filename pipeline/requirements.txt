@@ -3,3 +3,4 @@ numpy>=1.26
 pillow>=10.3
 pyyaml>=6.0
 pillow-heif>=0.16   # photos HEIC des iPhone
+imageio-ffmpeg>=0.5

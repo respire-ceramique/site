@@ -59,7 +59,7 @@ function relOf(id) {
   return rel;
 }
 function iter(arr) { let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; }
-function mimeOf(name) { return /\.png$/i.test(name) ? "image/png" : /\.jpe?g$/i.test(name) ? "image/jpeg" : "application/octet-stream"; }
+function mimeOf(name) { return /\.png$/i.test(name) ? "image/png" : /\.jpe?g$/i.test(name) ? "image/jpeg" : /\.(mp4|mov|m4v)$/i.test(name) ? "video/mp4" : "application/octet-stream"; }
 function Blob(bytes, mime, name) {
   return { getBytes: () => Array.from(bytes), _buf: Buffer.from(bytes), getContentType: () => mime, getName: () => name };
 }
@@ -103,7 +103,13 @@ function File(rel) {
     getThumbnail: () => thumbnail(abs()),
     getParents: () => iter([Folder(path.dirname(rel))]),
     getLastUpdated: () => fs.statSync(abs()).mtime,
-    moveTo: () => {},
+    getSize: () => fs.statSync(abs()).size,
+    moveTo: (dest) => {
+      const newRel = path.join(S.ids[dest.getId()], path.basename(rel));
+      fs.renameSync(abs(), path.join(DRIVE, newRel));
+      for (const [id, p] of Object.entries(S.ids)) if (p === rel) S.ids[id] = newRel;
+      rel = newRel;
+    },
   };
 }
 const DriveApp = {
@@ -180,7 +186,7 @@ function runPipeline(kind) {
 }
 // Faux Google Photos (Photos Picker API) : la sélection est « terminée » au 2e coup d'œil,
 // avec deux photos du dossier dev/photos-reelles (ou du site).
-const fakePicker = {};
+const fakePicker = {}, fakeUploads = {};
 function fakePhotos() {
   const dirs = [path.join(__dirname, "photos-reelles"), path.join(__dirname, "..", "site", "images")];
   const out = [];
@@ -212,7 +218,43 @@ const UrlFetchApp = {
         ss.polls++;
         return pickerResp({ id: pk[2], mediaItemsSet: ss.polls >= 2 });
       }
-      return pickerResp({ mediaItems: fakePhotos().map((f, i) => ({ id: "m" + i, mediaFile: { baseUrl: "file://" + f, mimeType: "image/jpeg" } })) });
+      const vid = path.join(__dirname, "videos-test", "test.mov");
+      const items = fakePhotos().map((f, i) => ({ id: "m" + i, mediaFile: { baseUrl: "file://" + f, mimeType: "image/jpeg" } }));
+      if (fs.existsSync(vid)) items.push({ id: "v0", mediaFile: { baseUrl: "file://" + vid, mimeType: "video/mp4", mediaFileMetadata: { videoMetadata: { processingStatus: "READY" } } } });
+      return pickerResp({ mediaItems: items });
+    }
+    const rangeOf = (h) => { const m = /bytes=(\d+)-(\d+)/.exec((h && (h.Range || h.range)) || ""); return m ? [Number(m[1]), Number(m[2])] : null; };
+    const partial = (buf, h) => {
+      const r = rangeOf(h);
+      if (!r) return { getResponseCode: () => 200, getContent: () => Array.from(buf), getHeaders: () => ({}), getBlob: () => Blob(buf, "image/jpeg", "x") };
+      const part = buf.subarray(r[0], Math.min(buf.length, r[1] + 1));
+      return { getResponseCode: () => 206, getContent: () => Array.from(part), getHeaders: () => ({ "Content-Range": `bytes ${r[0]}-${r[0] + part.length - 1}/${buf.length}` }) };
+    };
+    if (url.startsWith("file://")) {  // faux Google Photos : vignette (=w..-h..) ou vidéo (=dv)
+      const f = url.replace(/^file:\/\//, "").replace(/=(dv|w\d+-h\d+(-no)?)$/, "");
+      if (/=w\d+/.test(url) && /\.(mov|mp4)$/i.test(f)) {  // aperçu d'une vidéo : une photo quelconque
+        const ph = fakePhotos()[0];
+        return { getResponseCode: () => (ph ? 200 : 404), getContent: () => (ph ? Array.from(fs.readFileSync(ph)) : []), getHeaders: () => ({}) };
+      }
+      return partial(fs.readFileSync(f), opts.headers);
+    }
+    const dm = url.match(/^https:\/\/www\.googleapis\.com\/drive\/v3\/files\/([^?]+)\?alt=media/);
+    if (dm) return partial(fs.readFileSync(path.join(DRIVE, relOf(decodeURIComponent(dm[1])))), opts.headers);
+    if (url.startsWith("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable")) {
+      const meta = JSON.parse(opts.payload);
+      const up = "up" + S.nextId++;
+      fakeUploads[up] = { meta, bufs: [] };
+      return { getResponseCode: () => 200, getHeaders: () => ({ Location: BASE + "/fake-upload/" + up }), getContentText: () => "" };
+    }
+    const um = url.match(/\/fake-upload\/(\w+)$/);
+    if (um) {
+      const u = fakeUploads[um[1]];
+      u.bufs.push(Buffer.from(opts.payload));
+      const [, last, total] = /bytes \d+-(\d+)\/(\d+)/.exec(opts.headers["Content-Range"]).map(Number);
+      if (last + 1 < total) return { getResponseCode: () => 308, getHeaders: () => ({}), getContentText: () => "" };
+      const file = Folder(relOf(u.meta.parents[0])).createFile(Blob(Buffer.concat(u.bufs), "video/mp4", u.meta.name));
+      delete fakeUploads[um[1]];
+      return { getResponseCode: () => 200, getHeaders: () => ({}), getContentText: () => JSON.stringify({ id: file.getId() }) };
     }
     const m = /\/dispatches$/.test(url) && JSON.parse(opts.payload);
     if (m) setTimeout(() => runPipeline(m.event_type), 50);

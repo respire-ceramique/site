@@ -23,3 +23,17 @@ def call(action: str, **payload) -> dict:
 def download(file_id: str) -> tuple[str, bytes]:
     out = call("file", id=file_id)
     return out["name"], base64.b64decode(out["data"])
+
+
+def download_large(file_id: str, dest) -> None:
+    """Vidéo : téléchargée par morceaux de 8 Mo (Apps Script ne lit pas d'un bloc plus de 50 Mo)."""
+    start, size = 0, None
+    with open(dest, "wb") as f:
+        while size is None or start < size:
+            out = call("chunk", id=file_id, start=start)
+            size = int(out["size"])
+            data = base64.b64decode(out["data"])
+            if not data:
+                break
+            f.write(data)
+            start += len(data)

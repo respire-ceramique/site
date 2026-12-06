@@ -74,6 +74,7 @@ function sendProposalMail_(p) {
     '<p style="margin:0"><b>Photos retenues pour le site</b></p>' + imagesHtml_(photos, inline, 'p', 140) +
     '<p style="margin:12px 0 0"><b>Photos de mesure écartées</b> <span style="color:#888">(jamais publiées)</span></p>' +
     imagesHtml_(mesure, inline, 'm', 80, 0.6) +
+    (json_(p.videos, []).length ? '<p style="margin:12px 0 0"><b>Vidéos</b></p>' + imagesHtml_(json_(p.videos, []), inline, 'v', 110) : '') +
     '<table style="margin:16px 0;border-collapse:collapse">' +
     '<tr><td style="padding:4px 16px 4px 0;color:#666">Dimensions</td><td>' + esc_(dimsText_(p)) + '</td></tr>' +
     '<tr><td style="padding:4px 16px 4px 0;color:#666">Prix suggéré</td><td><b>' + (p.prix ? esc_(p.prix) + ' €' : 'non calculé') + '</b>' +

@@ -37,6 +37,7 @@ function doPost(e) {
     switch (d.action) {
       case 'pending': return jsonOut_({ ok: true, pieces: pendingForAnalysis_() });
       case 'file': return jsonOut_(Object.assign({ ok: true }, fileData_(d.id)));
+      case 'chunk': return jsonOut_(Object.assign({ ok: true }, fileChunk_(d.id, d.start)));
       case 'analysis': return jsonOut_({ ok: true, stored: receiveAnalysis_(d.id, d.result || {}) });
       case 'catalogue': return jsonOut_({ ok: true, pieces: catalogue_() });
     }

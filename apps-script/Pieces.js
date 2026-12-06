@@ -1,12 +1,24 @@
 /** Cycle de vie d'une pièce : dépôt dans Drive -> analyse -> validation -> en ligne -> vendue. */
 
 var IMAGE_RE = /\.(jpe?g|png|heic|webp)$/i;
+var VIDEO_RE = /\.(mp4|mov|m4v|webm|3gp)$/i;
 
 function listImages_(folder) {
   var out = [], it = folder.getFiles();
   while (it.hasNext()) {
     var f = it.next();
     if (IMAGE_RE.test(f.getName()) || /^image\//.test(f.getMimeType())) out.push(f);
+  }
+  out.sort(function (a, b) { return a.getName() < b.getName() ? -1 : 1; });
+  return out;
+}
+
+/** Vidéos d'un dossier de pièce (jamais analysées : publiées telles quelles, compressées par GitHub). */
+function listVideos_(folder) {
+  var out = [], it = folder.getFiles();
+  while (it.hasNext()) {
+    var f = it.next();
+    if (VIDEO_RE.test(f.getName()) || /^video\//.test(f.getMimeType())) out.push(f);
   }
   out.sort(function (a, b) { return a.getName() < b.getName() ? -1 : 1; });
   return out;
@@ -51,7 +63,7 @@ function scanJob() {
     var it = inbox.getFolders();
     while (it.hasNext()) {
       var folder = it.next();
-      var n = listImages_(folder).length;
+      var nImg = listImages_(folder).length, n = nImg + listVideos_(folder).length;  // une vidéo en cours d'envoi retarde l'analyse
       var p = byFolder[folder.getId()];
       if (!p) {
         var pf = parseFolder_(folder.getName());
@@ -63,7 +75,7 @@ function scanJob() {
       if (p.statut === 'depot') {
         if (Number(p.nbFichiers) !== n) {
           update_('Pieces', p, { nbFichiers: n, vuLe: now_() });          // dépôt en cours
-        } else if (n >= CFG.MIN_PHOTOS && daysSince_(p.vuLe) * 1440 >= CFG.STABLE_MINUTES) {
+        } else if (nImg >= CFG.MIN_PHOTOS && daysSince_(p.vuLe) * 1440 >= CFG.STABLE_MINUTES) {
           update_('Pieces', p, { statut: 'analyse', analyseLe: now_() });  // dépôt terminé
           needAnalysis = true;
         }
@@ -112,13 +124,17 @@ function pendingForAnalysis_() {
 }
 
 /** Pour GitHub : contenu d'une photo d'une pièce suivie (et seulement celles-là). */
-function fileData_(fileId) {
+function checkPerimeter_(fileId) {
   var f = DriveApp.getFileById(fileId);
   var parents = f.getParents(), ok = false;
   var known = {};
   all_('Pieces').forEach(function (p) { known[p.dossierId] = true; });
   while (parents.hasNext()) if (known[parents.next().getId()]) ok = true;
   if (!ok) throw new Error('Fichier hors du périmètre Respire.');
+  return f;
+}
+function fileData_(fileId) {
+  var f = checkPerimeter_(fileId);
   return { name: f.getName(), mime: f.getMimeType(), data: Utilities.base64Encode(f.getBlob().getBytes()) };
 }
 
@@ -132,11 +148,29 @@ function receiveAnalysis_(id, r) {
       longueur_mm: r.longueur_mm || '', largeur_mm: r.largeur_mm || '',
       prix: r.prix_suggere || '', description: r.description || '', nom: p.nom || r.titre || '',
       photos: r.photos || [], photosMesure: r.photos_mesure || [],
+      videos: folderVideos_(p.dossierId),
       analyse: { alertes: r.alertes || [], type_suggere: r.type_suggere, prix_explication: r.prix_explication }
     });
   });
   if (p) sendProposalMail_(p);
   return !!p;
+}
+
+function folderVideos_(folderId) {
+  try { return listVideos_(DriveApp.getFolderById(folderId)).map(function (f) { return f.getId(); }); } catch (e) { return []; }
+}
+
+/** Pour GitHub : un morceau d'une vidéo (Apps Script ne lit pas d'un bloc un fichier de plus de 50 Mo). */
+var CHUNK = 8 * 1024 * 1024;
+function fileChunk_(fileId, start) {
+  var f = checkPerimeter_(fileId);
+  var size = f.getSize(), a = Math.max(0, Number(start) || 0);
+  if (a >= size) return { size: size, data: '' };
+  var b = Math.min(size, a + CHUNK) - 1;
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media',
+    { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), Range: 'bytes=' + a + '-' + b }, muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) throw new Error('Lecture de la vidéo impossible (' + r.getResponseCode() + ').');
+  return { name: f.getName(), mime: f.getMimeType(), size: size, data: Utilities.base64Encode(r.getContent()) };
 }
 
 function missingForPublish_(p) {
@@ -188,6 +222,10 @@ function saveCorrection_(id, data, publish) {
       description: String(data.description || '').slice(0, 600),
       photos: keep, photosMesure: all.filter(function (f) { return keep.indexOf(f) < 0; })
     });
+    if (data.videos) {  // panneau du back-office : vidéos cochées parmi celles du dossier
+      var vAll = folderVideos_(p.dossierId);
+      update_('Pieces', p, { videos: data.videos.filter(function (v) { return vAll.indexOf(v) >= 0; }) });
+    }
     if (['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0) { refreshStatut_(p); dispatch_('sync'); return 'Modifications enregistrées ; le site se met à jour.'; }
     return 'Modifications enregistrées.';
   });
@@ -229,7 +267,7 @@ function catalogue_() {
     var s = stock_(p, resas);
     return { id: p.id, type: p.type, nom: p.nom || '', statut: p.statut, quantite: s.total, dispo: p.statut === 'vendue' ? 0 : s.dispo, hauteur_mm: p.hauteur_mm || null,
       diametre_mm: p.diametre_mm || null, longueur_mm: p.longueur_mm || null, largeur_mm: p.largeur_mm || null,
-      prix: Number(p.prix) || null, description: p.description, photos: json_(p.photos, []),
+      prix: Number(p.prix) || null, description: p.description, photos: json_(p.photos, []), videos: json_(p.videos, []),
       publieLe: p.publieLe ? date_(p.publieLe).toISOString() : null };
   });
 }

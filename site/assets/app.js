@@ -88,7 +88,8 @@
         img.loading = "lazy";
         fig.appendChild(img);
       }
-      if (p.photos.length > 1) fig.appendChild(el("span", "count", p.photos.length + " photos"));
+      var nv = (p.videos || []).length;
+      if (p.photos.length > 1 || nv) fig.appendChild(el("span", "count", [p.photos.length > 1 ? p.photos.length + " photos" : "", nv ? nv + " vidéo" + (nv > 1 ? "s" : "") : ""].filter(Boolean).join(" · ")));
       if (p.statut === "reservee") fig.appendChild(el("span", "sticker", "réservée"));
       if (sold) fig.appendChild(el("span", "stamp", "vendue"));
       fig.onclick = function () { openViewer(p, 0); };
@@ -118,9 +119,14 @@
   document.getElementById("only-available").onchange = function () { onlyAvailable = this.checked; render(); };
 
   // Visionneuse
-  var vIndex = 0, vPiece = null;
+  var vIndex = 0, vPiece = null, vMedia = [];
+  // Photos et vidéos dans la même visionneuse : les vidéos juste après la photo principale
+  function media(p) {
+    var v = (p.videos || []).map(function (x) { return { video: x.src, poster: x.poster }; });
+    return p.photos.slice(0, 1).concat(v, p.photos.slice(1));
+  }
   function openViewer(p, i) {
-    vPiece = p; vIndex = i;
+    vPiece = p; vIndex = i; vMedia = media(p);
     document.getElementById("v-title").textContent = title(p);
     document.getElementById("v-meta").textContent = [dims(p), p.prix ? p.prix + " €" : "", stockText(p)].filter(Boolean).join(" · ");
     document.getElementById("v-desc").textContent = p.description || "";
@@ -133,17 +139,27 @@
     document.getElementById("viewer").showModal();
   }
   function showPhoto() {
-    var ph = vPiece.photos[vIndex];
-    var img = document.getElementById("viewer-img");
-    img.src = ph.src;
-    img.alt = title(vPiece) + " (photo " + (vIndex + 1) + "/" + vPiece.photos.length + ")";
-    var many = vPiece.photos.length > 1;
+    var m = vMedia[vIndex], n = vMedia.length;
+    var img = document.getElementById("viewer-img"), vid = document.getElementById("viewer-video");
+    vid.pause();
+    if (m.video) {
+      img.hidden = true; vid.hidden = false;
+      vid.poster = m.poster; vid.src = m.video;
+      vid.setAttribute("aria-label", title(vPiece) + " (vidéo)");
+      var pl = vid.play(); if (pl && pl.catch) pl.catch(function () { /* lecture automatique refusée : bouton lecture */ });
+    } else {
+      vid.hidden = true; vid.removeAttribute("src"); vid.load();
+      img.hidden = false; img.src = m.src;
+      img.alt = title(vPiece) + " (" + (vIndex + 1) + "/" + n + ")";
+    }
+    var many = n > 1;
     document.getElementById("prev").hidden = document.getElementById("next").hidden = !many;
-    document.getElementById("v-count").textContent = many ? (vIndex + 1) + " / " + vPiece.photos.length : "";
+    document.getElementById("v-count").textContent = many ? (vIndex + 1) + " / " + n : "";
     document.getElementById("v-count").hidden = !many;
   }
-  document.getElementById("prev").onclick = function () { vIndex = (vIndex - 1 + vPiece.photos.length) % vPiece.photos.length; showPhoto(); };
-  document.getElementById("next").onclick = function () { vIndex = (vIndex + 1) % vPiece.photos.length; showPhoto(); };
+  document.getElementById("prev").onclick = function () { vIndex = (vIndex - 1 + vMedia.length) % vMedia.length; showPhoto(); };
+  document.getElementById("next").onclick = function () { vIndex = (vIndex + 1) % vMedia.length; showPhoto(); };
+  document.getElementById("viewer").addEventListener("close", function () { document.getElementById("viewer-video").pause(); });
 
   // Formulaires
   function openForm(kind, p) {

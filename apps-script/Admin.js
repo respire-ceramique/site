@@ -98,7 +98,8 @@ function adminPiece(t, id) {
   return { id: p.id, statut: p.statut, nom: p.nom || '', type: p.type, prix: p.prix || '', quantite: qty_(p),
     hauteur_cm: cm(p.hauteur_mm), diametre_cm: cm(p.diametre_mm), longueur_cm: cm(p.longueur_mm), largeur_cm: cm(p.largeur_mm),
     description: p.description || '',
-    photos: kept.concat(mesure).map(function (f) { return { id: f, garde: kept.indexOf(f) >= 0, src: dataUri_(f) }; }) };
+    photos: kept.concat(mesure).map(function (f) { return { id: f, garde: kept.indexOf(f) >= 0, src: dataUri_(f) }; }),
+    videos: folderVideos_(p.dossierId).map(function (f) { return { id: f, garde: json_(p.videos, []).indexOf(f) >= 0, src: dataUri_(f) }; }) };
 }
 
 /** Enregistre le panneau « Corriger » (publish : publier dans la foulée si la pièce attend). */
@@ -120,6 +121,12 @@ function adminCreate(t, d) {
   var num = function (v) { v = String(v || '').replace(',', '.'); return v === '' ? '' : Math.round(Number(v) * 10); };
   var nom = String(d.nom || '').trim().slice(0, 80);
   var folder = DriveApp.getFolderById(prop_('ONLINE_ID')).createFolder((nom || type) + ' (saisie manuelle)');
+  var tmp = tmpFolder_().getId();
+  var videos = (d.videos || []).slice(0, VIDEO_MAX).filter(function (v) {  // seulement des vidéos copiées depuis Google Photos
+    try { var it = DriveApp.getFileById(v).getParents(); while (it.hasNext()) if (it.next().getId() === tmp) return true; } catch (e) { /* inconnue */ }
+    return false;
+  });
+  videos.forEach(function (v) { DriveApp.getFileById(v).moveTo(folder); });
   var ids = photos.slice(0, 12).map(function (x, i) {
     var blob = Utilities.newBlob(Utilities.base64Decode(x.data), x.mime || 'image/jpeg', ('0' + (i + 1)).slice(-2) + '.jpg');
     return folder.createFile(blob).getId();
@@ -129,7 +136,7 @@ function adminCreate(t, d) {
       statut: d.publish ? 'publiee' : 'proposee', nbFichiers: ids.length, vuLe: now_(), creeLe: now_(),
       quantite: Math.min(99, Math.max(1, Number(d.quantite) || 1)), vendus: 0, prix: prix,
       hauteur_mm: num(d.hauteur_cm), diametre_mm: num(d.diametre_cm), longueur_mm: num(d.longueur_cm), largeur_mm: num(d.largeur_cm),
-      description: String(d.description || '').slice(0, 600), photos: ids, photosMesure: [],
+      description: String(d.description || '').slice(0, 600), photos: ids, photosMesure: [], videos: videos,
       analyse: { alertes: [], manuel: true }, publieLe: d.publish ? now_() : '' });
   });
   if (d.publish) { dispatch_('sync'); return 'Pièce ajoutée et publiée : elle sera en ligne d\'ici quelques minutes.'; }
