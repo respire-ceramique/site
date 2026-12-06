@@ -56,6 +56,8 @@
   .ph input:checked + img { border-color: var(--b); opacity: 1; }
   .vtag { position: absolute; bottom: 6px; left: 6px; background: var(--b); color: #fff; font-size: 11px; padding: 1px 6px; }
   .noimg { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; background: #ddd; font-size: 12px; }
+  .eta { font-size: 14px; color: var(--b); font-weight: 600; margin-top: 4px; }
+  .intro { font-size: 14px; color: var(--g); margin: 0 0 14px; max-width: 760px; }
   .pick { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .pick input { width: auto; flex: 1; min-width: 180px; }
   .hint { font-size: 12px; color: var(--g); margin: 4px 0 0; }
@@ -98,6 +100,13 @@
   function stock(p) { return p.total < 2 ? "" : " · " + p.total + " ex. : " + p.dispo + " dispo, " + p.reserves + " réservé(s), " + p.vendus + " vendu(s)"; }
   function btn(op, id, label, cls) { return '<button class="' + (cls || "") + '" data-op="' + op + '" data-id="' + e(id) + '" data-label="' + e(label) + '">' + e(label) + "</button>"; }
   function photo(p) { return p.photo ? '<img src="' + p.photo + '" alt="">' : '<img alt="">'; }
+  // « vers 21 h 50 » (heure estimée) ; « d'une minute à l'autre » si l'estimation est déjà passée
+  function vers(t, now) {
+    if (!t) return "";
+    var d = new Date(t), min = Math.round((t - now) / 60000);
+    if (min <= 1) return "d'une minute à l'autre";
+    return "vers " + d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2) + " (dans " + (min < 60 ? min + " min" : "environ " + Math.round(min / 60) + " h") + ")";
+  }
   function quand(j) { return j < 1 ? "aujourd'hui" : j < 2 ? "hier" : "il y a " + j + " jours"; }
   function edit(p) { return '<button data-edit="' + e(p.id) + '">Corriger</button>'; }
 
@@ -140,10 +149,19 @@
       }).join("") : '<p class="empty">Aucune pièce dans cette catégorie.</p>';
     }
     if (tab === "cours") {
-      h = D.enCours.length ? D.enCours.map(function (p) {
-        return '<div class="it"><img alt=""><div><h3>' + e(p.dossier || p.id) + '</h3><div class="meta">' +
-          (p.statut === "depot" ? "Dépôt détecté, en attente que le dossier ne bouge plus" : "Analyse en cours") +
-          (p.depuis != null ? " · depuis " + quand(p.depuis).replace("il y a ", "") : "") + "</div></div></div>";
+      h = D.enCours.length ? '<p class="intro">Après ton dépôt : le site attend que le dossier ne bouge plus pendant 10 minutes (pour ne pas partir avec la moitié des photos), puis l\'analyse prend quelques minutes et le mail « à valider » arrive. Tu as fini de déposer ? « Analyser maintenant » saute l\'attente. Ensuite, après ton « Publier », la pièce est sur le site en 1 à 3 minutes.</p>' + D.enCours.map(function (p) {
+        var files = [p.nImg + " photo" + (p.nImg > 1 ? "s" : ""), p.nVid ? p.nVid + " vidéo" + (p.nVid > 1 ? "s" : "") : ""].filter(Boolean).join(" · ");
+        var state, eta;
+        if (p.statut === "depot") {
+          state = p.bouge ? "Dépôt en cours : des fichiers arrivent encore" : "Dépôt détecté, en attente que le dossier ne bouge plus";
+          eta = p.analyse ? "analyse " + vers(p.analyse, p.maintenant) + ", mail « à valider » " + vers(p.mail, p.maintenant) : "en attente d'une première photo";
+        } else {
+          state = "Analyse en cours" + (p.depuisMin ? " depuis " + p.depuisMin + " min" : "") + (p.lot > 1 ? " (" + p.lot + " pièces analysées ensemble)" : "");
+          eta = "mail « à valider » " + vers(p.mail, p.maintenant);
+        }
+        return '<div class="it">' + (p.photo ? '<img src="' + p.photo + '" alt="">' : '<img alt="">') + "<div><h3>" + e(p.dossier || p.id) + '</h3><div class="meta">' + e(files) + " · " + e(state) + "</div>" +
+          '<div class="eta">' + e(eta) + "</div>" +
+          (p.statut === "depot" && p.nImg ? '<div class="acts">' + btn("analyse", p.id, "Analyser maintenant") + "</div>" : "") + "</div></div>";
       }).join("") : '<p class="empty">Aucun dépôt en cours. Dépose un dossier dans « À publier » sur ton Drive.</p>';
     }
     $("m").innerHTML = h;

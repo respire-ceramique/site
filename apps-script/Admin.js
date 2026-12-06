@@ -68,9 +68,32 @@ function adminData(t) {
   });
   var enLigne = pieces.filter(function (p) { return ['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0; })
     .sort(function (a, b) { return String(b.publieLe).localeCompare(String(a.publieLe)); }).map(info);
+  // Dépôts : heure estimée de l'analyse puis du mail (délais mesurés sur les vrais passages GitHub)
+  var MIN = 60000, NOW = now_().getTime(), lastScan = Number(prop_('LAST_SCAN')) || NOW;
+  var nextScanAfter = function (t) { var k = Math.max(1, Math.ceil((t - lastScan) / (10 * MIN))); return lastScan + k * 10 * MIN; };
+  var inAnalyse = pieces.filter(function (p) { return p.statut === 'analyse'; });
+  var batchEnd = function (start, n) { return start + MIN + n * 35000 + 2 * MIN; };  // GitHub : ~1 min de mise en route, ~35 s par pièce, ~2 min de marge
   var enCours = pieces.filter(function (p) { return p.statut === 'depot' || p.statut === 'analyse'; }).map(function (p) {
-    var nom = ''; try { nom = DriveApp.getFolderById(p.dossierId).getName(); } catch (e) { /* dossier supprimé */ }
-    return { id: p.id, dossier: nom, statut: p.statut, depuis: days(p.statut === 'analyse' ? p.analyseLe : p.vuLe) };
+    var nom = '', photo = '', nImg = 0, nVid = 0;
+    try {
+      var f = DriveApp.getFolderById(p.dossierId), imgs = listImages_(f);
+      nom = f.getName(); nImg = imgs.length; nVid = listVideos_(f).length;
+      if (imgs.length) photo = dataUri_(imgs[0].getId());
+    } catch (e) { /* dossier supprimé */ }
+    var o = { id: p.id, dossier: nom, statut: p.statut, photo: photo, nImg: nImg, nVid: nVid, maintenant: NOW };
+    if (p.statut === 'depot') {
+      // des fichiers sont arrivés depuis le dernier passage : le prochain passage le verra, puis 10 minutes de calme
+      o.bouge = nImg + nVid !== Number(p.nbFichiers);
+      var stable = o.bouge ? nextScanAfter(NOW) + CFG.STABLE_MINUTES * MIN : date_(p.vuLe).getTime() + CFG.STABLE_MINUTES * MIN;
+      o.analyse = nImg >= CFG.MIN_PHOTOS ? nextScanAfter(stable) : null;
+      o.mail = o.analyse ? batchEnd(o.analyse, inAnalyse.length + 1) : null;
+    } else {
+      var start = Math.min.apply(null, inAnalyse.map(function (x) { return date_(x.analyseLe).getTime(); }));
+      o.depuisMin = Math.floor((NOW - date_(p.analyseLe).getTime()) / MIN);
+      o.mail = batchEnd(start, inAnalyse.length);
+      o.lot = inAnalyse.length;
+    }
+    return o;
   });
   return { reservations: reservations, aValider: aValider, enLigne: enLigne, enCours: enCours, site: CFG.SITE_URL };
 }
@@ -84,6 +107,7 @@ function adminAction(t, op, id, opts) {
     case 'cancel': return cancel_(id, opts && opts.notify);
     case 'offline': return soldOffline_(id);
     case 'retire': return retire_(id);
+    case 'analyse': return analyseNow_(id);
   }
   throw new Error('Action inconnue.');
 }
@@ -141,6 +165,20 @@ function adminCreate(t, d) {
   });
   if (d.publish) { dispatch_('sync'); return 'Pièce ajoutée et publiée : elle sera en ligne d\'ici quelques minutes.'; }
   return 'Pièce ajoutée dans « À valider ».';
+}
+
+/** « Analyser maintenant » : Yara a fini son dépôt, inutile d'attendre que le dossier reste 10 minutes sans bouger. */
+function analyseNow_(pieceId) {
+  return withLock_(function () {
+    var p = get_('Pieces', pieceId);
+    if (!p || p.statut !== 'depot') throw new Error('Ce dépôt est déjà en cours d\'analyse.');
+    var f = DriveApp.getFolderById(p.dossierId);
+    var nImg = listImages_(f).length;
+    if (nImg < CFG.MIN_PHOTOS) throw new Error('Aucune photo dans ce dossier pour l\'instant.');
+    update_('Pieces', p, { statut: 'analyse', analyseLe: now_(), nbFichiers: nImg + listVideos_(f).length, vuLe: now_() });
+    dispatch_('analyse');
+    return 'C\'est parti : le mail « à valider » arrivera d\'ici 2 à 5 minutes.';
+  });
 }
 
 /** Vente faite hors du site (marché, Instagram…) : un exemplaire de moins. */

@@ -130,18 +130,18 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">2</spa
 <div class="phones">
 <div>{ph("Respire", row("À publier", True)+row("En ligne")+row("Vendues"))}<p class="cap">① Ouvre <b>Respire</b>, puis <b>À publier</b></p></div>
 <div>{ph("À publier", row("vase bleu nuit")+row("bol"), True)}<p class="cap">② Touche <b>+</b> → <b>Dossier</b></p></div>
-<div>{ph("Nouveau dossier", '<div style="border:.3mm solid #2442ce;border-radius:1mm;padding:2mm;margin:3mm 0;font-size:7pt">bol rayé jaune - pour le petit-déj</div><div style="text-align:right;color:#2442ce;font-weight:600">Créer</div>')}<p class="cap">③ Nomme-le : le <b>type</b> d'abord (bol, vase…), puis un titre si tu veux</p></div></div>
+<div>{ph("Nouveau dossier", '<div style="border:.3mm solid #2442ce;border-radius:1mm;padding:2mm;margin:3mm 0;font-size:7pt">bol rayé jaune - pour le petit-déj</div><div style="text-align:right;color:#2442ce;font-weight:600">Créer</div>')}<p class="cap">③ Nomme-le : son titre, avec le <b>type</b> dedans (bol, vase…)</p></div></div>
 <div class="phones"><div>{ph("bol rayé jaune", row("IMG_1201.jpg", d=False)+row("IMG_1202.jpg", d=False)+row("IMG_1205.jpg", d=False), True)}<p class="cap">④ Entre dans le dossier, <b>+</b> → <b>Importer</b> tes photos</p></div>
 <div style="flex:1"><h3 style="margin-top:0">Les petites règles</h3>
-<ul><li>Le nom du dossier <b>commence par le type</b> (bol, vase, tasse…) : il sert au tri sur le site.</li>
-<li>La suite devient le <b>titre</b> : « vase bleu nuit » → « Vase bleu nuit ». Juste « vase » ? Gemini propose un titre.</li>
+<ul><li>Le nom du dossier devient le <b>titre</b> : « mini vase bleu nuit » → « Mini vase bleu nuit ». Juste « vase » ? Gemini propose un titre.</li>
+<li>Il doit contenir le <b>type</b> (vase, bol, tasse, assiette, porte-savon…), où tu veux : il sert au tri et au prix suggéré.</li>
 <li>Après un <b>tiret</b>, tes indications pour le texte : « bol rayé jaune - pour le petit-déj, émail tout doux ».</li>
 <li>Plusieurs <b>exemplaires</b> identiques ? Ajoute « x3 » au titre : « tasse bleue x3 ».</li>
 <li>Une <b>vidéo</b> se dépose dans le même dossier que les photos.</li>
 <li>Toutes les photos d'une même pièce vont dans <b>le même dossier</b>, mesures comprises : le site les reconnaît.</li>
-<li>Prends ton temps : le site attend que le dossier ne bouge plus pendant 10 minutes avant de s'y mettre.</li>
+<li>Prends ton temps : le site attend que le dossier ne bouge plus pendant 10 minutes avant de s'y mettre. Fini plus tôt ? « Analyser maintenant » dans ton back-office.</li>
 <li>Tu as oublié une photo après avoir reçu le mail ? Ajoute-la dans le dossier : un nouveau mail arrivera.</li></ul></div></div>
-<div class="tip"><b>Combien de temps ?</b> Compte <b>15 à 30 minutes</b> entre le dépôt et le mail de validation.</div>
+<div class="tip"><b>Combien de temps ?</b> Compte <b>15 à 25 minutes</b> entre le dépôt et le mail de validation, ou <b>2 à 5 minutes</b> avec « Analyser maintenant ». L'onglet « Dépôts en cours » de ton back-office donne l'heure prévue pour chaque pièce.</div>
 {foot()}</section>""")
 
 # 5 — Le mail de validation
@@ -207,7 +207,7 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <li><span class="n">1</span><span><b>Réservations</b> en cours : répondre, copier l'adresse, « Vendue », « Annuler » (avec ou sans mail à l'acheteur).</span></li>
 <li><span class="n">2</span><span><b>À valider</b> : les pièces analysées qui attendent ton « Publier », avec les points à vérifier.</span></li>
 <li><span class="n">3</span><span><b>En ligne</b> : toutes tes pièces sur le site, à trier (en vente, réservées, vendues). Pour chacune : <b>Corriger</b>, <b>Vendu hors site</b> (une vente au marché ou par Instagram : un exemplaire de moins) et <b>Retirer du site</b>.</span></li>
-<li><span class="n">4</span><span><b>Dépôts en cours</b> : les dossiers que le site a repérés dans « À publier » et qu'il analyse.</span></li>
+<li><span class="n">4</span><span><b>Dépôts en cours</b> : les dossiers repérés dans « À publier », avec l'<b>heure prévue</b> de l'analyse et du mail. Tu as fini de déposer ? <b>« Analyser maintenant »</b> saute les 10 minutes d'attente.</span></li>
 <li><span class="n">5</span><span><b>+ Ajouter une pièce</b> sans passer par Drive (page suivante).</span></li>
 <li><span class="n">6</span><span><b>Mode d'emploi</b> (ce guide, toujours à jour) et <b>Voir le site</b>.</span></li></ol>
 <div class="tip"><b>Comment l'ouvrir ?</b> Par le lien <b>« Ouvrir le back-office Respire »</b>, en bas de chaque mail du site. Ajoute-le à tes favoris : il reste valable 6 mois, et le dernier mail en contient toujours un neuf.</div>

@@ -37,14 +37,32 @@ function parseFolder_(name) {
   return { nom: nom.slice(0, 80), consignes: consignes.slice(0, 400), quantite: quantite };
 }
 
+/** Types de pièces reconnus dans le nom du dossier (sans accents ; affichage avec accents ci-dessous). */
+var TYPES = ['vase', 'soliflore', 'pichet', 'carafe', 'bol', 'tasse', 'mug', 'gobelet', 'assiette', 'plat', 'plateau',
+  'coupe', 'coupelle', 'saladier', 'pot', 'theiere', 'bougeoir', 'beurrier', 'deco', 'decoration', 'medaillon', 'peinture',
+  'suspension', 'ex-voto', 'porte-savon', 'porte-couteau', 'porte-carte', 'porte-photo', 'porte-encens', 'cendrier'];
+var TYPE_AFFICHE = { deco: 'déco', decoration: 'déco', medaillon: 'médaillon', theiere: 'théière' };
+
 function typeFromFolder_(name) {
-  // « bol », « Bol 2 », « vase bleu » -> bol, bol, vase
-  var t = String(name).normalize('NFC').trim().toLowerCase().split(/[\s_(]+/)[0].replace(/[0-9]+$/, '');
-  return t.replace(/s$/, '') || 'pièce';
+  // Le type peut être n'importe où : « Mini vase pop bleu » -> vase, « Petite tasse crayonnée » -> tasse,
+  // « Coupelle coquille porte savon » -> porte-savon (un « porte-… » est le plus précis). Sinon : le premier mot.
+  var raw = String(name).normalize('NFC').trim().toLowerCase().split(/\s+[-–—]\s+/)[0];
+  var words = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9-]+/).filter(Boolean)
+    .map(function (w) { return w.length > 3 ? w.replace(/[sx]$/, '') : w; });
+  var found = [];
+  words.forEach(function (w, i) {
+    if (words[i + 1]) { var c = (w + '-' + words[i + 1]).replace(/[sx]$/, ''); if (TYPES.indexOf(c) >= 0) found.push(c); }
+    if (TYPES.indexOf(w) >= 0) found.push(w);
+  });
+  var t = found.filter(function (x) { return /^porte-/.test(x); })[0] || found[0];
+  if (t) return TYPE_AFFICHE[t] || t;
+  var first = raw.split(/[\s_(]+/)[0].replace(/[0-9]+$/, '');
+  return first.replace(/s$/, '') || 'pièce';
 }
 
 /** Déclencheur toutes les 10 minutes : détecte les dépôts et les ventes faites à la main. */
 function scanJob() {
+  setProp_('LAST_SCAN', String(now_().getTime()));  // pour l'heure estimée affichée au back-office
   withLock_(function () {
     var inbox = DriveApp.getFolderById(prop_('INBOX_ID'));
     var pieces = all_('Pieces');
@@ -305,4 +323,29 @@ function dispatch_(type) {
     payload: JSON.stringify({ event_type: type })
   });
   if (res.getResponseCode() >= 300) console.error('GitHub ' + type + ' : ' + res.getResponseCode() + ' ' + res.getContentText());
+}
+
+/** À lancer une fois depuis l'éditeur : recalcule le type des pièces d'après le nom de leur dossier
+ *  (avant le 6 déc. 2026, seul le premier mot comptait : « Mini vase… » donnait « mini »).
+ *  Pièce « à valider » jamais retouchée : réanalysée (bon prix, nouveau mail). Retouchée : seul le type change. */
+function corrigerTypes() {
+  var log = [], relance = false;
+  withLock_(function () {
+    all_('Pieces').forEach(function (p) {
+      if (['depot', 'analyse', 'proposee', 'publiee', 'reservee', 'vendue'].indexOf(p.statut) < 0) return;
+      var nom; try { nom = DriveApp.getFolderById(p.dossierId).getName(); } catch (e) { return; }
+      if (/\(saisie manuelle\)$/.test(nom)) return;
+      var t = typeFromFolder_(nom);
+      if (t === p.type) return;
+      var avant = p.type, patch = { type: t };
+      var retouchee = p.majLe && p.analyseLe && date_(p.majLe) - date_(p.analyseLe) > 5 * 60000;
+      if (p.statut === 'proposee' && !retouchee) { patch.statut = 'analyse'; patch.analyseLe = now_(); relance = true; }
+      update_('Pieces', p, patch);
+      log.push(nom + ' : ' + avant + ' -> ' + t + (patch.statut ? ' (réanalyse)' : ''));
+    });
+  });
+  if (relance) dispatch_('analyse');
+  dispatch_('sync');
+  console.log(log.join('\n') || 'Rien à corriger.');
+  return log.length + ' pièce(s) corrigée(s).';
 }
