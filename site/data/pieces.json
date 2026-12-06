@@ -90,7 +90,7 @@
  {
   "id": "coupe-20261206-480af",
   "type": "coupe",
-  "statut": "publiee",
+  "statut": "reservee",
   "hauteur_mm": 60,
   "diametre_mm": 240,
   "longueur_mm": null,
