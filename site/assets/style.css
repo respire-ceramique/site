@@ -103,6 +103,12 @@ footer img { border-radius: 50%; }
 footer p { margin: 0; text-align: right; }
 footer a { text-decoration: none; }
 footer a:hover { text-decoration: underline; }
+footer .insta { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 6px; }
+footer .insta svg { width: 20px; height: 20px; fill: none; stroke: var(--bleu); stroke-width: 2; flex: none; }
+footer .insta svg .dot { fill: var(--bleu); stroke: none; }
+footer .insta b { font-weight: 600; }
+footer .insta span { min-width: 0; }
+@media (max-width: 600px) { footer .insta { display: flex; flex-direction: column; align-items: center; gap: 4px; } footer .insta svg { width: 24px; height: 24px; } footer .insta b { display: block; } footer .insta .sep { display: none; } }
 
 /* Fenêtres */
 dialog { border: 2px solid var(--bleu); border-radius: 0; padding: 28px; width: min(460px, 92vw); background: var(--creme); color: var(--encre); }
