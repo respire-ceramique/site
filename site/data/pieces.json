@@ -1,1 +1,116 @@
-[]
+[
+ {
+  "id": "tasse-20261206-939c4",
+  "type": "tasse",
+  "statut": "vendue",
+  "hauteur_mm": null,
+  "diametre_mm": null,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 20,
+  "description": "",
+  "publieLe": "2026-12-06T09:37:24.820Z",
+  "photos": [
+   {
+    "src": "images/tasse-20261206-939c4/10750dc500a5.jpg",
+    "vignette": "images/tasse-20261206-939c4/10750dc500a5_v.jpg"
+   },
+   {
+    "src": "images/tasse-20261206-939c4/8ab99d15b473.jpg",
+    "vignette": "images/tasse-20261206-939c4/8ab99d15b473_v.jpg"
+   }
+  ]
+ },
+ {
+  "id": "vase-20261206-285ee",
+  "type": "vase",
+  "statut": "publiee",
+  "hauteur_mm": null,
+  "diametre_mm": null,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 19,
+  "description": "",
+  "publieLe": "2026-12-06T09:37:22.876Z",
+  "photos": [
+   {
+    "src": "images/vase-20261206-285ee/d28a4230f655.jpg",
+    "vignette": "images/vase-20261206-285ee/d28a4230f655_v.jpg"
+   },
+   {
+    "src": "images/vase-20261206-285ee/3f4d57fb0a9f.jpg",
+    "vignette": "images/vase-20261206-285ee/3f4d57fb0a9f_v.jpg"
+   }
+  ]
+ },
+ {
+  "id": "suspension-20261206-f4326",
+  "type": "suspension",
+  "statut": "publiee",
+  "hauteur_mm": null,
+  "diametre_mm": null,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 28,
+  "description": "",
+  "publieLe": "2026-12-06T09:37:21.287Z",
+  "photos": [
+   {
+    "src": "images/suspension-20261206-f4326/b881d20abf07.jpg",
+    "vignette": "images/suspension-20261206-f4326/b881d20abf07_v.jpg"
+   },
+   {
+    "src": "images/suspension-20261206-f4326/f0e72e7061a9.jpg",
+    "vignette": "images/suspension-20261206-f4326/f0e72e7061a9_v.jpg"
+   }
+  ]
+ },
+ {
+  "id": "vase-20261206-3ab79",
+  "type": "vase",
+  "statut": "vendue",
+  "hauteur_mm": null,
+  "diametre_mm": null,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 35,
+  "description": "",
+  "publieLe": "2026-12-06T09:37:19.650Z",
+  "photos": [
+   {
+    "src": "images/vase-20261206-3ab79/a55cdf9a82f0.jpg",
+    "vignette": "images/vase-20261206-3ab79/a55cdf9a82f0_v.jpg"
+   },
+   {
+    "src": "images/vase-20261206-3ab79/b7b629b87ca3.jpg",
+    "vignette": "images/vase-20261206-3ab79/b7b629b87ca3_v.jpg"
+   }
+  ]
+ },
+ {
+  "id": "coupe-20261206-480af",
+  "type": "coupe",
+  "statut": "publiee",
+  "hauteur_mm": null,
+  "diametre_mm": null,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 35,
+  "description": "",
+  "publieLe": "2026-12-06T09:37:17.778Z",
+  "photos": [
+   {
+    "src": "images/coupe-20261206-480af/0999ce32ed28.jpg",
+    "vignette": "images/coupe-20261206-480af/0999ce32ed28_v.jpg"
+   },
+   {
+    "src": "images/coupe-20261206-480af/0a87afd10092.jpg",
+    "vignette": "images/coupe-20261206-480af/0a87afd10092_v.jpg"
+   },
+   {
+    "src": "images/coupe-20261206-480af/d435a3592707.jpg",
+    "vignette": "images/coupe-20261206-480af/d435a3592707_v.jpg"
+   }
+  ]
+ }
+]
