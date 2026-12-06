@@ -53,7 +53,7 @@ function adminData(t) {
     var s = stock_(p, resas);
     return { id: p.id, titre: title_(p), type: p.type, statut: p.statut, prix: Number(p.prix) || null, dims: dimsText_(p),
       description: p.description || '', total: s.total, vendus: s.vendus, reserves: s.reserves, dispo: s.dispo,
-      corriger: actionUrl_('correct', p.id), photo: thumb(p) };
+      corriger: actionUrl_('correct', p.id), photo: thumb(p), choix: Number(p.prix) > 0 ? [] : choixPrix_(p.type) };
   };
   var reservations = resas.filter(function (r) { return r.statut === 'ouverte' && byId[r.pieceId]; })
     .sort(function (a, b) { return date_(a.creeLe) - date_(b.creeLe); })
@@ -119,7 +119,7 @@ function adminPiece(t, id) {
   if (!p) throw new Error('Pièce inconnue.');
   var kept = json_(p.photos, []), mesure = json_(p.photosMesure, []);
   var cm = function (mm) { return mm ? String(Number(mm) / 10).replace('.', ',') : ''; };
-  return { id: p.id, statut: p.statut, nom: p.nom || '', type: p.type, prix: p.prix || '', quantite: qty_(p),
+  return { id: p.id, statut: p.statut, nom: p.nom || '', type: p.type, prix: p.prix || '', quantite: qty_(p), choix: choixPrix_(p.type),
     hauteur_cm: cm(p.hauteur_mm), diametre_cm: cm(p.diametre_mm), longueur_cm: cm(p.longueur_mm), largeur_cm: cm(p.largeur_mm),
     description: p.description || '',
     photos: kept.concat(mesure).map(function (f) { return { id: f, garde: kept.indexOf(f) >= 0, src: dataUri_(f) }; }),

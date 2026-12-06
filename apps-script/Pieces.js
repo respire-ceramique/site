@@ -240,6 +240,7 @@ function saveCorrection_(id, data, publish) {
       description: String(data.description || '').slice(0, 600),
       photos: keep, photosMesure: all.filter(function (f) { return keep.indexOf(f) < 0; })
     });
+    rafraichirAnalyse_(p);  // type ou dimensions changés : alertes périmées retirées, prix calculé s'il manquait
     if (data.videos) {  // panneau du back-office : vidéos cochées parmi celles du dossier
       var vAll = folderVideos_(p.dossierId);
       update_('Pieces', p, { videos: data.videos.filter(function (v) { return vAll.indexOf(v) >= 0; }) });
@@ -341,6 +342,7 @@ function corrigerTypes() {
       var retouchee = p.majLe && p.analyseLe && date_(p.majLe) - date_(p.analyseLe) > 5 * 60000;
       if (p.statut === 'proposee' && !retouchee) { patch.statut = 'analyse'; patch.analyseLe = now_(); relance = true; }
       update_('Pieces', p, patch);
+      if (p.statut === 'proposee') rafraichirAnalyse_(p);
       log.push(nom + ' : ' + avant + ' -> ' + t + (patch.statut ? ' (réanalyse)' : ''));
     });
   });

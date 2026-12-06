@@ -166,7 +166,7 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">3</spa
 <div class="shot"><img src="ecrans/corriger.png">{badges([(1,-2.5,17),(2,102.5,24.5),(3,-2.5,33),(4,-2.5,52),(5,-2.5,72),(6,-2.5,86.7)])}</div>
 <ol class="legend">
 <li><span class="n">1</span><span><b>Titre</b> affiché sur le site, et <b>type</b> de pièce (bol, vase…) pour le tri.</span></li>
-<li><span class="n">2</span><span><b>Prix</b> en euros. C'est le seul champ obligatoire pour publier.</span></li>
+<li><span class="n">2</span><span><b>Prix</b> en euros. C'est le seul champ obligatoire pour publier. Dans le back-office, des boutons reprennent ta grille (par exemple « Mini 17 € · Petit 19 € · Moyen 35 € ») : un clic suffit, même quand la mesure a échoué.</span></li>
 <li><span class="n">3</span><span><b>Dimensions</b> en centimètres. Laisse vide ce qui ne s'applique pas.</span></li>
 <li><span class="n">4</span><span><b>Le texte</b> affiché sous la pièce.</span></li>
 <li><span class="n">5</span><span><b>Les photos :</b> coche celles à publier, décoche les autres. Au moins une doit être cochée.</span></li>
@@ -255,6 +255,7 @@ pages.append(f"""<section class="pg"><div class="kick">En cas de souci</div><h2 
 <tr><td>Je n'ai pas reçu de mail après 30 minutes</td><td>Vérifie que le dossier est bien <b>dans</b> « À publier » et qu'il contient des photos. Regarde aussi dans les courriers indésirables d'Outlook. Sinon, préviens Cyril.</td></tr>
 <tr><td>Les dimensions sont fausses ou absentes</td><td>La carte n'a pas été reconnue (coupée, à l'ombre, tenue à la main…). Corrige les chiffres dans « Corriger ». La prochaine fois, une photo plus nette avec un fond uni.</td></tr>
 <tr><td>Une photo de mesure est dans les photos retenues</td><td>Dans « Corriger », décoche-la : elle ne sera pas publiée.</td></tr>
+<tr><td>Pas de prix suggéré</td><td>La mesure a échoué ou le type n'est pas dans ta grille. Dans « Corriger », clique un des boutons de prix, ou tape le tien. Si tu corriges le type ou les dimensions, le prix se recalcule.</td></tr>
 <tr><td>Le prix suggéré ne me va pas</td><td>Change-le dans « Corriger ». La grille de prix pourra être ajustée.</td></tr>
 <tr><td>J'ai cliqué « Vendue » par erreur</td><td>Préviens Cyril : il remettra la pièce en ligne.</td></tr>
 <tr><td>Le back-office dit « lien expiré »</td><td>Ouvre le lien du dernier mail Respire reçu : il en contient toujours un neuf.</td></tr>

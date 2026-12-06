@@ -56,6 +56,8 @@
   .ph input:checked + img { border-color: var(--b); opacity: 1; }
   .vtag { position: absolute; bottom: 6px; left: 6px; background: var(--b); color: #fff; font-size: 11px; padding: 1px 6px; }
   .noimg { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; background: #ddd; font-size: 12px; }
+  .choix { margin: -4px 0 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .choix button { font-family: inherit; font-size: 13px; padding: 4px 10px; background: #fff; color: var(--b); border: 1px solid var(--b); cursor: pointer; }
   .eta { font-size: 14px; color: var(--b); font-weight: 600; margin-top: 4px; }
   .intro { font-size: 14px; color: var(--g); margin: 0 0 14px; max-width: 760px; }
   .pick { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -128,7 +130,7 @@
     }
     if (tab === "valider") {
       h = D.aValider.length ? D.aValider.map(function (p) {
-        return '<div class="it">' + photo(p) + "<div><h3>" + e(p.titre) + '</h3><div class="meta">' + e(p.dims) + (p.prix ? " · " + p.prix + " €" : " · prix à saisir") + (p.total > 1 ? " · " + p.total + " exemplaires" : "") + "</div>" +
+        return '<div class="it">' + photo(p) + "<div><h3>" + e(p.titre) + '</h3><div class="meta">' + e(p.dims) + (p.prix ? " · " + p.prix + " €" : p.choix && p.choix.length ? " · prix à choisir : " + p.choix.map(function (c) { return c.label + " " + c.prix + " €"; }).join(", ") : " · prix à saisir") + (p.total > 1 ? " · " + p.total + " exemplaires" : "") + "</div>" +
           '<div class="msg">' + e(p.description || "(pas de texte)") + "</div>" +
           p.alertes.map(function (a) { return '<div class="warn">' + e(a) + "</div>"; }).join("") +
           '<div class="acts">' + btn("publish", p.id, "Publier", "go") + edit(p) + "</div></div></div>";
@@ -176,6 +178,7 @@
       '<form id="pf" onsubmit="return false">' +
       field("nom", "Titre affiché sur le site", p.nom, 'placeholder="ex. Vase bleu nuit"') +
       '<div class="row">' + field("type", "Type (pour le tri)", p.type, 'placeholder="vase, bol, tasse…"') + field("prix", "Prix (€)", p.prix, 'inputmode="decimal"') + "</div>" +
+      '<div class="choix" id="choix">' + choixHtml(p.choix) + "</div>" +
       '<div class="row">' + field("quantite", "Exemplaires", p.quantite || 1, 'inputmode="numeric"') + "<div></div></div>" +
       '<div class="row">' + field("hauteur_cm", "Hauteur (cm)", p.hauteur_cm, 'inputmode="decimal"') + field("diametre_cm", "Diamètre (cm)", p.diametre_cm, 'inputmode="decimal"') + "</div>" +
       '<div class="row">' + field("longueur_cm", "Longueur (cm)", p.longueur_cm, 'inputmode="decimal"') + field("largeur_cm", "Largeur (cm)", p.largeur_cm, 'inputmode="decimal"') + "</div>" +
@@ -188,6 +191,10 @@
       (isNew ? '<button class="go" data-create="1">Ajouter et publier</button><button data-create="0">Ajouter sans publier</button>'
              : (p.statut === "proposee" ? '<button class="go" data-save="1">Enregistrer et publier</button><button data-save="0">Enregistrer</button>' : '<button class="go" data-save="0">Enregistrer</button>')) +
       "</div></form>";
+  }
+  // Boutons de prix de la grille (un clic remplit le prix, utile quand la mesure manque)
+  function choixHtml(c) {
+    return c && c.length ? '<span class="hint">Grille :</span> ' + c.map(function (x) { return '<button type="button" data-prix="' + x.prix + '">' + e(x.label) + " · " + x.prix + " €</button>"; }).join("") : "";
   }
   function values() {
     var f = $("pf"), d = {};
@@ -272,6 +279,7 @@
     if (t.id === "add") { picked = []; pickedVideos = []; clearTimeout(gpTimer); openPanel(form({ quantite: 1 }, true)); return; }
     if (t.id === "gphotos") { googlePhotos(t); return; }
     var up = t.closest("[data-unpick]"); if (up) { picked.splice(Number(up.dataset.unpick), 1); drawPicked(); return; }
+    var cp2 = t.closest("[data-prix]"); if (cp2) { $("pf").prix.value = cp2.dataset.prix; return; }
     var uv = t.closest("[data-unvid]"); if (uv) { pickedVideos.splice(Number(uv.dataset.unvid), 1); drawPicked(); return; }
     var ed = t.closest("[data-edit]");
     if (ed) {

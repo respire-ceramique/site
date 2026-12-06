@@ -4,7 +4,9 @@
 # Pour chaque type : soit un prix unique (prix), soit une dimension et des paliers
 # « jusqu'à N mm -> prix ». Au-delà du dernier palier : prix « au_dela ».
 # Type absent de la grille : pas de prix suggéré (Yara le saisit).
-# alias : un nom de dossier (premier mot) ramené à un type de la grille.
+# alias : un type ramené à un type de la grille.
+# tailles : noms des paliers (boutons de prix du back-office, quand la mesure manque).
+# Après modification : python pipeline/export_grid.py (copie la grille pour Apps Script).
 
 arrondi_euros: 1
 
@@ -22,26 +24,32 @@ types:
     dimension: hauteur_mm
     paliers: [[70, 17], [100, 19]]
     au_dela: 35
+    tailles: [Mini, Petit, Moyen]
   pichet:          # au diamètre : petit ~7 cm, moyen ~8 cm, grand ~10 cm
     dimension: diametre_mm
     paliers: [[75, 35], [90, 38]]
     au_dela: 45
+    tailles: [Petit, Moyen, Grand]
   bol:             # petit ~12 cm, moyen ~16 cm, grand 18 cm et plus
     dimension: diametre_mm
     paliers: [[139, 19], [169, 26]]
     au_dela: 37
+    tailles: [Petit, Moyen, Grand]
   tasse:           # expresso ~6 × 7 cm, mug ~7 × 9 cm
     dimension: hauteur_mm
     paliers: [[80, 13]]
     au_dela: 20
+    tailles: [Expresso, Mug]
   assiette:        # petite ~15 cm, grande plus de 20 cm (35 € : extra, non proposé)
     dimension: diametre_mm
     paliers: [[174, 24]]
     au_dela: 28
+    tailles: [Petite, Grande]
   médaillon:       # 2 € en dessous de 3 cm, 4 € au-dessus
     dimension: plus_grande
     paliers: [[30, 2]]
     au_dela: 4
+    tailles: [Moins de 3 cm, 3 cm et plus]
   porte-savon: {prix: 20}
   peinture: {prix: 28}
   ex-voto: {prix: 25}
