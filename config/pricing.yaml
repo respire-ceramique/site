@@ -1,39 +1,49 @@
-# Grille de prix suggérés : type x dimension principale.
-# FICTIF : ces montants servent seulement à tester la mécanique.
-# À remplacer par les prix actuels de Yara et l'étude de marché.
+# Grille de prix suggérés de Yara (validée par Cyril dans la page commentée, 6 déc. 2026).
+# Le prix n'est qu'une suggestion : Yara le corrige dans « Corriger » ou au back-office.
 #
-# Pour chaque type : la dimension qui fait le prix, puis des paliers
-# « jusqu'à N mm -> prix en euros ». Au-delà du dernier palier :
-# prix du dernier palier + increment_par_cm pour chaque cm en plus.
+# Pour chaque type : soit un prix unique (prix), soit une dimension et des paliers
+# « jusqu'à N mm -> prix ». Au-delà du dernier palier : prix « au_dela ».
+# Type absent de la grille : pas de prix suggéré (Yara le saisit).
+# alias : un nom de dossier (premier mot) ramené à un type de la grille.
 
-arrondi_euros: 5
-par_defaut:
-  dimension: plus_grande
-  paliers: [[100, 20], [200, 35]]
-  increment_par_cm: 2
+arrondi_euros: 1
+
+alias:
+  mug: tasse
+  gobelet: tasse
+  deco: déco
+  medaillon: médaillon
+  suspension: peinture
+  ex: ex-voto
+  porte-couteaux: porte-couteau
 
 types:
-  bol:
+  vase:            # mini 17 €, petit 19 €, moyen 35 € (extra non utilisé)
+    dimension: hauteur_mm
+    paliers: [[70, 17], [100, 19]]
+    au_dela: 35
+  pichet:          # au diamètre : petit ~7 cm, moyen ~8 cm, grand ~10 cm
     dimension: diametre_mm
-    paliers: [[90, 18], [130, 25], [170, 35]]
-    increment_par_cm: 2
-  tasse:
-    dimension: hauteur_mm
-    paliers: [[80, 20], [110, 26]]
-    increment_par_cm: 2
-  vase:
-    dimension: hauteur_mm
-    paliers: [[120, 30], [200, 45], [280, 65]]
-    increment_par_cm: 3
-  assiette:
+    paliers: [[75, 35], [90, 38]]
+    au_dela: 45
+  bol:             # petit ~12 cm, moyen ~16 cm, grand 18 cm et plus
     dimension: diametre_mm
-    paliers: [[170, 22], [230, 30], [280, 38]]
-    increment_par_cm: 2
-  porte-savon:
-    dimension: longueur_mm
-    paliers: [[130, 15], [160, 18]]
-    increment_par_cm: 1
-  pichet:
+    paliers: [[139, 19], [169, 26]]
+    au_dela: 37
+  tasse:           # expresso ~6 × 7 cm, mug ~7 × 9 cm
     dimension: hauteur_mm
-    paliers: [[150, 40], [220, 55]]
-    increment_par_cm: 3
+    paliers: [[80, 13]]
+    au_dela: 20
+  assiette:        # petite ~15 cm, grande plus de 20 cm (35 € : extra, non proposé)
+    dimension: diametre_mm
+    paliers: [[174, 24]]
+    au_dela: 28
+  médaillon:       # 2 € en dessous de 3 cm, 4 € au-dessus
+    dimension: plus_grande
+    paliers: [[30, 2]]
+    au_dela: 4
+  porte-savon: {prix: 20}
+  peinture: {prix: 28}
+  ex-voto: {prix: 25}
+  déco: {prix: 7}
+  porte-couteau: {prix: 4}
