@@ -152,12 +152,14 @@ def round_mm(v: float | None, step: int) -> float | None:
     return None if v is None else float(round(v / step) * step)
 
 
-def measure_piece(paths: list[Path], cfg: dict) -> tuple[Mesure, list[str]]:
+def measure_piece(paths: list[Path], cfg: dict, piece_type: str | None = None) -> tuple[Mesure, list[str]]:
     """Analyse toutes les photos d'une pièce.
 
     Renvoie la mesure et la liste des photos de présentation (sans carte).
     """
     carte, mcfg = cfg["carte"], cfg["mesure"]
+    t = (piece_type or "").lower()
+    forme = "ronde" if t in mcfg.get("types_ronds", []) else "plate" if t in mcfg.get("types_plats", []) else None
     photos = [load(p, mcfg["cote_max_px"]) for p in paths]
     m = Mesure()
     with_card = []
@@ -209,14 +211,26 @@ def measure_piece(paths: list[Path], cfg: dict) -> tuple[Mesure, list[str]]:
         else:
             m.alertes.append("Vue de dessus non corrigée de la perspective (focale EXIF ou hauteur manquante) : diamètre probablement surestimé.")
         major, minor = major * factor, minor * factor
-        if minor / major > 0.92:
+        if forme == "plate":
+            m.longueur_mm, m.largeur_mm = major, minor
+        elif forme == "ronde":
+            # cylindrique : un diamètre ; la vue de profil fait foi (pas de perspective)
+            m.diametre_mm = m.largeur_mm if (m.largeur_mm and profile is not None) else (major + minor) / 2
+            m.largeur_mm = None
+        elif minor / major > 0.92:
             m.diametre_mm = (major + minor) / 2
             m.largeur_mm = None  # le diamètre suffit pour une pièce ronde
         else:
             m.longueur_mm, m.largeur_mm = major, minor
         m.photo_dessus = str(top.path)
     else:
-        m.alertes.append("Vue de dessus non identifiée.")
+        if forme == "ronde" and m.largeur_mm:
+            m.diametre_mm, m.largeur_mm = m.largeur_mm, None  # largeur de profil = diamètre
+        else:
+            m.alertes.append("Vue de dessus non identifiée.")
+    if forme == "ronde" and profile is not None and m.diametre_mm:
+        # l'alerte de perspective ne concerne plus le diamètre, pris sur le profil
+        m.alertes = [a for a in m.alertes if not a.startswith("Vue de dessus non corrigée")]
 
     step = mcfg["arrondi_mm"]
     for k in ("hauteur_mm", "diametre_mm", "longueur_mm", "largeur_mm"):

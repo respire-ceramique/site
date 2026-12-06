@@ -42,7 +42,7 @@ def analyse_one(piece: dict, cfg: dict, grid: dict) -> dict:
             local[str(p)] = f["id"]
         if not local:
             return {"alertes": ["Aucune photo exploitable dans le dossier."], "photos": [], "photos_mesure": []}
-        m, presentation = measure_piece(sorted(local), cfg)
+        m, presentation = measure_piece(sorted(local), cfg, piece["type"])
         dims = {k: getattr(m, k) for k in ("hauteur_mm", "diametre_mm", "longueur_mm", "largeur_mm")}
         prix, why = suggest_price(piece["type"], dims, grid)
         txt = describe(piece["type"], dims_text(dims), presentation, cfg,

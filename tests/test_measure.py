@@ -20,7 +20,7 @@ truth = json.loads((drive.parent / "verite_terrain.json").read_text())
 worst = 0.0
 for name, t in truth.items():
     paths = sorted((drive / name).glob("*.jpg"))
-    m, pres = measure_piece(paths, cfg)
+    m, pres = measure_piece(paths, cfg, name)
     line = [name]
     for k, v in t.items():
         got = getattr(m, k)

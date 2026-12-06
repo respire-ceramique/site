@@ -17,6 +17,12 @@ carte:
 mesure:
   cote_max_px: 1600        # les photos sont réduites avant analyse
   arrondi_mm: 5            # arrondi des dimensions affichées
+  # Pièces à peu près cylindriques : toujours un diamètre (jamais longueur × largeur), même si la
+  # mesure est approximative ou la pièce un peu ovale. Diamètre pris de préférence sur la vue de
+  # profil (largeur au plus large, même distance que la carte, donc sans effet de perspective).
+  types_ronds: [vase, pot, tasse, mug, gobelet, bol, pichet, assiette, coupe, saladier, soliflore]
+  # Pièces plates ou de forme libre : longueur × largeur (vue de dessus), jamais de diamètre.
+  types_plats: [porte-couteau, déco, deco, porte-savon, médaillon, medaillon, peinture, suspension, ex-voto, plateau, porte-carte, porte-photo]
 
 gemini:
   # gemini-2.5-flash retiré par Google (HTTP 404, constaté le 6 déc. 2026) : diagnostic dans l'onglet
