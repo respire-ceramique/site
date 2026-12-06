@@ -126,20 +126,20 @@ footer .insta span { min-width: 0; }
 /* Bandeau Instagram : rose de la marque, pleine largeur */
 /* Deux blocs côte à côte : « Écrire à Yara » en bleu écrit en rose, Instagram en rose écrit en bleu (empilés sur téléphone) */
 .bandes { margin-top: 56px; display: grid; grid-template-columns: 1fr 1fr; }
-.bandes > div { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 60px 32px 64px; }
+.bandes > div { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 38px 32px 40px; }
 .bandes .contact { background: var(--bleu); color: var(--rose); }
 .bandes .insta-band { background: var(--rose); color: var(--bleu); }
-.bandes svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; display: block; margin: 0 0 14px; }
+.bandes svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; display: block; margin: 0 0 10px; }
 .bandes .ig .dot { fill: currentColor; stroke: none; }
 .bandes h2 { font: 500 26px/1.3 var(--police); color: inherit; margin: 0 0 8px; letter-spacing: -.005em; }
-.bandes p { margin: 0 0 24px; font-size: 17px; color: var(--encre); }
-.bandes .contact h2 { margin-bottom: 24px; }
+.bandes p { margin: 0 0 18px; font-size: 17px; color: var(--encre); }
+.bandes .contact h2 { margin-bottom: 18px; }
 .bandes .btn { margin: auto 0 0; align-self: center; }
 .bandes .contact .btn { background: var(--rose); color: var(--bleu); }
 .bandes .contact .btn:hover { background: #fff; }
 @media (max-width: 700px) {
   .bandes { grid-template-columns: 1fr; }
-  .bandes > div { padding: 44px 20px 48px; }
+  .bandes > div { padding: 30px 20px 32px; }
   .bandes h2 { font-size: 22px; } .bandes p { font-size: 15px; }
 }
 
