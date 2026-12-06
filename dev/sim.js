@@ -81,6 +81,7 @@ function Folder(rel) {
     getFolders: () => iter(children(true)), getFiles: () => iter(children(false)),
     getFoldersByName: (n) => iter(children(true).filter((f) => f.getName() === n)),
     createFolder: (n) => { fs.mkdirSync(path.join(abs(), n), { recursive: true }); return Folder(path.join(rel, n)); },
+    createFile: (blob) => { fs.writeFileSync(path.join(abs(), blob.getName()), blob._buf); return File(path.join(rel, blob.getName())); },
     getParents: () => iter(rel ? [Folder(path.dirname(rel) === "." ? "" : path.dirname(rel))] : []),
     isTrashed: () => false,
     moveTo: (dest) => {
@@ -193,11 +194,14 @@ const sandbox = {
   CacheService: { getScriptCache: () => ({
     get: (k) => { const c = S.cache[k]; return c && c.exp > now().getTime() ? c.v : null; },
     put: (k, v, ttl) => { S.cache[k] = { v, exp: now().getTime() + ttl * 1000 }; },
+    remove: (k) => { delete S.cache[k]; },
   }) },
   Utilities: {
     computeHmacSha256Signature: (v, k) => Array.from(crypto.createHmac("sha256", k).update(v).digest()),
     base64EncodeWebSafe: (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"),
     base64Encode: (b) => Buffer.from(b).toString("base64"),
+    base64Decode: (s) => Array.from(Buffer.from(s, "base64")),
+    newBlob: (bytes, mime, name) => Blob(Buffer.from(bytes), mime, name),
     getUuid: () => crypto.randomUUID(),
     formatDate: (d) => d.toISOString().slice(0, 10).replace(/-/g, ""),
   },
@@ -208,7 +212,17 @@ const sandbox = {
     newTrigger: () => { const t = { timeBased: () => t, everyMinutes: () => t, everyDays: () => t, atHour: () => t, inTimezone: () => t, create: () => t }; return t; },
   },
   ContentService: { MimeType: { JSON: "application/json" }, createTextOutput: (s) => { const o = { _text: s, setMimeType: () => o }; return o; } },
-  HtmlService: { createHtmlOutput: (h) => { const o = { _html: h, setTitle: () => o, addMetaTag: () => o }; return o; } },
+  HtmlService: {
+    createHtmlOutput: (h) => { const o = { _html: h, setTitle: () => o, addMetaTag: () => o, setFaviconUrl: () => o }; return o; },
+    createTemplateFromFile: (name) => {
+      const tpl = { evaluate: () => {
+        const src = fs.readFileSync(path.join(ROOT, "apps-script", name + ".html"), "utf8")
+          .replace(/<\?!?=\s*(\w+)\s*\?>/g, (m, k) => (m.startsWith("<?!=") ? String(tpl[k]) : String(tpl[k]).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])));
+        const o = { _html: src, setTitle: () => o, addMetaTag: () => o, setFaviconUrl: () => o }; return o;
+      } };
+      return tpl;
+    },
+  },
 };
 vm.createContext(sandbox);
 for (const f of fs.readdirSync(path.join(ROOT, "apps-script")).filter((f) => f.endsWith(".js")).sort()) {

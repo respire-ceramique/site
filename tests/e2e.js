@@ -71,7 +71,9 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
 
   assert.match(await click(pub(bolMail)), /C'est parti/);
   await until(async () => (await status())[bolId] === "publiee", "bol publié");
-  assert.deepStrictEqual(await api({ action: "reserve", pieceId: bolId, prenom: "Léa", contact: "lea@exemple.test", message: "Samedi ?" }), { ok: true, dispo: 0 });
+  const rLea = await api({ action: "reserve", pieceId: bolId, prenom: "Léa", contact: "lea@exemple.test", message: "Samedi ?" });
+  assert(rLea.ok && rLea.dispo === 0 && /^r/.test(rLea.resa), "réservation : " + JSON.stringify(rLea));
+  assert((await (await fetch(B + "/exec?action=status")).json()).resas.includes(rLea.resa), "réservation listée comme en cours");
   assert.strictEqual((await status())[bolId], "reservee");
   assert.strictEqual((await api({ action: "reserve", pieceId: bolId, prenom: "Zoé", contact: "0612345678" })).code, "deja_reservee");
   assert.deepStrictEqual(await api({ action: "notify", pieceId: bolId, email: "marc@exemple.test" }), { ok: true });
@@ -92,7 +94,7 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   ok("relances : J+7 puis J+14, rien entre les deux");
 
   const cancel = links(resaMail).find((l) => /op=cancel/.test(l));
-  assert.match(await click(cancel), /1 personne\(s\) prévenue/);
+  assert.match(await click(cancel), /1 personne\(s\) en attente prévenue/);
   assert.strictEqual((await status())[bolId], "publiee");
   assert(lastMail((m) => m.to === "marc@exemple.test" && /disponible/.test(m.subject)));
   ok("annulation : la pièce redevient disponible et la personne en attente est prévenue");
@@ -185,6 +187,35 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert(off.ok && /vendue/.test(off.result), "vendu hors site : " + (off.error || off.result));
   assert.strictEqual((await status())[enVente.id], "vendue");
   assert(/back-office/i.test(lastMail((m) => /Réservation de/.test(m.subject)).html), "lien du back-office dans les mails");
+  // Annulation avec « prévenir par mail » (et sans)
+  const aPub2 = data.aValider.find((x) => x.prix && x.id !== aPub.id);
+  assert(aPub2, "une deuxième pièce à valider avec un prix");
+  const pub2 = await (await post("/run", { fn: "adminAction", args: [tok, "publish", aPub2.id] })).json();
+  assert(pub2.ok, "publication 2 : " + pub2.error);
+  await call("resetReserveLimit_");
+  const rsv = await api({ action: "reserve", pieceId: aPub2.id, prenom: "Hugo", contact: "hugo@exemple.test" });
+  assert(rsv.ok, "réservation de Hugo : " + JSON.stringify(rsv));
+  let d2 = (await (await post("/run", { fn: "adminData", args: [tok] })).json()).result;
+  const rh = d2.reservations.find((x) => x.prenom === "Hugo");
+  assert(rh && rh.email, "réservation de Hugo au back-office");
+  const cx = await (await post("/run", { fn: "adminAction", args: [tok, "cancel", rh.id, { notify: true }] })).json();
+  assert(cx.ok && /prévenu/.test(cx.result), "annulation avec mail : " + (cx.error || cx.result));
+  assert(lastMail((m) => m.to === "hugo@exemple.test" && /annulée/.test(m.subject)), "mail d'annulation à l'acheteur");
+  await api({ action: "reserve", pieceId: aPub2.id, prenom: "Inès", contact: "ines@exemple.test" });
+  d2 = (await (await post("/run", { fn: "adminData", args: [tok] })).json()).result;
+  const ri = d2.reservations.find((x) => x.prenom === "Inès");
+  await post("/run", { fn: "adminAction", args: [tok, "cancel", ri.id, { notify: false }] });
+  assert(!lastMail((m) => m.to === "ines@exemple.test" && /annulée/.test(m.subject)), "pas de mail si la case est décochée");
+  // Panneau « Corriger » et saisie manuelle
+  const fiche = (await (await post("/run", { fn: "adminPiece", args: [tok, aPub2.id] })).json()).result;
+  assert(fiche && fiche.photos.length, "fiche de la pièce");
+  const sv = await (await post("/run", { fn: "adminSave", args: [tok, aPub2.id, Object.assign({}, fiche, { nom: "Titre corrigé", photos: fiche.photos.filter((f) => f.garde).map((f) => f.id) }), false] })).json();
+  assert(sv.ok, "enregistrer depuis le panneau : " + sv.error);
+  assert.strictEqual((await call("get_", "Pieces", aPub2.id)).nom, "Titre corrigé");
+  const jpg = require("fs").readFileSync(require("path").join(ROOT, "site/assets/img/logo-respire.jpg")).toString("base64");
+  const cr = await (await post("/run", { fn: "adminCreate", args: [tok, { nom: "Bol manuel", type: "bol", prix: "26", quantite: "2", diametre_cm: "16", description: "Saisi à la main.", publish: true, photos: [{ data: jpg, mime: "image/jpeg" }] }] })).json();
+  assert(cr.ok && /publiée/.test(cr.result), "saisie manuelle : " + (cr.error || cr.result));
+  await until(async () => site().some((x) => x.nom === "Bol manuel" && x.quantite === 2 && x.photos.length === 1), "pièce saisie à la main sur le site");
   ok("back-office : lien signé obligatoire, réservations / à valider / en ligne, vente hors site");
 
   console.log(`\n${n} vérifications réussies.`);

@@ -165,10 +165,15 @@ function publish_(id) {
 /** Formulaire « Corriger ». data : champs modifiés ; publish : publier dans la foulée. */
 function saveCorrection(id, sig, data, publish) {
   checkSig_('correct', id, sig);
+  return saveCorrection_(id, data, publish);
+}
+
+/** Enregistre une correction (formulaire « Corriger » des mails ou panneau du back-office). */
+function saveCorrection_(id, data, publish) {
   var msg = withLock_(function () {
     var p = get_('Pieces', id);
     if (!p) throw new Error('Pièce inconnue.');
-    if (p.statut === 'vendue' || p.statut === 'retiree') throw new Error('Pièce déjà vendue ou retirée.');
+    if (p.statut === 'retiree') throw new Error('Pièce retirée du site.');
     var num = function (v) { v = String(v || '').replace(',', '.'); return v === '' ? '' : Math.round(Number(v) * 10); };
     var all = json_(p.photos, []).concat(json_(p.photosMesure, []));
     var keep = (data.photos || []).filter(function (f) { return all.indexOf(f) >= 0; });
@@ -183,10 +188,10 @@ function saveCorrection(id, sig, data, publish) {
       description: String(data.description || '').slice(0, 600),
       photos: keep, photosMesure: all.filter(function (f) { return keep.indexOf(f) < 0; })
     });
-    if (p.statut === 'publiee' || p.statut === 'reservee') { refreshStatut_(p); dispatch_('sync'); return 'Modifications enregistrées ; le site se met à jour.'; }
+    if (['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0) { refreshStatut_(p); dispatch_('sync'); return 'Modifications enregistrées ; le site se met à jour.'; }
     return 'Modifications enregistrées.';
   });
-  return publish ? publish_(id) : msg;
+  return publish && get_('Pieces', id).statut === 'proposee' ? publish_(id) : msg;
 }
 
 /** Exemplaires d'une pièce : total, vendus, réservés (réservations ouvertes) et disponibles. */
@@ -230,6 +235,12 @@ function catalogue_() {
 }
 
 /** Pour le site : statut en direct de chaque pièce (« Réservée » s'affiche sans attendre GitHub). */
+/** Pour le site : identifiants des réservations encore en cours (« Réservée pour vous »).
+ *  Ces identifiants seuls ne permettent aucune action (les boutons exigent une signature). */
+function openResaIds_() {
+  return all_('Reservations').filter(function (r) { return r.statut === 'ouverte'; }).map(function (r) { return r.id; });
+}
+
 /** Pour le site : exemplaires encore disponibles, en direct. */
 function dispoMap_() {
   var out = {}, resas = all_('Reservations');

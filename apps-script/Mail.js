@@ -116,6 +116,17 @@ function sendReservationMail_(p, r, isReminder) {
   send_(adminEmail_(), 'Respire · ' + (isReminder ? 'Rappel – ' : '') + 'Réservation de ' + r.prenom + ' : ' + title_(p), html, inline, opts);
 }
 
+/** À l'acheteur, quand Yara annule sa réservation (case cochée au moment d'annuler). */
+function sendCancelMail_(p, r) {
+  var html = layout_(
+    '<p>Bonjour ' + esc_(r.prenom) + ',</p>' +
+    '<p>Votre réservation de la pièce « ' + esc_(title_(p)) + ' » a été annulée.</p>' +
+    '<p>Merci de votre intérêt pour mes céramiques ! D\'autres pièces vous attendent sur le site, et les nouveautés arrivent régulièrement sur Instagram.</p>' +
+    button_('Voir les pièces', CFG.SITE_URL, '#2442ce') +
+    '<p>Yara · Respire</p>');
+  send_(r.contact, 'Respire · Votre réservation de « ' + title_(p) + ' » est annulée', html);
+}
+
 /** Au visiteur qui avait demandé à être prévenu. */
 function sendAvailableMail_(p, email) {
   var url = CFG.SITE_URL + '/#' + encodeURIComponent(p.id);

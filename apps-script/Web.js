@@ -15,7 +15,7 @@ function jsonOut_(o) {
 function doGet(e) {
   var q = e.parameter || {};
   try {
-    if (q.action === 'status') return jsonOut_({ ok: true, pieces: statusMap_(), dispo: dispoMap_() });
+    if (q.action === 'status') return jsonOut_({ ok: true, pieces: statusMap_(), dispo: dispoMap_(), resas: openResaIds_() });
     if (q.action === 'confirm') return confirmPage_(q.op, q.id, q.sig);
     if (q.action === 'correct') return correctPage_(q.id, q.sig);
     if (q.action === 'admin') return adminPage_(q.t);
@@ -49,15 +49,15 @@ function doPost(e) {
 
 var OPS = {
   publish: { label: 'Publier cette pièce', color: '#2f7d4a', run: function (id) { return publish_(id); } },
-  cancel: { label: 'Annuler la réservation', color: '#a33b3b', run: function (id) { return cancel_(id); } },
+  cancel: { label: 'Annuler la réservation', color: '#a33b3b', run: function (id, o) { return cancel_(id, o && o.notify); } },
   sold: { label: 'Confirmer : vendue', color: '#2f7d4a', run: function (id) { return sold_(id); } }
 };
 
 /** Appelée par le bouton de la page de confirmation (google.script.run). */
-function runAction(op, id, sig) {
+function runAction(op, id, sig, opts) {
   if (!OPS[op]) throw new Error('Action inconnue.');
   checkSig_(op, id, sig);
-  return OPS[op].run(id);
+  return OPS[op].run(id, opts || {});
 }
 
 function page_(title, body) {
@@ -71,7 +71,7 @@ function page_(title, body) {
     '.photos label{margin:0;position:relative}.photos img{width:110px;height:110px;object-fit:cover;border-radius:8px;display:block}' +
     '.photos input{position:absolute;top:6px;left:6px;width:auto}.msg{margin-top:14px;font-weight:600}.err{color:#a33b3b}' +
     '</style></head><body><div class="card"><h1>' + esc_(title) + '</h1>' + body + '</div></body></html>';
-  return HtmlService.createHtmlOutput(html).setTitle('Respire · ' + title)
+  return HtmlService.createHtmlOutput(html).setTitle('Respire · ' + title).setFaviconUrl(CFG.SITE_URL + '/assets/img/favicon.png')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -90,12 +90,14 @@ function confirmPage_(op, id, sig) {
     info = '<p><b>' + esc_(title_(p)) + '</b> réservé par ' + esc_(r.prenom) + ' (' + esc_(r.contact) + ')</p>' +
       '<p>Statut actuel : ' + esc_(r.statut) + '</p>';
   }
-  var body = info + '<button id="go" style="background:' + OPS[op].color + '">' + esc_(OPS[op].label) + '</button>' +
+  var canMail = op === 'cancel' && r && isEmail_(r.contact) && r.statut === 'ouverte';
+  var body = info + (canMail ? '<label style="display:flex;gap:8px;align-items:center;color:#2b2b2b;font-size:15px;margin:4px 0 10px"><input type="checkbox" id="notify" checked style="width:auto">Prévenir ' + esc_(r.prenom) + ' par mail</label>' : '') +
+    '<button id="go" style="background:' + OPS[op].color + '">' + esc_(OPS[op].label) + '</button>' +
     '<div id="msg" class="msg"></div><script>' +
     'document.getElementById("go").onclick=function(){var b=this;b.disabled=true;' +
     'google.script.run.withSuccessHandler(function(m){document.getElementById("msg").textContent=m;b.style.display="none"})' +
     '.withFailureHandler(function(e){b.disabled=false;var el=document.getElementById("msg");el.className="msg err";el.textContent=e.message})' +
-    '.runAction(' + JSON.stringify(op) + ',' + JSON.stringify(id) + ',' + JSON.stringify(sig) + ')};</script>';
+    '.runAction(' + JSON.stringify(op) + ',' + JSON.stringify(id) + ',' + JSON.stringify(sig) + ',{notify:!!(document.getElementById("notify")||{}).checked})};</script>';
   return page_(op === 'publish' ? 'Publier ?' : (op === 'sold' ? 'Vendue ?' : 'Annuler la réservation ?'), body);
 }
 

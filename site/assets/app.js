@@ -5,7 +5,7 @@
   // Pièces réservées depuis ce navigateur (pour afficher « Réservée pour vous »)
   var mine = {};
   try { mine = JSON.parse(localStorage.getItem("respire_resas") || "{}"); } catch (e) { mine = {}; }
-  function rememberMine(id) { mine[id] = Date.now(); try { localStorage.setItem("respire_resas", JSON.stringify(mine)); } catch (e) { /* navigation privée */ } }
+  function rememberMine(id, resaId) { mine[id] = resaId || Date.now(); try { localStorage.setItem("respire_resas", JSON.stringify(mine)); } catch (e) { /* navigation privée */ } }
   function qty(p) { return Math.max(1, Number(p.quantite) || 1); }
   function dispo(p) { return p.dispo == null ? (p.statut === "publiee" ? qty(p) : 0) : Number(p.dispo); }
   // « 3 exemplaires », « Plus que 2 », « Dernier exemplaire » (rien pour une pièce unique)
@@ -187,7 +187,7 @@
         if (res.ok) {
           btn.hidden = true; msg.textContent = onOk;
           if (action === "reserve") {
-            rememberMine(current.id);
+            rememberMine(current.id, res.resa);
             current.dispo = res.dispo != null ? res.dispo : Math.max(0, dispo(current) - 1);
             if (current.dispo <= 0) current.statut = "reservee";
           }
@@ -222,6 +222,13 @@
         if (s.pieces[p.id]) p.statut = s.pieces[p.id];
         if (s.dispo && s.dispo[p.id] != null) p.dispo = s.dispo[p.id];
       });
+      // « Réservée pour vous » seulement si la réservation est toujours en cours
+      if (s.resas) {
+        var open = {};
+        s.resas.forEach(function (id) { open[id] = true; });
+        Object.keys(mine).forEach(function (pid) { if (!open[mine[pid]]) delete mine[pid]; });
+        try { localStorage.setItem("respire_resas", JSON.stringify(mine)); } catch (e) { /* navigation privée */ }
+      }
       render();
     }).catch(function () { /* le catalogue publié suffit */ });
   });

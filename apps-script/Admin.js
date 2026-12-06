@@ -60,7 +60,7 @@ function adminData(t) {
     .map(function (r) {
       var p = byId[r.pieceId];
       return { id: r.id, prenom: r.prenom, contact: r.contact, message: r.message, jours: days(r.creeLe),
-        relances: Number(r.nbRelances || 0), repondre: replyUrl_(p, r), piece: info(p) };
+        relances: Number(r.nbRelances || 0), repondre: replyUrl_(p, r), email: isEmail_(r.contact), piece: info(p) };
     });
   var aValider = pieces.filter(function (p) { return p.statut === 'proposee'; }).map(function (p) {
     var a = json_(p.analyse, {});
@@ -76,16 +76,64 @@ function adminData(t) {
 }
 
 /** Actions du back-office : les mêmes fonctions que les boutons des mails. */
-function adminAction(t, op, id) {
+function adminAction(t, op, id, opts) {
   checkAdmin_(t);
   switch (op) {
     case 'publish': return publish_(id);
     case 'sold': return sold_(id);
-    case 'cancel': return cancel_(id);
+    case 'cancel': return cancel_(id, opts && opts.notify);
     case 'offline': return soldOffline_(id);
     case 'retire': return retire_(id);
   }
   throw new Error('Action inconnue.');
+}
+
+/** Fiche complète d'une pièce pour le panneau « Corriger » du back-office. */
+function adminPiece(t, id) {
+  checkAdmin_(t);
+  var p = get_('Pieces', id);
+  if (!p) throw new Error('Pièce inconnue.');
+  var kept = json_(p.photos, []), mesure = json_(p.photosMesure, []);
+  var cm = function (mm) { return mm ? String(Number(mm) / 10).replace('.', ',') : ''; };
+  return { id: p.id, statut: p.statut, nom: p.nom || '', type: p.type, prix: p.prix || '', quantite: qty_(p),
+    hauteur_cm: cm(p.hauteur_mm), diametre_cm: cm(p.diametre_mm), longueur_cm: cm(p.longueur_mm), largeur_cm: cm(p.largeur_mm),
+    description: p.description || '',
+    photos: kept.concat(mesure).map(function (f) { return { id: f, garde: kept.indexOf(f) >= 0, src: dataUri_(f) }; }) };
+}
+
+/** Enregistre le panneau « Corriger » (publish : publier dans la foulée si la pièce attend). */
+function adminSave(t, id, data, publish) {
+  checkAdmin_(t);
+  return saveCorrection_(id, data || {}, !!publish);
+}
+
+/** Saisie manuelle d'une pièce depuis le back-office (photos envoyées depuis le navigateur). */
+function adminCreate(t, d) {
+  checkAdmin_(t);
+  d = d || {};
+  var type = slug_(d.type || '');
+  if (!type) throw new Error('Indique le type de pièce (vase, bol…).');
+  var photos = (d.photos || []).filter(function (x) { return x && x.data; });
+  if (!photos.length) throw new Error('Ajoute au moins une photo.');
+  var prix = Number(String(d.prix || '').replace(',', '.')) || '';
+  if (d.publish && !(prix > 0)) throw new Error('Indique un prix pour publier.');
+  var num = function (v) { v = String(v || '').replace(',', '.'); return v === '' ? '' : Math.round(Number(v) * 10); };
+  var nom = String(d.nom || '').trim().slice(0, 80);
+  var folder = DriveApp.getFolderById(prop_('ONLINE_ID')).createFolder((nom || type) + ' (saisie manuelle)');
+  var ids = photos.slice(0, 12).map(function (x, i) {
+    var blob = Utilities.newBlob(Utilities.base64Decode(x.data), x.mime || 'image/jpeg', ('0' + (i + 1)).slice(-2) + '.jpg');
+    return folder.createFile(blob).getId();
+  });
+  var p = withLock_(function () {
+    return insert_('Pieces', { id: newId_(type), dossierId: folder.getId(), type: type, nom: nom,
+      statut: d.publish ? 'publiee' : 'proposee', nbFichiers: ids.length, vuLe: now_(), creeLe: now_(),
+      quantite: Math.min(99, Math.max(1, Number(d.quantite) || 1)), vendus: 0, prix: prix,
+      hauteur_mm: num(d.hauteur_cm), diametre_mm: num(d.diametre_cm), longueur_mm: num(d.longueur_cm), largeur_mm: num(d.largeur_cm),
+      description: String(d.description || '').slice(0, 600), photos: ids, photosMesure: [],
+      analyse: { alertes: [], manuel: true }, publieLe: d.publish ? now_() : '' });
+  });
+  if (d.publish) { dispatch_('sync'); return 'Pièce ajoutée et publiée : elle sera en ligne d\'ici quelques minutes.'; }
+  return 'Pièce ajoutée dans « À valider ».';
 }
 
 /** Vente faite hors du site (marché, Instagram…) : un exemplaire de moins. */
@@ -125,60 +173,9 @@ function retire_(pieceId) {
 
 function adminPage_(t) {
   checkAdmin_(t);
-  var html = '<!DOCTYPE html><html lang="fr"><head><base target="_top"><meta charset="utf-8">' +
-  '<style>' +
-  ':root{--b:#2442ce;--r:#ffbed6;--c:#f6f1e8;--i:#1d2346;--g:#6a6f86}' +
-  '*{box-sizing:border-box}body{margin:0;background:var(--c);color:var(--i);font:15px/1.5 "Avenir Next",Helvetica,Arial,sans-serif}' +
-  'header{background:#fff;border-bottom:1px solid #e3ddd1;padding:14px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:2}' +
-  'header img{width:40px;height:40px;border-radius:50%}header h1{font-size:18px;font-weight:600;color:var(--b);margin:0;flex:1}' +
-  'header a{color:var(--b);font-size:14px}' +
-  'nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px 0;max-width:1000px;margin:0 auto}' +
-  'nav button{font-family:inherit;font-size:15px;border:0;background:none;color:var(--g);padding:8px 2px;margin-right:18px;border-bottom:3px solid transparent;cursor:pointer}' +
-  'nav button.on{color:var(--b);font-weight:600;border-color:var(--r)}nav b{font-size:12px;background:var(--b);color:#fff;border-radius:9px;padding:0 7px;margin-left:5px}' +
-  'main{max-width:1000px;margin:0 auto;padding:16px 20px 60px}' +
-  '.it{background:#fff;padding:14px;margin:0 0 12px;display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:start}' +
-  '.it img{width:72px;height:72px;object-fit:cover;background:#eee}' +
-  '.it h3{margin:0;font-size:16px;color:var(--b)}.meta{color:var(--g);font-size:13px;margin:2px 0}' +
-  '.msg{background:var(--c);padding:6px 10px;margin:6px 0;font-size:14px;white-space:pre-wrap}' +
-  '.warn{color:#9a5a00;font-size:13px;margin:4px 0}' +
-  '.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}' +
-  '.acts button,.acts a{font-family:inherit;font-size:13px;font-weight:600;line-height:1;border:2px solid var(--b);background:#fff;color:var(--b);padding:8px 12px;cursor:pointer;text-decoration:none}' +
-  '.acts .go{background:var(--b);color:#fff}.acts .no{border-color:#a33b3b;color:#a33b3b}.acts .sure{background:#1d2346;border-color:#1d2346;color:#fff}' +
-  '.tag{display:inline-block;font-size:12px;padding:1px 8px;margin-left:6px;vertical-align:2px}' +
-  '.t-publiee{background:#e3f1e6;color:#2f7d4a}.t-reservee{background:var(--r);color:var(--b)}.t-vendue{background:var(--b);color:#fff}' +
-  '.empty{color:var(--g);padding:20px 0}.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--i);color:#fff;padding:10px 16px;max-width:90vw;display:none}' +
-  '.err{background:#a33b3b}' +
-  '@media(max-width:600px){.it{grid-template-columns:56px 1fr}.it img{width:56px;height:56px}}' +
-  '</style></head><body>' +
-  '<header><img src="' + CFG.SITE_URL + '/assets/img/logo-respire.jpg" alt=""><h1>Back-office</h1><a href="' + CFG.SITE_URL + '" target="_blank">Voir le site</a></header>' +
-  '<nav id="tabs"></nav><main id="m"><p class="empty">Chargement…</p></main><div class="toast" id="toast"></div>' +
-  '<script>' +
-  'var T=' + JSON.stringify(t) + ',D=null,tab="resa";' +
-  'var TABS=[["resa","Réservations","reservations"],["valider","À valider","aValider"],["ligne","En ligne","enLigne"],["cours","Dépôts en cours","enCours"]];' +
-  'function e(s){return String(s==null?"":s).replace(/[&<>"\']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[c]})}' +
-  'function toast(m,err){var x=document.getElementById("toast");x.textContent=m;x.className="toast"+(err?" err":"");x.style.display="block";clearTimeout(x._t);x._t=setTimeout(function(){x.style.display="none"},5000)}' +
-  'function load(){google.script.run.withSuccessHandler(function(d){D=d;draw()}).withFailureHandler(function(er){document.getElementById("m").innerHTML="<p class=empty>"+e(er.message)+"</p>"}).adminData(T)}' +
-  'function stock(p){if(p.total<2)return "";return " · "+p.total+" ex. : "+p.dispo+" dispo, "+p.reserves+" réservé(s), "+p.vendus+" vendu(s)"}' +
-  'function btn(op,id,label,cls){return "<button class=\\""+(cls||"")+"\\" data-op=\\""+op+"\\" data-id=\\""+e(id)+"\\" data-label=\\""+e(label)+"\\">"+e(label)+"</button>"}' +
-  'function photo(p){return p.photo?"<img src=\\""+p.photo+"\\" alt=\\"\\">":"<img alt=\\"\\">"}' +
-  'function draw(){' +
-  ' document.getElementById("tabs").innerHTML=TABS.map(function(x){var n=(D[x[2]]||[]).length;return "<button class=\\""+(tab===x[0]?"on":"")+"\\" data-tab=\\""+x[0]+"\\">"+x[1]+(n?"<b>"+n+"</b>":"")+"</button>"}).join("");' +
-  ' var h="";' +
-  ' if(tab==="resa"){h=D.reservations.length?D.reservations.map(function(r){var p=r.piece;return "<div class=it>"+photo(p)+"<div><h3>"+e(r.prenom)+" · "+e(p.titre)+"</h3><div class=meta>"+e(r.contact)+" · "+(r.jours<1?"aujourd\'hui":r.jours<2?"hier":"il y a "+r.jours+" jours")+(r.relances?" · "+r.relances+" rappel(s)":"")+(p.prix?" · "+p.prix+" €":"")+e(stock(p))+"</div>"+(r.message?"<div class=msg>"+e(r.message)+"</div>":"")+"<div class=acts><a class=go href=\\""+e(r.repondre)+"\\">Répondre</a>"+btn("sold",r.id,"Vendue")+btn("cancel",r.id,"Annuler la réservation","no")+"</div></div></div>"}).join(""):"<p class=empty>Aucune réservation en cours.</p>"}' +
-  ' if(tab==="valider"){h=D.aValider.length?D.aValider.map(function(p){return "<div class=it>"+photo(p)+"<div><h3>"+e(p.titre)+"</h3><div class=meta>"+e(p.dims)+(p.prix?" · "+p.prix+" €":" · prix à saisir")+(p.total>1?" · "+p.total+" exemplaires":"")+"</div><div class=msg>"+e(p.description||"(pas de texte)")+"</div>"+p.alertes.map(function(a){return "<div class=warn>"+e(a)+"</div>"}).join("")+"<div class=acts>"+btn("publish",p.id,"Publier","go")+"<a href=\\""+e(p.corriger)+"\\" target=\\"_blank\\">Corriger</a></div></div></div>"}).join(""):"<p class=empty>Rien à valider.</p>"}' +
-  ' if(tab==="ligne"){h=D.enLigne.length?D.enLigne.map(function(p){var on=p.statut!=="vendue";return "<div class=it>"+photo(p)+"<div><h3>"+e(p.titre)+"<span class=\\"tag t-"+p.statut+"\\">"+({publiee:"en vente",reservee:"réservée",vendue:"vendue"})[p.statut]+"</span></h3><div class=meta>"+e(p.dims)+(p.prix?" · "+p.prix+" €":"")+e(stock(p))+"</div><div class=acts><a href=\\""+e(p.corriger)+"\\" target=\\"_blank\\">Corriger</a>"+(on&&p.dispo>0?btn("offline",p.id,p.total>1?"Vendu hors site (1 ex.)":"Vendu hors site"):"")+btn("retire",p.id,"Retirer du site","no")+"</div></div></div>"}).join(""):"<p class=empty>Aucune pièce en ligne.</p>"}' +
-  ' if(tab==="cours"){h=D.enCours.length?D.enCours.map(function(p){return "<div class=it><img alt=\\"\\"><div><h3>"+e(p.dossier||p.id)+"</h3><div class=meta>"+(p.statut==="depot"?"Dépôt détecté, en attente que le dossier ne bouge plus":"Analyse en cours")+(p.depuis!=null?" · depuis "+p.depuis+" jour(s)":"")+"</div></div></div>"}).join(""):"<p class=empty>Aucun dépôt en cours. Dépose un dossier dans « À publier » sur ton Drive.</p>"}' +
-  ' document.getElementById("m").innerHTML=h;' +
-  '}' +
-  'document.addEventListener("click",function(ev){' +
-  ' var tb=ev.target.closest("[data-tab]");if(tb){tab=tb.dataset.tab;draw();return}' +
-  ' var b=ev.target.closest("button[data-op]");if(!b)return;' +
-  ' if(!b.classList.contains("sure")){document.querySelectorAll("button.sure").forEach(function(x){x.classList.remove("sure");x.textContent=x.dataset.label});b.classList.add("sure");b.textContent="Confirmer : "+b.dataset.label;return}' +
-  ' b.disabled=true;b.textContent="…";' +
-  ' google.script.run.withSuccessHandler(function(m){toast(m);load()}).withFailureHandler(function(er){toast(er.message,true);load()}).adminAction(T,b.dataset.op,b.dataset.id);' +
-  '});' +
-  'load();' +
-  '</script></body></html>';
-  return HtmlService.createHtmlOutput(html).setTitle('Respire · back-office')
+  var tpl = HtmlService.createTemplateFromFile('AdminPage');
+  tpl.site = CFG.SITE_URL;
+  tpl.tokenJson = JSON.stringify(t);
+  return tpl.evaluate().setTitle('Respire · back-office').setFaviconUrl(CFG.SITE_URL + '/assets/img/favicon.png')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }

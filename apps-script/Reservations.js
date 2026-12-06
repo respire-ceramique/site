@@ -4,6 +4,9 @@ function clean_(v, max) { return String(v || '').replace(/[\u0000-\u001f]/g, ' '
 function isEmail_(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
 function isPhone_(v) { return /^[+0-9][0-9 .\-]{7,18}$/.test(v); }
 
+/** Remet à zéro la limite de réservations par heure (tests, ou après un pic légitime). */
+function resetReserveLimit_() { CacheService.getScriptCache().remove('reserve_count'); }
+
 /** Formulaire « Je la veux » du site. */
 function reserve_(d) {
   if (d.website) return { ok: true };  // champ piège rempli : robot, on ignore en silence
@@ -30,7 +33,7 @@ function reserve_(d) {
   cache.put('reserve_count', String(count + 1), 3600);
   sendReservationMail_(res.piece, res.resa, false);
   dispatch_('sync');
-  return { ok: true, dispo: res.dispo };
+  return { ok: true, dispo: res.dispo, resa: res.resa.id };
 }
 
 /** Bouton « Me prévenir si elle se libère ». */
@@ -48,7 +51,8 @@ function notify_(d) {
 }
 
 /** Bouton « Annuler la réservation » : la pièce redevient disponible, on prévient les personnes en attente. */
-function cancel_(resaId) {
+/** notifyBuyer : prévenir l'acheteur par mail (s'il a laissé un e-mail). */
+function cancel_(resaId, notifyBuyer) {
   var out = withLock_(function () {
     var r = get_('Reservations', resaId);
     if (!r) throw new Error('Réservation inconnue.');
@@ -64,8 +68,10 @@ function cancel_(resaId) {
     }
     var reste = p ? stock_(p).dispo : 0;
     var msg = qty_(p || {}) > 1 ? 'Réservation annulée : ' + reste + ' exemplaire(s) disponible(s).' : 'Réservation annulée : la pièce est de nouveau disponible.';
-    return { msg: msg + (alerts.length ? ' ' + alerts.length + ' personne(s) prévenue(s).' : ''), piece: p, alerts: alerts };
+    var buyer = notifyBuyer && isEmail_(r.contact) ? r : null;
+    return { msg: msg + (buyer ? ' ' + r.prenom + ' a été prévenu(e) par mail.' : '') + (alerts.length ? ' ' + alerts.length + ' personne(s) en attente prévenue(s).' : ''), piece: p, alerts: alerts, buyer: buyer };
   });
+  if (out.buyer && out.piece) sendCancelMail_(out.piece, out.buyer);
   if (out.piece) {
     out.alerts.forEach(function (a) { sendAvailableMail_(out.piece, a.email); });
     dispatch_('sync');
