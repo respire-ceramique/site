@@ -81,7 +81,7 @@ VERSION = "6 décembre 2026"
 pages.append(f"""<section class="pg" style="background:{CREME};display:flex;flex-direction:column;justify-content:space-between">
 <img src="../maquettes/img/logo.jpg" style="width:30mm;height:30mm;border-radius:50%">
 <div><div class="kick">respire-ceramique.fr</div><h1 style="margin-top:5mm">Ton site,<br><i>mode d'emploi</i></h1>
-<p class="lead" style="max-width:130mm">Tout se passe dans ton Google Drive, ta boîte mail et ton back-office, une page rien qu'à toi. Pas de mot de passe, pas de logiciel : tu déposes des photos, tu cliques sur des boutons.</p></div>
+<p class="lead" style="max-width:130mm">Tout se passe dans ton Google Drive, ta boîte mail Respire et ton back-office, une page rien qu'à toi. Pas de mot de passe, pas de logiciel : tu déposes des photos, tu cliques sur des boutons.</p></div>
 <div style="font-size:9pt;color:#55514b">Ce guide est tenu à jour : sa dernière version est toujours dans ton back-office, lien « Mode d'emploi ». Version du {VERSION}.<br>Les captures viennent d'une version d'essai : les textes et l'apparence peuvent légèrement différer.</div></section>""")
 
 # 2 — En un coup d'œil
@@ -146,7 +146,7 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">2</spa
 
 # 5 — Le mail de validation
 pages.append(f"""<section class="pg"><div class="kick"><span class="step">3</span>Valider</div><h2 style="margin-top:3mm">Le mail « à valider »</h2>
-<p class="lead">Il arrive dans ta boîte, de ta propre adresse, avec l'objet « Respire · Vase à valider ».</p>
+<p class="lead">Il arrive dans ta boîte Respire (yara@respire-ceramique.fr, dans Outlook), avec l'objet « Respire · Vase à valider ».</p>
 <div style="display:grid;grid-template-columns:96mm 1fr;gap:8mm">
 <div class="shot"><img src="ecrans/mail-validation.png">{badges([(1,52,22),(2,52,52),(3,97,71),(4,48,85.5)])}</div>
 <ol class="legend">
@@ -242,7 +242,7 @@ pages.append(f"""<section class="pg"><div class="kick">Les autres situations</di
 <h3>… je veux changer un prix ou un texte ?</h3>
 <p>Dans ton back-office, onglet « En ligne », clique <b>« Corriger »</b> sur la pièce. Le bouton « Corriger » du mail d'origine marche aussi.</p>
 <h3>… quelqu'un m'écrit via le site ?</h3>
-<p>L'adresse <b>contact@respire-ceramique.fr</b>, affichée sur le site, arrive directement dans ta boîte Gmail.</p>
+<p>L'adresse <b>contact@respire-ceramique.fr</b>, affichée sur le site, arrive directement dans ta boîte Respire, comme yara@respire-ceramique.fr : dans Outlook, sur ton téléphone comme sur ton Mac. Quand tu réponds à un acheteur depuis le site ou le back-office, c'est aussi cette adresse qu'il voit.</p>
 <div class="warn"><b>À ne pas faire</b><br>
 • Renommer ou supprimer les dossiers <b>Respire</b>, <b>À publier</b>, <b>En ligne</b> et <b>Vendues</b> eux-mêmes (les dossiers de pièces à l'intérieur, oui).<br>
 • Modifier le fichier <b>« Respire – registre »</b> : c'est le carnet du site.<br>
@@ -252,7 +252,7 @@ pages.append(f"""<section class="pg"><div class="kick">Les autres situations</di
 # 10 — En cas de souci
 pages.append(f"""<section class="pg"><div class="kick">En cas de souci</div><h2 style="margin-top:3mm">Petites questions, vite résolues</h2>
 <table class="faq" style="width:100%;border-collapse:collapse;margin-top:4mm">
-<tr><td>Je n'ai pas reçu de mail après 30 minutes</td><td>Vérifie que le dossier est bien <b>dans</b> « À publier » et qu'il contient des photos. Regarde aussi dans les spams. Sinon, préviens Cyril.</td></tr>
+<tr><td>Je n'ai pas reçu de mail après 30 minutes</td><td>Vérifie que le dossier est bien <b>dans</b> « À publier » et qu'il contient des photos. Regarde aussi dans les courriers indésirables d'Outlook. Sinon, préviens Cyril.</td></tr>
 <tr><td>Les dimensions sont fausses ou absentes</td><td>La carte n'a pas été reconnue (coupée, à l'ombre, tenue à la main…). Corrige les chiffres dans « Corriger ». La prochaine fois, une photo plus nette avec un fond uni.</td></tr>
 <tr><td>Une photo de mesure est dans les photos retenues</td><td>Dans « Corriger », décoche-la : elle ne sera pas publiée.</td></tr>
 <tr><td>Le prix suggéré ne me va pas</td><td>Change-le dans « Corriger ». La grille de prix pourra être ajustée.</td></tr>
