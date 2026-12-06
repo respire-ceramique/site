@@ -36,8 +36,9 @@ jobs:
           cache: pip
           cache-dependency-path: pipeline/requirements.txt
       - run: pip install -r pipeline/requirements.txt
+      # Toujours, même sur un push de code : GitHub annule une mise à jour en attente quand une autre arrive,
+      # une demande « sync » peut donc être remplacée par un push ; celui-ci doit faire la synchronisation à sa place.
       - name: Synchroniser le catalogue
-        if: github.event_name != 'push'
         run: python pipeline/sync.py
         env:
           RESPIRE_WEBAPP_URL: ${{ secrets.RESPIRE_WEBAPP_URL }}
@@ -48,12 +49,11 @@ jobs:
         run: |
           printf 'window.RESPIRE = { api: "%s" };\n' "$API_URL" > site/assets/config.js
       - name: Enregistrer les changements du catalogue
-        if: github.event_name != 'push'
         run: |
           git config user.name "respire-bot"
           git config user.email "respire-bot@users.noreply.github.com"
           git add site/data site/images
-          git diff --cached --quiet || (git commit -m "Catalogue mis à jour" && git push)
+          git diff --cached --quiet || (git commit -m "Catalogue mis à jour" && git pull --rebase -q && git push)
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
