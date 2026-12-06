@@ -11,6 +11,8 @@
   "prix": 20,
   "description": "Une tasse toute simple, blanche et lisse, avec le tampon Respire dessous. Pour le café du matin, sans chichi.",
   "publieLe": "2026-12-06T09:37:24.820Z",
+  "quantite": 1,
+  "dispo": 0,
   "photos": [
    {
     "src": "images/tasse-20261206-939c4/10750dc500a5.jpg",
@@ -26,7 +28,7 @@
   "id": "vase-20261206-285ee",
   "type": "vase",
   "nom": "Petit vase bleu nuit",
-  "statut": "reservee",
+  "statut": "publiee",
   "hauteur_mm": 120,
   "diametre_mm": 60,
   "longueur_mm": null,
@@ -34,6 +36,8 @@
   "prix": 19,
   "description": "Un petit vase bleu nuit, constellé de minuscules points clairs. Parfait pour une fleur seule ou trois brins de romarin.",
   "publieLe": "2026-12-06T09:37:22.876Z",
+  "quantite": 1,
+  "dispo": 1,
   "photos": [
    {
     "src": "images/vase-20261206-285ee/d28a4230f655.jpg",
@@ -49,7 +53,7 @@
   "id": "suspension-20261206-f4326",
   "type": "suspension",
   "nom": "Suspension peinte",
-  "statut": "reservee",
+  "statut": "publiee",
   "hauteur_mm": null,
   "diametre_mm": 110,
   "longueur_mm": null,
@@ -57,6 +61,8 @@
   "prix": 28,
   "description": "Une petite peinture sur céramique, à suspendre au mur ou à la fenêtre. Rouge, vert, jaune et bleu nuit : de la couleur, mais pas que.",
   "publieLe": "2026-12-06T09:37:21.287Z",
+  "quantite": 1,
+  "dispo": 1,
   "photos": [
    {
     "src": "images/suspension-20261206-f4326/b881d20abf07.jpg",
@@ -80,6 +86,8 @@
   "prix": 35,
   "description": "Un vase quadrillé noir et blanc, tracé au pinceau à main levée. Les carreaux ne sont pas tout droits, et c'est tant mieux.",
   "publieLe": "2026-12-06T09:37:19.650Z",
+  "quantite": 1,
+  "dispo": 0,
   "photos": [
    {
     "src": "images/vase-20261206-3ab79/a55cdf9a82f0.jpg",
@@ -95,7 +103,7 @@
   "id": "coupe-20261206-480af",
   "type": "coupe",
   "nom": "Coupe ondulée",
-  "statut": "reservee",
+  "statut": "publiee",
   "hauteur_mm": 60,
   "diametre_mm": 240,
   "longueur_mm": null,
@@ -103,6 +111,8 @@
   "prix": 35,
   "description": "Une grande coupe aux bords ondulés, pour les fruits du moment. Elle fait sa belle toute seule sur la table.",
   "publieLe": "2026-12-06T09:37:17.778Z",
+  "quantite": 1,
+  "dispo": 1,
   "photos": [
    {
     "src": "images/coupe-20261206-480af/0999ce32ed28.jpg",
