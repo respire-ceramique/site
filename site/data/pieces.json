@@ -1,5 +1,30 @@
 [
  {
+  "id": "deco-20261206-e0dd0",
+  "type": "deco",
+  "nom": "Déco de Noël - Sapin",
+  "statut": "publiee",
+  "hauteur_mm": null,
+  "diametre_mm": null,
+  "longueur_mm": 80,
+  "largeur_mm": 50,
+  "prix": 7,
+  "description": "Un petit sapin en terre mouchetée avec son joli quadrillage bleu. Il a déjà son petit cordon doré pour être accroché !",
+  "publieLe": "2026-12-06T19:43:53.549Z",
+  "quantite": 1,
+  "dispo": 1,
+  "photos": [
+   {
+    "src": "images/deco-20261206-e0dd0/cbb67a48752e.jpg",
+    "vignette": "images/deco-20261206-e0dd0/cbb67a48752e_v.jpg"
+   },
+   {
+    "src": "images/deco-20261206-e0dd0/571d9e34a32c.jpg",
+    "vignette": "images/deco-20261206-e0dd0/571d9e34a32c_v.jpg"
+   }
+  ]
+ },
+ {
   "id": "deco-20261206-db246",
   "type": "deco",
   "nom": "Déco de Noël - Etoile",
