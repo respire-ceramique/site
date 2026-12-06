@@ -22,10 +22,10 @@ img { max-width: 100%; display: block; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* En-tête : quadrillage et logo */
-.top { position: relative; height: 420px; overflow: hidden; border-bottom: 2px solid var(--bleu); }
+.top { position: relative; height: 260px; overflow: hidden; border-bottom: 2px solid var(--bleu); }
 .gr { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.halo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--creme); border-radius: 50%; padding: 22px; }
-.logo { width: 280px; height: 280px; border-radius: 50%; }
+.halo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--creme); border-radius: 50%; padding: 14px; }
+.logo { width: 196px; height: 196px; border-radius: 50%; }
 
 main { max-width: 1240px; margin: 0 auto; padding: 0 48px; }
 
@@ -34,13 +34,8 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 48px; }
 .intro h1 { font: 500 30px/1.3 var(--police); color: var(--bleu); margin: 0 0 18px; }
 .intro p { margin: 0; font-size: 17px; color: var(--texte-2); }
 
-/* Comment ça marche : quadrillage bleu et cartes (repris de la première version, apprécié) */
-.how {
-  margin: 0 0 64px; padding: 56px 24px 64px; text-align: center;
-  background-color: #fbf8f3;
-  background-image: linear-gradient(90deg, #2442ce30 2px, transparent 2px), linear-gradient(#2442ce30 2px, transparent 2px);
-  background-size: 44px 44px; background-position: center; border-radius: 28px;
-}
+/* Comment ça marche : cartes et numéros roses (repris de la première version) ; pas de quadrillage, déjà en tête */
+.how { margin: 0 0 64px; padding: 8px 0 0; text-align: center; }
 .how h2 { font: 700 clamp(24px, 4.5vw, 30px)/1.2 var(--rond); color: var(--marine); margin: 0 0 28px; display: inline-block; background: var(--creme); padding: 4px 16px; border-radius: 999px; }
 .how ol { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; max-width: 980px; counter-reset: etape; }
 .how li { background: var(--papier); border-radius: 20px; padding: 26px 22px 22px; text-align: left; counter-increment: etape; position: relative; box-shadow: 0 2px 10px #1d2a5c12; }
@@ -72,13 +67,14 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 48px; }
   background: var(--rose); color: var(--bleu); font-weight: 600; font-size: 14px;
   display: flex; align-items: center; justify-content: center; transform: rotate(-12deg);
 }
-/* Vendue : photo en filigrane et tampon bleu (différent de la pastille ronde « réservée ») */
-.is-sold .photo img { filter: grayscale(.85); opacity: .45; }
-.is-sold .body h3, .is-sold .dims, .is-sold .desc { color: var(--gris); }
+/* Vendue : voile bleu transparent sur la photo et petite pastille bleue en coin (la réservée est rose) */
+.is-sold .photo::after { content: ""; position: absolute; inset: 0; background: var(--bleu); opacity: .38; mix-blend-mode: multiply; }
+.is-sold .body h3 { color: #6d7fd6; }
+.is-sold .dims, .is-sold .desc { color: var(--gris); }
 .stamp {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-8deg);
-  border: 2px solid var(--bleu); color: var(--bleu); padding: 6px 16px 5px;
-  font-weight: 600; font-size: 15px; letter-spacing: .22em; text-transform: uppercase;
+  position: absolute; right: -10px; top: -10px; z-index: 1; width: 64px; height: 64px; border-radius: 50%;
+  background: var(--bleu); color: var(--creme); font-weight: 500; font-size: 13px;
+  display: flex; align-items: center; justify-content: center; transform: rotate(-10deg);
 }
 .body { padding-top: 14px; display: flex; flex-direction: column; flex: 1; }
 .body h3 { margin: 0 0 2px; font-size: 17px; font-weight: 600; color: var(--bleu); }
@@ -120,11 +116,21 @@ dialog input:focus, dialog textarea:focus { outline: none; border-color: var(--b
 .close { position: absolute; right: 12px; top: 8px; border: 0; background: none; font-size: 30px; line-height: 1; cursor: pointer; color: var(--gris); padding: 6px; }
 .form-msg { font-weight: 600; min-height: 1.5em; color: var(--bleu); margin-bottom: 0; }
 .form-msg.err { color: #b3261e; }
-.viewer { width: auto; max-width: 94vw; padding: 0; background: #111; border: 0; overflow: hidden; }
-.viewer img { display: block; max-width: 94vw; max-height: 88vh; }
-.viewer .close { color: #fff; z-index: 2; }
-.viewer-nav button { position: absolute; top: 50%; transform: translateY(-50%); border: 0; background: #0005; color: #fff; font-size: 36px; width: 48px; height: 64px; cursor: pointer; }
-#prev { left: 0; } #next { right: 0; }
+.viewer { width: min(1080px, 94vw); max-height: 92vh; padding: 0; border: 0; background: var(--creme); overflow: auto; }
+.viewer[open] { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); }
+.v-stage { position: relative; background: #ebe4d8; display: flex; align-items: center; justify-content: center; height: min(78vh, 680px); }
+.v-stage img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.v-stage button { position: absolute; top: 50%; transform: translateY(-50%); border: 0; background: var(--creme); color: var(--bleu); font-size: 30px; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; line-height: 1; }
+#prev { left: 14px; } #next { right: 14px; }
+.v-count { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: var(--creme); color: var(--encre); font-size: 12px; font-weight: 600; padding: 2px 9px; }
+.v-info { padding: 44px 32px 32px; display: flex; flex-direction: column; }
+.v-info h2 { font-size: 24px; margin: 0 0 4px; }
+.v-info .dims { font-size: 15px; }
+.v-info .desc { font-size: 16px; margin-top: 14px; flex: none; }
+.v-info .btn { margin-top: 22px; }
+.v-info .v-sold { margin-top: 22px; color: var(--bleu); font-weight: 500; }
+.viewer .close { z-index: 2; }
+@media (max-width: 700px) { .viewer[open] { grid-template-columns: 1fr; } .v-stage { height: 60vh; } .v-info { padding: 22px 20px 26px; } }
 
 /* Pages légales */
 .legal { max-width: 720px; margin: 0 auto; padding: 40px 20px; }
@@ -136,14 +142,14 @@ dialog input:focus, dialog textarea:focus { outline: none; border-color: var(--b
 /* Téléphone : 2 colonnes, comme une grille Instagram */
 @media (max-width: 600px) {
   main { padding: 0 20px; }
-  .top { height: 270px; }
-  .halo { padding: 14px; }
-  .logo { width: 180px; height: 180px; }
+  .top { height: 190px; }
+  .halo { padding: 10px; }
+  .logo { width: 136px; height: 136px; }
   .intro { padding: 36px 0 40px; }
   .intro h1 { font-size: 22px; }
   .intro p { font-size: 15px; }
-  .how { margin: 0 -20px 48px; border-radius: 0; padding: 44px 20px 48px; }
-  .stamp { font-size: 12px; padding: 4px 10px 3px; letter-spacing: .16em; }
+  .how { margin: 0 0 48px; }
+  .stamp { width: 48px; height: 48px; font-size: 11px; right: -5px; top: -6px; }
   .grid { gap: 32px 16px; }
   .body h3 { font-size: 15px; }
   .dims, .desc { font-size: 13px; }

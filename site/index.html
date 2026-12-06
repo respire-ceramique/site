@@ -6,13 +6,13 @@
 <title>Respire · céramiques faites main par Yara</title>
 <meta name="description" content="Céramiques faites à la main par Yara, atelier Respire à Saint-Didier-au-Mont-d'Or. Pièces uniques disponibles.">
 <meta name="theme-color" content="#f6f1e8">
-<link rel="icon" href="assets/img/logo-respire.jpg?v=202612061024">
-<link rel="stylesheet" href="assets/style.css?v=202612061024">
+<link rel="icon" href="assets/img/logo-respire.jpg?v=202612061048">
+<link rel="stylesheet" href="assets/style.css?v=202612061048">
 </head>
 <body>
 <header class="top">
   <img class="gr" src="assets/img/quadrillage.svg" alt="">
-  <div class="halo"><img class="logo" src="assets/img/logo-respire.jpg?v=202612061024" alt="Respire céramique" width="280" height="280"></div>
+  <div class="halo"><img class="logo" src="assets/img/logo-respire.jpg?v=202612061048" alt="Respire céramique" width="280" height="280"></div>
 </header>
 
 <main>
@@ -40,15 +40,18 @@
 </main>
 
 <footer>
-  <img src="assets/img/logo-respire.jpg?v=202612061024" alt="" width="44" height="44">
+  <img src="assets/img/logo-respire.jpg?v=202612061048" alt="" width="44" height="44">
   <p>Par Yara, à Saint-Didier-au-Mont-d'Or · <a href="https://www.instagram.com/respire.ceramique/">@respire.ceramique</a><br>
   <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></p>
 </footer>
 
 <dialog id="viewer" class="viewer">
   <button class="close" data-close aria-label="Fermer">×</button>
-  <img id="viewer-img" alt="">
-  <div class="viewer-nav"><button id="prev" aria-label="Photo précédente">‹</button><button id="next" aria-label="Photo suivante">›</button></div>
+  <div class="v-stage"><img id="viewer-img" alt="">
+    <button id="prev" aria-label="Photo précédente">‹</button><button id="next" aria-label="Photo suivante">›</button>
+    <span class="v-count" id="v-count"></span></div>
+  <div class="v-info"><h2 id="v-title"></h2><p class="dims" id="v-meta"></p><p class="desc" id="v-desc"></p>
+    <button class="btn" type="button" id="v-btn"></button><p class="v-sold" id="v-sold" hidden>Cette pièce a trouvé preneur.</p></div>
 </dialog>
 
 <dialog id="want">
@@ -81,7 +84,7 @@
   </form>
 </dialog>
 
-<script src="assets/config.js?v=202612061024"></script>
-<script src="assets/app.js?v=202612061024"></script>
+<script src="assets/config.js?v=202612061048"></script>
+<script src="assets/app.js?v=202612061048"></script>
 </body>
 </html>

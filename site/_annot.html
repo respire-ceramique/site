@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="assets/style.css">
+<style>
+body{background:#fff;padding:36px 44px;width:1400px}
+h1.t{font:600 26px/1.2 var(--police);color:var(--bleu);margin:0 0 6px}.sub{color:var(--gris);margin:0 0 30px}
+.row{display:grid;grid-template-columns:380px 1fr;gap:36px;align-items:start;margin-bottom:44px}
+.panel{background:var(--creme);padding:28px 28px 28px 52px;position:relative}
+.pin{position:absolute;left:-40px;width:28px;height:28px;border-radius:50%;background:#e8482c;color:#fff;font:700 14px/28px var(--police);text-align:center}
+.rel{position:relative}
+.leg{list-style:none;margin:0;padding:0}.leg li{display:grid;grid-template-columns:40px 1fr;margin:0 0 18px;font-size:16px;line-height:1.5}
+.leg .n{width:28px;height:28px;border-radius:50%;background:#e8482c;color:#fff;font:700 14px/28px var(--police);text-align:center}
+.leg b{color:var(--bleu)}.leg em{color:var(--gris);font-style:normal}
+.now{display:inline-block;background:#fff0c9;padding:0 6px;font-size:14px}
+.viewer-mock{background:#111;position:relative;width:380px;height:380px}.viewer-mock img{width:100%;height:100%;object-fit:contain}
+.viewer-mock .a{position:absolute;top:50%;transform:translateY(-50%);background:#0005;color:#fff;font-size:36px;width:44px;height:60px;display:flex;align-items:center;justify-content:center}
+.viewer-mock .x{position:absolute;right:12px;top:6px;color:#fff;font-size:30px}
+.dlg{border:2px solid var(--bleu);background:var(--creme);padding:22px;width:380px}
+</style></head><body>
+<h1 class="t">Où apparaissent les informations d'une pièce</h1>
+<p class="sub">Capture réelle du site (pièce de démonstration). En rouge : chaque information et d'où elle vient aujourd'hui.</p>
+<div class="row"><div class="panel"><article class="piece" id="card"></article></div>
+<ol class="leg">
+<li><span class="n">1</span><span><b>La photo principale</b>, la première du dossier. Un clic ouvre la visionneuse (plus bas). <em>« 2 photos » s'affiche quand il y en a plusieurs.</em></span></li>
+<li><span class="n">2</span><span><b>Le titre</b>. <span class="now">Aujourd'hui</span> c'est le <b>type</b> de pièce, tiré du premier mot du nom du dossier (« bol », « vase »…), qui sert aussi aux filtres en haut de la liste. <em>C'est ici qu'un vrai nom (« Petit bol moucheté ») pourrait s'afficher.</em></span></li>
+<li><span class="n">3</span><span><b>Dimensions et prix</b>. Dimensions mesurées sur les photos grâce à la carte rose ; prix suggéré par la grille. Corrigeables dans « Corriger ».</span></li>
+<li><span class="n">4</span><span><b>Le texte de présentation</b>, une ou deux phrases écrites par Gemini dans le style des légendes Instagram de Yara, à partir des photos. Corrigeable dans « Corriger ». <em>C'est ce texte que les indications de Yara guideraient.</em></span></li>
+<li><span class="n">5</span><span><b>« Je la veux »</b> ouvre le formulaire de réservation (ou « Me prévenir » si la pièce est réservée).</span></li></ol></div>
+<div class="row"><div><div class="viewer-mock" id="viewer"><span class="x">×</span><span class="a" style="left:0">‹</span><span class="a" style="right:0">›</span></div></div>
+<ol class="leg"><li><span class="n">6</span><span><b>La visionneuse</b>, au clic sur la photo : les photos en grand, une par une, avec les flèches ‹ ›. <span class="now">Aujourd'hui</span> elle n'affiche <b>que les photos</b>, sans titre ni texte. <em>On peut y ajouter le titre, le texte et le bouton « Je la veux » si vous le souhaitez.</em></span></li></ol></div>
+<div class="row"><div class="dlg" id="dlg"></div>
+<ol class="leg"><li><span class="n">7</span><span><b>Le formulaire « Je la veux »</b> rappelle la pièce : vignette, <b>titre</b>, prix et dimensions. Le même titre apparaît dans les mails que reçoit Yara (« Réservation de Léa : Bol ») et dans celui envoyé aux visiteurs qui attendaient la pièce.</span></li></ol></div>
+<script>
+fetch('data/pieces.json').then(r=>r.json()).then(d=>{
+ const p=d.find(x=>x.type==='bol'); const T=p.type[0].toUpperCase()+p.type.slice(1);
+ const cm=v=>String(v/10).replace('.',','); const dims='Ø '+cm(p.diametre_mm)+' cm · H '+cm(p.hauteur_mm)+' cm';
+ document.getElementById('card').innerHTML='<div class="rel"><span class="pin" style="top:40%">1</span><button class="photo"><img src="'+p.photos[0].vignette+'"><span class="count">2 photos</span></button></div><div class="body"><div class="rel"><span class="pin" style="top:-2px">2</span><h3>'+T+'</h3></div><div class="rel"><span class="pin" style="top:-4px">3</span><p class="dims">'+dims+' · '+p.prix+' €</p></div><div class="rel"><span class="pin" style="top:6px">4</span><p class="desc">'+p.description+'</p></div><div class="rel" style="align-self:flex-start"><span class="pin" style="top:8px">5</span><button class="btn">Je la veux</button></div></div>';
+ document.getElementById('viewer').insertAdjacentHTML('afterbegin','<img src="'+p.photos[1].src+'">');
+ document.getElementById('dlg').innerHTML='<div class="dlg-head"><img src="'+p.photos[0].vignette+'"><div><h2 style="margin:0;font-size:22px;color:var(--bleu)">Je la veux</h2><p class="want-piece">'+T+' · '+p.prix+' € · '+dims+'</p></div></div><label style="display:block;margin-top:12px;color:var(--gris);font-weight:600;font-size:14px">Prénom<input style="display:block;width:100%;margin-top:5px;padding:10px;border:2px solid #d9d2c5"></label>';
+});
+</script></body></html>

@@ -99,6 +99,14 @@
   var vIndex = 0, vPiece = null;
   function openViewer(p, i) {
     vPiece = p; vIndex = i;
+    document.getElementById("v-title").textContent = title(p);
+    document.getElementById("v-meta").textContent = [dims(p), p.prix ? p.prix + " €" : ""].filter(Boolean).join(" · ");
+    document.getElementById("v-desc").textContent = p.description || "";
+    var sold = p.statut === "vendue", vb = document.getElementById("v-btn");
+    vb.hidden = sold;
+    document.getElementById("v-sold").hidden = !sold;
+    vb.textContent = p.statut === "reservee" ? "Me prévenir si elle se libère" : "Je la veux";
+    vb.onclick = function () { document.getElementById("viewer").close(); openForm(p.statut === "reservee" ? "notify" : "want", p); };
     showPhoto();
     document.getElementById("viewer").showModal();
   }
@@ -107,7 +115,10 @@
     var img = document.getElementById("viewer-img");
     img.src = ph.src;
     img.alt = title(vPiece) + " (photo " + (vIndex + 1) + "/" + vPiece.photos.length + ")";
-    document.querySelector(".viewer-nav").hidden = vPiece.photos.length < 2;
+    var many = vPiece.photos.length > 1;
+    document.getElementById("prev").hidden = document.getElementById("next").hidden = !many;
+    document.getElementById("v-count").textContent = many ? (vIndex + 1) + " / " + vPiece.photos.length : "";
+    document.getElementById("v-count").hidden = !many;
   }
   document.getElementById("prev").onclick = function () { vIndex = (vIndex - 1 + vPiece.photos.length) % vPiece.photos.length; showPhoto(); };
   document.getElementById("next").onclick = function () { vIndex = (vIndex + 1) % vPiece.photos.length; showPhoto(); };
