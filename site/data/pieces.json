@@ -24,7 +24,7 @@
   "id": "tasse-20261206-939c4",
   "type": "tasse",
   "nom": "Tasse blanche",
-  "statut": "publiee",
+  "statut": "vendue",
   "hauteur_mm": 80,
   "diametre_mm": 75,
   "longueur_mm": null,
@@ -33,7 +33,7 @@
   "description": "Une petite tasse à expresso toute simple, blanche avec un touché lisse et mat.",
   "publieLe": "2026-12-06T09:37:24.820Z",
   "quantite": 1,
-  "dispo": 1,
+  "dispo": 0,
   "photos": [
    {
     "src": "images/tasse-20261206-939c4/10750dc500a5.jpg",
