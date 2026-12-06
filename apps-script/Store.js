@@ -7,7 +7,7 @@ var SCHEMA = {
     'derniereRelance', 'nbRelances', 'closLe'],
   Alertes: ['id', 'pieceId', 'email', 'creeLe']
 };
-// Statuts d'une pièce : depot -> analyse -> proposee -> publiee <-> reservee -> vendue (ou retiree)
+// Statuts d'une pièce : depot -> analyse -> proposee -> publiee <-> reservee -> vendue (visible, grisée) -> retiree (ou retiree directement)
 
 function sheet_(name) {
   var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));

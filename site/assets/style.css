@@ -9,6 +9,9 @@
   --encre: #1d2346;
   --texte-2: #3d4260;
   --gris: #6a6f86;
+  --papier: #fffbf5;
+  --marine: #1d2a5c;
+  --rond: "SF Pro Rounded", ui-rounded, "Avenir Next", "Nunito", "Segoe UI", system-ui, sans-serif;
   --police: "Avenir Next", "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -27,16 +30,30 @@ img { max-width: 100%; display: block; }
 main { max-width: 1240px; margin: 0 auto; padding: 0 48px; }
 
 /* Présentation */
-.intro { max-width: 760px; padding: 56px 0 64px; }
+.intro { max-width: 760px; padding: 56px 0 48px; }
 .intro h1 { font: 500 30px/1.3 var(--police); color: var(--bleu); margin: 0 0 18px; }
-.intro p { margin: 0 0 26px; font-size: 17px; color: var(--texte-2); }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin: 0; padding: 0; list-style: none; counter-reset: s; }
-.steps li { counter-increment: s; font-size: 15px; color: var(--gris); line-height: 1.5; }
-.steps li::before { content: counter(s); display: block; font-size: 26px; font-weight: 600; color: var(--bleu); line-height: 1; margin-bottom: 8px; }
-.steps b { display: block; color: var(--encre); font-weight: 600; }
+.intro p { margin: 0; font-size: 17px; color: var(--texte-2); }
 
-/* Filtres : de simples mots soulignés */
-.filters { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 0 0 36px; }
+/* Comment ça marche : quadrillage bleu et cartes (repris de la première version, apprécié) */
+.how {
+  margin: 0 0 64px; padding: 56px 24px 64px; text-align: center;
+  background-color: #fbf8f3;
+  background-image: linear-gradient(90deg, #2442ce30 2px, transparent 2px), linear-gradient(#2442ce30 2px, transparent 2px);
+  background-size: 44px 44px; background-position: center; border-radius: 28px;
+}
+.how h2 { font: 700 clamp(24px, 4.5vw, 30px)/1.2 var(--rond); color: var(--marine); margin: 0 0 28px; display: inline-block; background: var(--creme); padding: 4px 16px; border-radius: 999px; }
+.how ol { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; max-width: 980px; counter-reset: etape; }
+.how li { background: var(--papier); border-radius: 20px; padding: 26px 22px 22px; text-align: left; counter-increment: etape; position: relative; box-shadow: 0 2px 10px #1d2a5c12; }
+.how li::before { content: counter(etape); position: absolute; top: -16px; left: 20px; width: 36px; height: 36px; border-radius: 50%; background: var(--rose); color: var(--bleu); font: 700 18px/36px var(--rond); text-align: center; }
+.how li b { display: block; font: 700 19px/1.3 var(--rond); color: var(--bleu); margin-bottom: 6px; }
+
+/* Filtres : de simples mots soulignés, et la case « disponibles » */
+.tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 30px; margin: 0 0 36px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px 26px; }
+.only { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--bleu); cursor: pointer; }
+.only input { appearance: none; width: 18px; height: 18px; margin: 0; border: 2px solid var(--bleu); background: none; cursor: pointer; display: grid; place-content: center; }
+.only input:checked::after { content: ""; width: 10px; height: 10px; background: var(--bleu); }
+.only input:focus-visible { outline: 2px solid var(--bleu); outline-offset: 2px; }
 .filters button { font: 500 15px/1.4 var(--police); color: var(--bleu); background: none; border: 0; border-bottom: 2px solid transparent; padding: 2px 0; cursor: pointer; }
 .filters button[aria-pressed="true"] { border-color: var(--bleu); font-weight: 600; }
 .filters button span { color: var(--gris); font-weight: 400; margin-left: 5px; }
@@ -54,6 +71,14 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 48px; }
   position: absolute; right: -14px; top: -14px; width: 88px; height: 88px; border-radius: 50%;
   background: var(--rose); color: var(--bleu); font-weight: 600; font-size: 14px;
   display: flex; align-items: center; justify-content: center; transform: rotate(-12deg);
+}
+/* Vendue : photo en filigrane et tampon bleu (différent de la pastille ronde « réservée ») */
+.is-sold .photo img { filter: grayscale(.85); opacity: .45; }
+.is-sold .body h3, .is-sold .dims, .is-sold .desc { color: var(--gris); }
+.stamp {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-8deg);
+  border: 2px solid var(--bleu); color: var(--bleu); padding: 6px 16px 5px;
+  font-weight: 600; font-size: 15px; letter-spacing: .22em; text-transform: uppercase;
 }
 .body { padding-top: 14px; display: flex; flex-direction: column; flex: 1; }
 .body h3 { margin: 0 0 2px; font-size: 17px; font-weight: 600; color: var(--bleu); }
@@ -107,6 +132,7 @@ dialog input:focus, dialog textarea:focus { outline: none; border-color: var(--b
 .legal .todo { background: #fff0c9; padding: 2px 6px; }
 
 @media (max-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 720px) { .how ol { grid-template-columns: 1fr; gap: 26px; max-width: 420px; } }
 /* Téléphone : 2 colonnes, comme une grille Instagram */
 @media (max-width: 600px) {
   main { padding: 0 20px; }
@@ -116,9 +142,8 @@ dialog input:focus, dialog textarea:focus { outline: none; border-color: var(--b
   .intro { padding: 36px 0 40px; }
   .intro h1 { font-size: 22px; }
   .intro p { font-size: 15px; }
-  .steps { grid-template-columns: 1fr; gap: 16px; }
-  .steps li { display: grid; grid-template-columns: 32px 1fr; }
-  .steps li::before { grid-row: span 2; font-size: 22px; }
+  .how { margin: 0 -20px 48px; border-radius: 0; padding: 44px 20px 48px; }
+  .stamp { font-size: 12px; padding: 4px 10px 3px; letter-spacing: .16em; }
   .grid { gap: 32px 16px; }
   .body h3 { font-size: 15px; }
   .dims, .desc { font-size: 13px; }

@@ -53,9 +53,19 @@ function scanJob() {
       }
     }
 
-    // Vente faite en déplaçant le dossier dans « Vendues » à la main
-    var soldId = prop_('SOLD_ID');
+    // Vente faite en déplaçant le dossier dans « Vendues » à la main ;
+    // pièce vendue retirée du site : dossier mis à la corbeille ou sorti de « Vendues »
+    var soldId = prop_('SOLD_ID'), onlineId = prop_('ONLINE_ID');
     pieces.forEach(function (p) {
+      if (p.statut === 'vendue') {
+        var f;
+        try { f = DriveApp.getFolderById(p.dossierId); } catch (e) { f = null; }
+        if (!f || f.isTrashed()) { markSold_(p, 'retiree'); return; }
+        var inSold = false, inOnline = false, it = f.getParents();
+        while (it.hasNext()) { var id = it.next().getId(); inSold = inSold || id === soldId; inOnline = inOnline || id === onlineId; }
+        if (!inSold && !inOnline) markSold_(p, 'retiree');  // « En ligne » : déplacement vers « Vendues » pas encore fait
+        return;
+      }
       if (p.statut !== 'publiee' && p.statut !== 'reservee') return;
       var folder;
       try { folder = DriveApp.getFolderById(p.dossierId); } catch (e) { folder = null; }

@@ -4,6 +4,8 @@
   var pieces = [];
   var current = null;
   var filter = "tout";
+  var onlyAvailable = false;
+  var ORDER = { publiee: 0, reservee: 0, vendue: 1 };  // les vendues en fin de liste
 
   function plural(t) {
     var w = t.charAt(0).toUpperCase() + t.slice(1);
@@ -47,11 +49,13 @@
   function render() {
     var grid = document.getElementById("grid");
     grid.textContent = "";
-    var visible = pieces.filter(function (p) { return p.statut === "publiee" || p.statut === "reservee"; });
-    document.getElementById("empty").hidden = visible.length > 0;
+    var visible = pieces.filter(function (p) { return p.statut in ORDER && (!onlyAvailable || p.statut === "publiee"); })
+      .sort(function (a, b) { return ORDER[a.statut] - ORDER[b.statut]; });  // tri stable : ordre de publication conservé
+    document.getElementById("empty").hidden = visible.some(function (p) { return p.statut !== "vendue"; });
     renderFilters(visible);
     visible.forEach(function (p) {
-      var card = el("article", "piece" + (p.statut === "reservee" ? " is-reserved" : ""));
+      var sold = p.statut === "vendue";
+      var card = el("article", "piece" + (p.statut === "reservee" ? " is-reserved" : "") + (sold ? " is-sold" : ""));
       card.id = p.id;
       card.hidden = filter !== "tout" && p.type !== filter;
       var fig = el("button", "photo");
@@ -66,6 +70,7 @@
       }
       if (p.photos.length > 1) fig.appendChild(el("span", "count", p.photos.length + " photos"));
       if (p.statut === "reservee") fig.appendChild(el("span", "sticker", "réservée"));
+      if (sold) fig.appendChild(el("span", "stamp", "vendue"));
       fig.onclick = function () { openViewer(p, 0); };
       card.appendChild(fig);
       var body = el("div", "body");
@@ -73,6 +78,7 @@
       var meta = [dims(p), p.prix ? p.prix + " €" : ""].filter(Boolean).join(" · ");
       if (meta) body.appendChild(el("p", "dims", meta));
       if (p.description) body.appendChild(el("p", "desc", p.description));
+      if (sold) { card.appendChild(body); grid.appendChild(card); return; }
       var btn = el("button", "btn" + (p.statut === "reservee" ? " btn-ghost" : ""),
         p.statut === "reservee" ? "Me prévenir" : "Je la veux");
       btn.type = "button";
@@ -86,6 +92,8 @@
       if (target) { target.scrollIntoView({ block: "center" }); target.classList.add("flash"); }
     }
   }
+
+  document.getElementById("only-available").onchange = function () { onlyAvailable = this.checked; render(); };
 
   // Visionneuse
   var vIndex = 0, vPiece = null;

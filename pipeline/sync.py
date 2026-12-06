@@ -1,6 +1,6 @@
 """Reconstruit les données du site à partir du registre tenu par Apps Script.
 
-- écrit site/data/pieces.json (pièces disponibles ou réservées, jamais les vendues) ;
+- écrit site/data/pieces.json (pièces disponibles, réservées ou vendues ; jamais les retirées) ;
 - télécharge les photos de présentation manquantes, les redimensionne et
   supprime toutes les métadonnées (EXIF, dont la position GPS de l'atelier) ;
 - supprime les photos des pièces qui ne sont plus en ligne.
@@ -48,7 +48,7 @@ def save_resized(data: bytes, dest: Path, side: int) -> None:
 def main() -> int:
     cfg = yaml.safe_load((ROOT / "config/settings.yaml").read_text())["site"]
     catalogue = webapp.call("catalogue")["pieces"]
-    online = [p for p in catalogue if p.get("statut") in ("publiee", "reservee")]
+    online = [p for p in catalogue if p.get("statut") in ("publiee", "reservee", "vendue")]
     out = []
     keep_dirs = set()
     for p in online:

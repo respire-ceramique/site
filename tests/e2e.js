@@ -2,7 +2,7 @@
 /*
  * Test de bout en bout sur le simulateur (dev/sim.js doit tourner : node dev/sim.js).
  * Rejoue le parcours complet : dépôt -> analyse -> mail -> Publier / Corriger ->
- * réservation -> alerte -> relances J+7 -> annulation -> réservation -> vendue ->
+ * réservation -> alerte -> relances J+7 -> annulation -> réservation -> vendue -> retrait ->
  * vente par déplacement manuel du dossier.
  * Usage : node tests/e2e.js
  */
@@ -103,14 +103,22 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert.match(await click(links(resa2).find((l) => /op=sold/.test(l))), /Bravo/);
   assert.strictEqual((await status())[bolId], "vendue");
   assert(fs.existsSync(path.join(ROOT, "dev/drive/Respire/Vendues/bol")));
-  await until(async () => !site().some((p) => p.id === bolId), "bol retiré du site");
-  assert(!fs.existsSync(path.join(ROOT, "dev/state/site/images", bolId)));
-  ok("Vendue : retirée du site (photos comprises), dossier déplacé dans « Vendues »");
+  await until(async () => site().some((p) => p.id === bolId && p.statut === "vendue"), "bol vendu, toujours sur le site");
+  assert(fs.existsSync(path.join(ROOT, "dev/state/site/images", bolId)));
+  ok("Vendue : reste sur le site (statut vendue, photos gardées), dossier déplacé dans « Vendues »");
 
   fs.renameSync(path.join(ROOT, "dev/drive/Respire/En ligne/vase"), path.join(ROOT, "dev/drive/Respire/Vendues/vase"));
   await post("/admin/scan", "");
   assert.strictEqual((await status())[vaseId], "vendue");
   ok("vente manuelle : dossier déplacé dans « Vendues » à la main => pièce vendue");
+
+  fs.rmSync(path.join(ROOT, "dev/drive/Respire/Vendues/bol"), { recursive: true });
+  await post("/admin/scan", "");
+  assert.strictEqual((await status())[bolId], "retiree");
+  await until(async () => !site().some((p) => p.id === bolId), "bol retiré du site");
+  assert(!fs.existsSync(path.join(ROOT, "dev/state/site/images", bolId)));
+  assert(site().some((p) => p.id === vaseId && p.statut === "vendue"), "le vase vendu reste");
+  ok("retrait manuel : dossier d'une pièce vendue supprimé => retirée du site (photos comprises)");
 
   console.log(`\n${n} vérifications réussies.`);
 })().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });
