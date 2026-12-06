@@ -110,6 +110,15 @@ footer .insta b { font-weight: 600; }
 footer .insta span { min-width: 0; }
 @media (max-width: 600px) { footer .insta { display: flex; flex-direction: column; align-items: center; gap: 4px; } footer .insta svg { width: 24px; height: 24px; } footer .insta b { display: block; } footer .insta .sep { display: none; } }
 
+/* Bandeau Instagram : rose de la marque, pleine largeur */
+.insta-band { background: var(--rose); text-align: center; padding: 60px 20px 64px; margin-top: 48px; }
+.insta-band .ig { width: 36px; height: 36px; fill: none; stroke: var(--bleu); stroke-width: 1.8; display: block; margin: 0 auto 14px; }
+.insta-band .ig .dot { fill: var(--bleu); stroke: none; }
+.insta-band h2 { font: 500 30px/1.3 var(--police); color: var(--bleu); margin: 0 0 8px; }
+.insta-band p { margin: 0 0 24px; font-size: 17px; color: var(--encre); }
+.insta-band .btn { margin: 0; }
+@media (max-width: 600px) { .insta-band { padding: 44px 20px 48px; } .insta-band h2 { font-size: 22px; } .insta-band p { font-size: 15px; } }
+
 /* Fenêtres */
 dialog { border: 2px solid var(--bleu); border-radius: 0; padding: 28px; width: min(460px, 92vw); background: var(--creme); color: var(--encre); }
 dialog::backdrop { background: #1d2346a6; }
