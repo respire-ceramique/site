@@ -14,6 +14,7 @@ est connue, on corrige cet effet. Sinon, la mesure est signalée comme non corri
 from __future__ import annotations
 
 import math
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -230,13 +231,40 @@ def round_mm(v: float | None, step: int) -> float | None:
     return None if v is None else float(round(v / step) * step)
 
 
+def _measure_flat(m: Mesure, with_card: list[Photo], usable: list[Photo], step: float) -> Mesure:
+    """Pièce plate (déco, médaillon, porte-savon…) : une seule photo de dessus avec la carte suffit.
+
+    Longueur x largeur = rectangle le plus serré autour de la pièce (forme libre : étoile, sapin…),
+    sans correction de perspective : la pièce est presque au niveau de la carte.
+    Une deuxième photo avec la carte, de profil, donne en plus l'épaisseur (porte-savon…).
+    """
+    if not with_card:
+        m.alertes.append("Carte non trouvée sur les photos : dimensions à saisir.")
+        return m
+    if not usable:
+        m.alertes.append("Pièce non détourée sur la photo avec la carte (fond trop proche de la pièce ?) : dimensions à saisir.")
+        return m
+    top = max(usable, key=lambda ph: cv2.contourArea(ph.contour) / ph.card["px_per_mm"] ** 2)
+    (_, _), (a, b), _ = cv2.minAreaRect(top.contour)
+    ppm = top.card["px_per_mm"]
+    m.longueur_mm = round_mm(max(a, b) / ppm, step)
+    m.largeur_mm = round_mm(min(a, b) / ppm, step)
+    m.photo_dessus = str(top.path)
+    side = next((ph for ph in usable if ph is not top), None)  # vue de profil facultative : épaisseur
+    if side is not None:
+        x, y, w, h = cv2.boundingRect(side.contour)
+        m.hauteur_mm = round_mm((foot_bottom(side.img, side.contour) - y) / side.card["px_per_mm"], step)
+        m.photo_profil = str(side.path)
+    return m
+
+
 def measure_piece(paths: list[Path], cfg: dict, piece_type: str | None = None) -> tuple[Mesure, list[str]]:
     """Analyse toutes les photos d'une pièce.
 
     Renvoie la mesure et la liste des photos de présentation (sans carte).
     """
     carte, mcfg = cfg["carte"], cfg["mesure"]
-    t = (piece_type or "").lower()
+    t = unicodedata.normalize("NFC", piece_type or "").lower()
     forme = "ronde" if t in mcfg.get("types_ronds", []) else "plate" if t in mcfg.get("types_plats", []) else None
     photos = [load(p, mcfg["cote_max_px"]) for p in paths]
     m = Mesure()
@@ -253,6 +281,8 @@ def measure_piece(paths: list[Path], cfg: dict, piece_type: str | None = None) -
     m.photos_mesure = [str(ph.path) for ph in with_card]
 
     usable = [ph for ph in with_card if ph.contour is not None]
+    if forme == "plate":
+        return _measure_flat(m, with_card, usable, mcfg["arrondi_mm"]), presentation
     if len(with_card) < 2:
         m.alertes.append(f"{len(with_card)} photo(s) avec la carte trouvée(s) au lieu de 2 : mesure incomplète.")
     if len(with_card) > 2:

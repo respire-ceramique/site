@@ -15,7 +15,7 @@ function listImages_(folder) {
 /** Nom du dossier -> { nom, consignes } : avant le tiret, le titre ; après, les indications pour Gemini.
  *  « vase » seul : pas de titre (Gemini en propose un). */
 function parseFolder_(name) {
-  var s = String(name).trim(), m = s.match(/^(.*?)\s+[-–—]\s+(.*)$/);
+  var s = String(name).normalize('NFC').trim(), m = s.match(/^(.*?)\s+[-–—]\s+(.*)$/);
   var titre = (m ? m[1] : s).trim(), consignes = m ? m[2].trim() : '';
   var q = titre.match(/\s+(?:x|×)\s*(\d{1,2})$/i) || titre.match(/\s+\(?(\d{1,2})\s*(?:ex|exemplaires?)\.?\)?$/i);
   var quantite = q ? Math.max(1, Number(q[1])) : 1;
@@ -27,7 +27,7 @@ function parseFolder_(name) {
 
 function typeFromFolder_(name) {
   // « bol », « Bol 2 », « vase bleu » -> bol, bol, vase
-  var t = String(name).trim().toLowerCase().split(/[\s_(]+/)[0].replace(/[0-9]+$/, '');
+  var t = String(name).normalize('NFC').trim().toLowerCase().split(/[\s_(]+/)[0].replace(/[0-9]+$/, '');
   return t.replace(/s$/, '') || 'pièce';
 }
 

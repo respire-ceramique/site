@@ -112,6 +112,7 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">1</spa
 <li>Le téléphone en <b>zoom « 1× »</b>, jamais en grand-angle (0,5×).</li>
 <li>Environ <b>40 à 50 cm</b> de recul. Pour le profil, le téléphone à mi-hauteur de la pièce.</li>
 <li>La carte <b>entière</b> et bien visible, sans la tenir à la main.</li></ul>
+<p><b>Pièce plate</b> (déco, médaillon, porte-couteau…) : <b>la photo de dessus suffit</b>, pièce et carte posées à plat côte à côte, sur un fond uni.</p>
 <h2 style="margin-top:7mm">Puis tes photos à montrer</h2>
 <p>Autant que tu veux, comme pour Instagram. Ce sont elles qui apparaîtront sur le site. Lumière douce, pièce bien nette, et si possible un décor qui lui ressemble.</p>
 <div class="tip"><b>Pas le temps pour les photos de mesure ?</b> Dépose seulement tes belles photos : ça marche aussi. Il faudra simplement taper les dimensions toi-même au moment de valider.</div>

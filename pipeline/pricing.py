@@ -1,6 +1,8 @@
 """Prix suggéré à partir de la grille config/pricing.yaml (règles, pas d'IA)."""
 from __future__ import annotations
 
+import unicodedata
+
 
 def main_dimension(dims: dict, key: str) -> float | None:
     if key == "plus_grande":
@@ -16,6 +18,7 @@ def main_dimension(dims: dict, key: str) -> float | None:
 
 def suggest_price(piece_type: str, dims: dict, grid: dict) -> tuple[int | None, str]:
     """Renvoie (prix en euros, explication) ; (None, raison) si pas de prix suggéré."""
+    piece_type = unicodedata.normalize("NFC", piece_type or "").lower()  # « é » décomposé (Mac, iPhone)
     t = grid.get("alias", {}).get(piece_type, piece_type)
     rule = grid["types"].get(t)
     if rule is None:
