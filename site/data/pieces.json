@@ -2,10 +2,10 @@
  {
   "id": "tasse-20261206-44be6",
   "type": "tasse",
-  "nom": "Tasse haute émail paon",
+  "nom": "La tasse paon",
   "statut": "publiee",
-  "hauteur_mm": null,
-  "diametre_mm": null,
+  "hauteur_mm": 80,
+  "diametre_mm": 70,
   "longueur_mm": null,
   "largeur_mm": null,
   "prix": 20,
