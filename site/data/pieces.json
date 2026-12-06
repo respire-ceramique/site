@@ -1,5 +1,35 @@
 [
  {
+  "id": "tasse-20261206-17775",
+  "type": "tasse",
+  "nom": "La tasse bleue nuit",
+  "statut": "publiee",
+  "hauteur_mm": 80,
+  "diametre_mm": 70,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 20,
+  "description": "Une tasse haute avec ce bel émail bleu constellé de petits points brillants. Le bas est laissé brut pour garder le contact avec la terre. ",
+  "publieLe": "2026-12-06T20:53:00.780Z",
+  "quantite": 2,
+  "dispo": 2,
+  "photos": [
+   {
+    "src": "images/tasse-20261206-17775/33e00d92cd0e.jpg",
+    "vignette": "images/tasse-20261206-17775/33e00d92cd0e_v.jpg"
+   },
+   {
+    "src": "images/tasse-20261206-17775/311a550b0a64.jpg",
+    "vignette": "images/tasse-20261206-17775/311a550b0a64_v.jpg"
+   },
+   {
+    "src": "images/tasse-20261206-17775/5f8915197223.jpg",
+    "vignette": "images/tasse-20261206-17775/5f8915197223_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "mini-20261206-e7e3f",
   "type": "vase",
   "nom": "Mini vase pop liseré jaune",
