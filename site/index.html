@@ -7,7 +7,7 @@
 <meta name="description" content="Céramiques faites à la main par Yara, atelier Respire à Saint-Didier-au-Mont-d'Or. Pièces uniques disponibles.">
 <meta name="theme-color" content="#f6f1e8">
 <link rel="icon" href="assets/img/favicon.png">
-<link rel="stylesheet" href="assets/style.css?v=202612062230">
+<link rel="stylesheet" href="assets/style.css?v=202612062240">
 </head>
 <body>
 <header class="top">
@@ -76,8 +76,10 @@
       <img id="want-thumb" alt="" width="64" height="80">
       <div><h2>Je la veux</h2><p class="want-piece" id="want-piece"></p></div>
     </div>
-    <label>Prénom<input name="prenom" required maxlength="60" autocomplete="given-name"></label>
-    <label>E-mail ou téléphone<input name="contact" required maxlength="120" autocomplete="email"></label>
+    <div class="pair">
+      <label>Prénom<input name="prenom" required maxlength="60" autocomplete="given-name"></label>
+      <label>E-mail ou téléphone<input name="contact" required maxlength="120" autocomplete="email"></label>
+    </div>
     <label>Un petit mot (facultatif)<textarea name="message" rows="3" maxlength="1500" placeholder="Quand pourriez-vous passer la chercher ?"></textarea></label>
     <label class="hp" aria-hidden="true">Site web<input name="website" tabindex="-1" autocomplete="off"></label>
     <p class="small">Vos coordonnées servent uniquement à vous recontacter pour cette pièce. <a href="confidentialite.html" target="_blank">En savoir plus</a></p>
@@ -104,8 +106,10 @@
     <button class="close" type="button" data-close aria-label="Fermer">×</button>
     <h2>Écrire à Yara</h2>
     <p>Je vous réponds personnellement, en général sous quelques jours.</p>
-    <label>Prénom<input name="prenom" required maxlength="60" autocomplete="given-name"></label>
-    <label>E-mail ou téléphone<input name="contact" required maxlength="120" autocomplete="email"></label>
+    <div class="pair">
+      <label>Prénom<input name="prenom" required maxlength="60" autocomplete="given-name"></label>
+      <label>E-mail ou téléphone<input name="contact" required maxlength="120" autocomplete="email"></label>
+    </div>
     <label>Votre message<textarea name="message" rows="5" required maxlength="3000"></textarea></label>
     <label class="hp" aria-hidden="true">Site web<input name="website" tabindex="-1" autocomplete="off"></label>
     <p class="small">Vos coordonnées servent uniquement à vous répondre. <a href="confidentialite.html" target="_blank">En savoir plus</a></p>
