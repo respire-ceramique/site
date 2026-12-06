@@ -124,20 +124,22 @@ footer .insta span { min-width: 0; }
 @media (max-width: 600px) { footer .insta { display: flex; flex-direction: column; align-items: center; gap: 4px; } footer .insta svg { width: 24px; height: 24px; } footer .insta b { display: block; } footer .insta .sep { display: none; } }
 
 /* Bandeau Instagram : rose de la marque, pleine largeur */
-/* Bandeau rose : « Écrire à Yara » et Instagram côte à côte (l'un sous l'autre sur téléphone) */
-.bandes { background: var(--rose); margin-top: 56px; padding: 60px 20px 64px; display: grid; grid-template-columns: repeat(2, minmax(0, 420px)); justify-content: center; column-gap: 0; }
-.bandes > div { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 40px; }
-.bandes .contact { border-right: 1px solid rgba(36, 66, 206, .25); }
-.bandes svg { width: 36px; height: 36px; fill: none; stroke: var(--bleu); stroke-width: 1.8; stroke-linejoin: round; display: block; margin: 0 0 14px; }
-.bandes .ig .dot { fill: var(--bleu); stroke: none; }
-.bandes h2 { font: 500 26px/1.3 var(--police); color: var(--bleu); margin: 0 0 8px; letter-spacing: -.005em; }
+/* Deux blocs côte à côte : « Écrire à Yara » en bleu écrit en rose, Instagram en rose écrit en bleu (empilés sur téléphone) */
+.bandes { margin-top: 56px; display: grid; grid-template-columns: 1fr 1fr; }
+.bandes > div { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 60px 32px 64px; }
+.bandes .contact { background: var(--bleu); color: var(--rose); }
+.bandes .insta-band { background: var(--rose); color: var(--bleu); }
+.bandes svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; display: block; margin: 0 0 14px; }
+.bandes .ig .dot { fill: currentColor; stroke: none; }
+.bandes h2 { font: 500 26px/1.3 var(--police); color: inherit; margin: 0 0 8px; letter-spacing: -.005em; }
 .bandes p { margin: 0 0 24px; font-size: 17px; color: var(--encre); }
-.bandes .btn { margin: auto 0 0; align-self: center; }
 .bandes .contact h2 { margin-bottom: 24px; }
+.bandes .btn { margin: auto 0 0; align-self: center; }
+.bandes .contact .btn { background: var(--rose); color: var(--bleu); }
+.bandes .contact .btn:hover { background: #fff; }
 @media (max-width: 700px) {
-  .bandes { grid-template-columns: 1fr; padding: 44px 20px 48px; row-gap: 40px; }
-  .bandes > div { padding: 0; }
-  .bandes .contact { border-right: 0; border-bottom: 1px solid rgba(36, 66, 206, .25); padding-bottom: 40px; }
+  .bandes { grid-template-columns: 1fr; }
+  .bandes > div { padding: 44px 20px 48px; }
   .bandes h2 { font-size: 22px; } .bandes p { font-size: 15px; }
 }
 
