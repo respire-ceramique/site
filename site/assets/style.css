@@ -26,6 +26,11 @@ img { max-width: 100%; display: block; }
 .gr { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .halo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--creme); border-radius: 50%; padding: 14px; }
 .logo { width: 196px; height: 196px; border-radius: 50%; }
+.top-insta { position: absolute; top: 18px; right: 20px; width: 46px; height: 46px; border-radius: 50%; background: var(--rose); display: flex; align-items: center; justify-content: center; }
+.top-insta svg { width: 24px; height: 24px; fill: none; stroke: var(--bleu); stroke-width: 2; }
+.top-insta svg .dot { fill: var(--bleu); stroke: none; }
+.top-insta:hover { background: var(--creme); }
+.top-insta:focus-visible { outline: 2px solid var(--bleu); outline-offset: 2px; }
 
 main { max-width: 1240px; margin: 0 auto; padding: 0 48px; }
 
@@ -163,6 +168,8 @@ dialog input:focus, dialog textarea:focus { outline: none; border-color: var(--b
   .top { height: 190px; }
   .halo { padding: 10px; }
   .logo { width: 136px; height: 136px; }
+  .top-insta { top: 12px; right: 12px; width: 40px; height: 40px; }
+  .top-insta svg { width: 21px; height: 21px; }
   .intro { padding: 40px 0 40px; }
   .intro h1 { font-size: 22px; margin-bottom: 16px; }
   .intro p { font-size: 15px; line-height: 1.7; }
