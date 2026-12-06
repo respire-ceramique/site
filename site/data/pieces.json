@@ -91,7 +91,7 @@
  },
  {
   "id": "deco-20261206-e0dd0",
-  "type": "déco",
+  "type": "deco",
   "nom": "Déco de Noël - Sapin",
   "statut": "publiee",
   "hauteur_mm": null,
@@ -104,10 +104,6 @@
   "quantite": 1,
   "dispo": 1,
   "photos": [
-   {
-    "src": "images/deco-20261206-e0dd0/cbb67a48752e.jpg",
-    "vignette": "images/deco-20261206-e0dd0/cbb67a48752e_v.jpg"
-   },
    {
     "src": "images/deco-20261206-e0dd0/571d9e34a32c.jpg",
     "vignette": "images/deco-20261206-e0dd0/571d9e34a32c_v.jpg"
