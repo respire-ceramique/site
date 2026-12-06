@@ -1,116 +1,125 @@
-"""Construit le document « 5 directions graphiques » (HTML -> PDF via Chrome headless).
+"""Document « 5 pistes graphiques » pour Respire, version 2 (HTML -> PDF via Chrome headless).
 
-Usage : python design/document.py   -> design/Respire-5-directions-graphiques.pdf
+Usage : python design/maquettes/build.py && zsh design/maquettes/capture.sh && python design/document.py
+Sortie : design/Respire-5-pistes-graphiques.pdf
 """
 import subprocess
 from pathlib import Path
+from PIL import Image
 
 D = Path(__file__).parent
+CAP, DOC = D / "captures", D / "captures/doc"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+BLEU, ROSE, INK = "#2442ce", "#ffbed6", "#1d2346"
 
 DIRS = [
-    ("1-galerie", "Galerie", "Comme une exposition",
-     "Les pièces au centre de tout. Beaucoup de blanc, une typographie de magazine, des prix discrets et des liens écrits plutôt que des boutons. Les photos s'alignent en quinconce, comme accrochées au mur.",
-     [("#fbfaf6", "blanc cassé"), ("#161514", "encre"), ("#8a847b", "gris chaud"), ("#d9d4cb", "filets")],
-     "Didot (titres) · Avenir Next (texte)",
-     "Intemporel, haut de gamme, met les photos en valeur.",
-     "Plus sage que l'Instagram. Demande des photos soignées et homogènes."),
-    ("2-carnet", "Carnet d'atelier", "Comme le carnet de Yara",
-     "Des tirages façon polaroïd scotchés sur papier kraft, des tampons « je la veux », quelques mots écrits à la main. On entre dans l'atelier plutôt que dans une boutique.",
-     [("#e8dcc7", "kraft"), ("#fffdf3", "papier"), ("#2442ce", "bleu du logo"), ("#b8332a", "tampon")],
-     "American Typewriter · écriture manuscrite",
-     "Chaleureux, très personnel, assume pleinement le fait main.",
-     "Peut vite faire « déco ». Idéalement, l'écriture manuscrite serait celle de Yara (scannée)."),
-    ("3-couleur", "Couleur franche", "De la joie et du kiff",
-     "Les aplats de couleur de ses émaux et les formes de ses suspensions peintes, avec des titres énormes. Chaque pièce a sa couleur de fond : c'est la direction la plus proche de sa bio.",
-     [("#2442ce", "cobalt"), ("#ffbed6", "rose"), ("#f6c744", "jaune"), ("#a9c4a2", "sauge"), ("#f26b3a", "orange"), ("#1b2a6b", "marine")],
-     "Futura Extra Bold (titres) · Avenir Next (texte)",
-     "La plus fidèle à son ton. Mémorable, joyeuse, immédiatement reconnaissable.",
-     "Peut écraser les pièces sobres (terre mouchetée). Demande de la rigueur pour ne pas déborder."),
-    ("4-terre", "Terre & émail", "Comme un lookbook",
-     "Un fond sombre et chaud, de grandes photos qui alternent à gauche et à droite, un titre en italique. Chaque pièce a son moment, avec un court texte, comme dans un catalogue de créatrice.",
-     [("#191714", "terre sombre"), ("#efe6d8", "crème"), ("#e9dcc6", "sable"), ("#3a352d", "filets")],
-     "Cochin italique (titres) · Avenir Next (texte)",
-     "Élégant, fait briller les émaux, très bon sur grand écran.",
-     "Moins « joyeux » que sa marque. Les photos prises en plein jour y sont un peu moins à l'aise."),
-    ("5-quadrillage", "Quadrillage", "Comme une fiche technique",
-     "Son motif quadrillé bleu, celui de ses porte-savons, devient la grille de la page. Chaque pièce est une fiche numérotée, avec ses dimensions et son prix en tableau. Graphique et net.",
-     [("#ffffff", "blanc"), ("#2442ce", "cobalt"), ("#14215e", "marine"), ("#f6c744", "jaune")],
-     "Avenir Next Condensed (titres) · Menlo (fiches)",
-     "Original, signature immédiate, très lisible. Les infos utiles sont en avant.",
-     "Plus froid. L'aspect catalogue peut sembler technique pour des pièces sensibles."),
+    ("1-rond", "Le rond", "Tout est rond, comme ton logo.",
+     "Les photos sont présentées dans des cercles, et la mention « réservée » devient une pastille rose. Le reste est blanc et calme.",
+     "Très cohérent avec le logo, doux, immédiatement reconnaissable.",
+     "Le cercle coupe un peu les pièces hautes (vases, pichets)."),
+    ("2-mouchete", "Moucheté", "Le fond de ta terre, et un trait de pinceau.",
+     "Un fond crème moucheté comme ta terre, et un seul coup de pinceau bleu sous le mot « couleur ». C'est tout.",
+     "Chaleureux et artisanal, sans en faire trop.",
+     "La texture du fond se voit moins sur un petit écran."),
+    ("3-lisere", "Le liseré", "Le bord coloré de tes bols.",
+     "Un bandeau rose dans lequel ton logo se fond, et sous chaque photo un liseré de couleur, comme le bord émaillé de tes bols.",
+     "Très net. La couleur arrive par petites touches.",
+     "Le bandeau rose est très présent en haut de page."),
+    ("4-etiquette", "L'étiquette", "Comme sur ton stand.",
+     "Le prix est une petite étiquette rose posée sur la photo, comme celles que tu mets sur tes pièces au marché.",
+     "Ludique, et parle tout de suite de vente en vrai.",
+     "L'étiquette cache un petit coin de la photo."),
+    ("5-quadrillage", "Le quadrillage", "Ton quadrillage au pinceau.",
+     "Le motif de tes porte-savons, tracé à la main, en bandeau derrière le logo. En dessous, tout est blanc.",
+     "Le twist le plus graphique, une vraie signature.",
+     "Le bandeau prend de la hauteur, surtout sur téléphone."),
 ]
 
-CSS = """
-@page{size:A4 landscape;margin:0}
-*{box-sizing:border-box}body{margin:0;font:11pt/1.5 'Avenir Next',sans-serif;color:#1c1b19;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.pg{width:297mm;height:210mm;page-break-after:always;position:relative;overflow:hidden;padding:14mm 16mm}
-.pg:last-child{page-break-after:auto}
-.cover{background:#f4efe6;display:flex;flex-direction:column;justify-content:space-between}
-.cover img{width:34mm;height:34mm;border-radius:50%}
-.cover h1{font:400 46pt/1.02 Didot,serif;margin:0;max-width:200mm}
-.cover h1 em{font-style:italic}
-.cover p{max-width:150mm;color:#5b564e;margin:6mm 0 0}
-.lab{font-size:8pt;letter-spacing:.2em;text-transform:uppercase;color:#8a847b}
-.cols{display:grid;grid-template-columns:150mm 44mm 1fr;gap:8mm;height:100%}
-.shot{border:.3mm solid #d8d2c7;overflow:hidden;height:181mm;background:#fff}
-.shot img{width:100%;display:block}
-.mob{border:.3mm solid #d8d2c7;border-radius:5mm;overflow:hidden;height:181mm}
-.mob img{width:100%;display:block}
-.txt h2{font:400 30pt/1 Didot,serif;margin:2mm 0 1mm}
-.txt .sub{font:italic 13pt/1.3 Didot,serif;color:#5b564e;margin:0 0 5mm}
-.txt p{margin:0 0 4mm;font-size:10pt}
-.sw{display:flex;flex-wrap:wrap;gap:2.5mm;margin:1.5mm 0 4mm}
-.sw div{font-size:7pt;color:#5b564e;width:16mm}
-.sw span{display:block;height:10mm;border-radius:1.5mm;border:.2mm solid #0002;margin-bottom:1mm}
-.pm{font-size:9.5pt;margin:0 0 2.5mm}.pm b{display:inline-block;width:5mm}
-.num{position:absolute;right:16mm;bottom:9mm;font:400 9pt Didot,serif;color:#8a847b}
-.end h2{font:400 32pt/1.1 Didot,serif;margin:0 0 8mm}
-.end .g{display:grid;grid-template-columns:1fr 1fr;gap:12mm}
-.end ul{margin:0;padding-left:5mm}.end li{margin-bottom:2.5mm}
-.small{font-size:8.5pt;color:#6f6a62}
+
+def prep():
+    DOC.mkdir(parents=True, exist_ok=True)
+    for f, *_ in DIRS:
+        d = Image.open(CAP / f"{f}-desktop.png").convert("RGB")
+        H = int(1440 * 172 / 152)  # proportion du cadre de la page
+        if d.height < H:
+            c = Image.new("RGB", (1440, H), d.getpixel((5, d.height - 3)))
+            c.paste(d, (0, 0))
+            d = c
+        d = d.crop((0, 0, 1440, H))
+        d.thumbnail((1250, 1500))
+        d.save(DOC / f"{f}-d.jpg", quality=86)
+        m = Image.open(CAP / f"{f}-mobile.png").convert("RGB")
+        Hm = int(780 * 172 / 46)
+        m = m.crop((0, 0, 780, min(m.height, Hm)))
+        m.thumbnail((420, 2000))
+        m.save(DOC / f"{f}-m.jpg", quality=86)
+
+
+CSS = f"""
+@page{{size:A4 landscape;margin:0}}
+*{{box-sizing:border-box}}
+body{{margin:0;font:10.5pt/1.55 'Avenir Next',sans-serif;color:{INK};-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.pg{{width:297mm;height:210mm;padding:15mm 16mm;position:relative;overflow:hidden;page-break-after:always}}
+.pg:last-child{{page-break-after:auto}}
+h1{{font:500 30pt/1.15 'Avenir Next';color:{BLEU};margin:0}}
+h2{{font:600 20pt/1.15 'Avenir Next';color:{BLEU};margin:0 0 1mm}}
+.k{{font-size:8pt;letter-spacing:.18em;text-transform:uppercase;color:#7a7f95;font-weight:600}}
+.cols{{display:grid;grid-template-columns:152mm 46mm 1fr;gap:7mm;height:100%}}
+.shot{{border:.3mm solid #dcdde5;overflow:hidden;height:172mm}}.shot img{{width:100%;display:block}}
+.mob{{border:.3mm solid #dcdde5;border-radius:4mm;overflow:hidden;height:172mm}}.mob img{{width:100%;display:block}}
+.sub{{font-weight:500;font-size:12pt;color:{INK};margin:0 0 5mm}}
+.txt p{{margin:0 0 3.5mm;font-size:10pt}}
+.pm{{display:flex;gap:2mm}}.pm b{{color:{BLEU};width:4mm;flex:none}}
+.num{{position:absolute;right:16mm;bottom:8mm;font-size:8.5pt;color:#7a7f95}}
+.cover{{display:flex;flex-direction:column;justify-content:space-between}}
+.cover img.lg{{width:40mm;height:40mm;border-radius:50%}}
+.same{{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:7mm}}
+.same div{{border-top:.6mm solid {BLEU};padding-top:2.5mm;font-size:9.5pt}}
+.same b{{display:block;color:{BLEU};margin-bottom:.5mm}}
+.thumbs{{display:grid;grid-template-columns:repeat(5,1fr);gap:4mm;margin-top:6mm}}
+.thumbs img{{width:100%;height:34mm;object-fit:cover;object-position:top;border:.3mm solid #dcdde5;display:block}}
+.thumbs span{{display:block;font-size:9pt;margin-top:1.5mm;color:{BLEU};font-weight:600}}
+.end ul{{margin:2mm 0 0;padding-left:5mm}}.end li{{margin-bottom:2.2mm}}
 """
 
 
-def swatches(p):
-    return "".join(f'<div><span style="background:{c}"></span>{n}</div>' for c, n in p)
-
-
-pages = [f"""<section class="pg cover"><div><img src="maquettes/img/logo.jpg"></div>
-<div><div class="lab">Respire · site respire-ceramique.fr · décembre 2026</div>
-<h1 style="margin-top:6mm">Cinq directions <em>graphiques</em> pour le site</h1>
-<p>Cinq façons très différentes de présenter les pièces, toutes construites avec les vraies photos d'Instagram. Pour chacune : la page d'accueil sur ordinateur et sur téléphone, les couleurs, les polices, et ce qu'on y gagne ou perd. Le fonctionnement reste identique quelle que soit la direction : dépôt des photos, mail de validation, réservation.</p></div>
-<div class="small">Maquettes : photos tirées d'Instagram, prix et dimensions fictifs.</div></section>"""]
-
-for i, (f, name, sub, intent, pal, typo, plus, minus) in enumerate(DIRS, 1):
-    pages.append(f"""<section class="pg"><div class="cols">
-<div class="shot"><img src="captures/doc/{f}-d.jpg"></div>
-<div class="mob"><img src="captures/doc/{f}-m.jpg"></div>
-<div class="txt"><div class="lab">Direction {i}</div><h2>{name}</h2><p class="sub">{sub}</p>
-<p>{intent}</p>
-<div class="lab">Couleurs</div><div class="sw">{swatches(pal)}</div>
-<div class="lab">Polices</div><p>{typo}</p>
-<p class="pm"><b>+</b>{plus}</p><p class="pm"><b>−</b>{minus}</p></div></div>
+def build():
+    thumbs = "".join(f'<div><img src="captures/doc/{f}-d.jpg"><span>{i}. {n}</span></div>' for i, (f, n, *_r) in enumerate(DIRS, 1))
+    pages = [f"""<section class="pg cover"><img class="lg" src="maquettes/img/logo.jpg">
+<div><div class="k">respire-ceramique.fr · cinq pistes graphiques</div>
+<h1 style="margin-top:4mm">Simple et sobre, avec un twist.</h1>
+<p style="max-width:200mm;margin:4mm 0 0">Cinq pistes qui partent toutes de ton logo et de tes couleurs. Elles ont la même base, et chacune ajoute <b>un seul détail</b>, pris dans ton univers : le rond de ton logo, ta terre mouchetée, le liseré de tes bols, tes étiquettes de marché, ton quadrillage au pinceau.</p>
+<div class="same">
+<div><b>Ton logo, partout</b>En tête de page et en bas, tel quel.</div>
+<div><b>Tes couleurs</b>Le bleu et le rose du logo. Les autres couleurs viennent des pièces elles-mêmes.</div>
+<div><b>Rien de superflu</b>Une seule police simple, de grandes photos, «\u00a0Je\u00a0la\u00a0veux\u00a0» souligné. Ni ombre, ni dégradé, ni effet.</div></div>
+<div class="thumbs">{thumbs}</div></div>
+<div style="font-size:8.5pt;color:#7a7f95">Maquettes : photos tirées d'Instagram, prix et dimensions inventés.</div></section>"""]
+    for i, (f, n, sub, txt, plus, minus) in enumerate(DIRS, 1):
+        pages.append(f"""<section class="pg"><div class="cols">
+<div class="shot"><img src="captures/doc/{f}-d.jpg"></div><div class="mob"><img src="captures/doc/{f}-m.jpg"></div>
+<div class="txt"><div class="k">Piste {i}</div><h2>{n}</h2><p class="sub">{sub}</p><p>{txt}</p>
+<p class="pm"><b>+</b><span>{plus}</span></p><p class="pm"><b>−</b><span>{minus}</span></p></div></div>
 <div class="num">{i} / 5</div></section>""")
+    pages.append("""<section class="pg end"><div class="k">Et maintenant</div><h2 style="margin-top:2mm">Pour choisir</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14mm;margin-top:6mm">
+<div><p><b>Le plus simple :</b> le numéro de la piste préférée.</p>
+<p><b>Les twists se combinent :</b> « le moucheté avec les étiquettes », « le rond avec le liseré »…</p>
+<p>Et dire ce qui ne plaît pas aide tout autant.</p></div>
+<div><p><b>Bon à savoir</b></p><ul>
+<li>Le logo vient de la photo de profil Instagram, en petite taille : avec ton fichier d'origine, il sera net partout.</li>
+<li>La police des maquettes est installée sur Mac. Sur le site, on prendra une police libre très proche, hébergée sur le site, gratuite et sans traçage des visiteurs.</li>
+<li>Des photos sur fond uni rendront toutes les pistes encore plus belles.</li>
+<li>Prix et dimensions sont inventés pour la maquette.</li></ul></div></div></section>""")
+    html = f'<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>{CSS}</style></head><body>{"".join(pages)}</body></html>'
+    src = D / "_document.html"
+    src.write_text(html)
+    out = D / "Respire-5-pistes-graphiques.pdf"
+    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                    "--user-data-dir=/private/tmp/claude-504/s/796373451203/scratchpad/chrome",
+                    f"--print-to-pdf={out}", src.as_uri()], check=True, capture_output=True)
+    print(out, out.stat().st_size // 1024, "Ko")
 
-pages.append("""<section class="pg end" style="background:#f4efe6"><h2>Pour choisir</h2><div class="g">
-<div><div class="lab">La réponse la plus simple</div>
-<p>Le numéro de la direction préférée, par exemple « la 3 ».</p>
-<div class="lab" style="margin-top:6mm">On peut aussi mélanger</div>
-<ul><li>« Le papier kraft du 2 avec les fiches du 5 »</li><li>« Les couleurs du 3, mais plus calme, avec le blanc du 1 »</li><li>« Le 4, mais sur fond clair »</li></ul>
-<p>Ou rejeter ce qui ne plaît pas : c'est tout aussi utile.</p></div>
-<div><div class="lab">Bon à savoir</div>
-<ul><li>Les maquettes utilisent des polices installées sur Mac. Sur le site, on prendra des équivalents libres hébergés sur le site lui-même, gratuits et sans traçage des visiteurs : par exemple Bodoni Moda pour Didot, Jost pour Futura, Cormorant pour Cochin, Special Elite pour la machine à écrire, Caveat pour l'écriture manuscrite.</li>
-<li>Les photos viennent d'Instagram. Pour le site, des photos sur fond uni et lumière douce rendront toutes les directions plus belles.</li>
-<li>Prix et dimensions sont inventés pour la maquette.</li>
-<li>Le logo est repris de la photo de profil Instagram : le fichier d'origine serait le bienvenu.</li></ul></div></div></section>""")
 
-html = f'<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>{CSS}</style></head><body>{"".join(pages)}</body></html>'
-src = D / "_document.html"
-src.write_text(html)
-out = D / "Respire-5-directions-graphiques.pdf"
-subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                "--user-data-dir=/private/tmp/claude-504/s/796373451203/scratchpad/chrome",
-                f"--print-to-pdf={out}", src.as_uri()], check=True, capture_output=True)
-# src.unlink()  (gardé pour relecture)
-print(out, out.stat().st_size // 1024, "Ko")
+prep()
+build()
