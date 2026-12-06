@@ -156,21 +156,21 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">3</spa
 <li><span class="n">4</span><span><b>Deux boutons :</b><br><span class="btn g">Publier</span> si tout te va ;<br><span class="btn m">Corriger</span> pour changer quelque chose.</span></li></ol></div>
 <div class="tip">Un encadré orange <b>« À vérifier »</b> peut apparaître : photo de mesure introuvable, prix non calculé… Lis-le, puis passe par <b>Corriger</b>.</div>
 <div class="two" style="margin-top:3mm"><div><div class="shot"><img src="ecrans/publier.png"></div></div>
-<div><h3 style="margin-top:0">Pourquoi un clic de plus ?</h3><p>« Publier » ouvre cette petite page de ton site, et c'est son bouton qui met la pièce en ligne. Cela évite qu'un antivirus de messagerie, qui « visite » parfois les liens, publie à ta place.</p><p>Le site se met à jour en <b>2 à 5 minutes</b>.</p></div></div>
+<div><h3 style="margin-top:0">Pourquoi un clic de plus ?</h3><p>« Publier » ouvre cette petite page de ton site, et c'est son bouton qui met la pièce en ligne. Cela évite qu'un antivirus de messagerie, qui « visite » parfois les liens, publie à ta place.</p><p>Le site se met à jour en <b>1 à 3 minutes</b>.</p></div></div>
 {foot()}</section>""")
 
 # 6 — Corriger
 pages.append(f"""<section class="pg"><div class="kick"><span class="step">3</span>Valider</div><h2 style="margin-top:3mm">Corriger avant de publier</h2>
 <p class="lead">Le bouton « Corriger » ouvre un formulaire déjà rempli. Tu changes ce que tu veux.</p>
 <div style="display:grid;grid-template-columns:92mm 1fr;gap:8mm">
-<div class="shot"><img src="ecrans/corriger.png">{badges([(1,-2.5,17),(2,102.5,24.5),(3,-2.5,33),(4,-2.5,52),(5,-2.5,72),(6,-2.5,86.7)])}</div>
+<div class="shot"><img src="ecrans/corriger.png">{badges([(1,-2.5,21.5),(2,102.5,29.6),(3,-2.5,49),(4,-2.5,68),(5,-2.5,84),(6,-2.5,93)])}</div>
 <ol class="legend">
 <li><span class="n">1</span><span><b>Titre</b> affiché sur le site, et <b>type</b> de pièce (bol, vase…) pour le tri.</span></li>
 <li><span class="n">2</span><span><b>Prix</b> en euros. C'est le seul champ obligatoire pour publier. Dans le back-office, des boutons reprennent ta grille (par exemple « Mini 17 € · Petit 19 € · Moyen 35 € ») : un clic suffit, même quand la mesure a échoué.</span></li>
 <li><span class="n">3</span><span><b>Dimensions</b> en centimètres. Laisse vide ce qui ne s'applique pas.</span></li>
 <li><span class="n">4</span><span><b>Le texte</b> affiché sous la pièce.</span></li>
 <li><span class="n">5</span><span><b>Les photos :</b> coche celles à publier, décoche les autres. Au moins une doit être cochée.</span></li>
-<li><span class="n">6</span><span><span class="btn g">Enregistrer et publier</span> met la pièce en ligne.<br><span class="btn m">Enregistrer seulement</span> garde tes changements sans publier.</span></li></ol></div>
+<li><span class="n">6</span><span><span class="btn bl">Enregistrer et publier</span> met la pièce en ligne.<br><b>Enregistrer seulement</b> garde tes changements sans publier.</span></li></ol></div>
 <div class="tip"><b>Après la publication aussi :</b> dans ton back-office, onglet « En ligne », clique « Corriger » sur la pièce pour changer le prix, le texte, les photos ou les vidéos. Le site se met à jour tout seul.</div>
 {foot()}</section>""")
 
@@ -179,7 +179,7 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">4</spa
 <p class="lead">Un visiteur clique « Je la veux » et laisse son prénom, un moyen de le joindre et un petit mot.</p>
 <div style="display:grid;grid-template-columns:44mm 1fr;gap:8mm;align-items:start">
 <div><div class="shot" style="border-radius:5mm"><img src="ecrans/site-want.png" style="border-radius:5mm"></div><p class="cap">Ce que voit le visiteur</p></div>
-<div><div class="shot"><img src="ecrans/mail-reservation.png">{badges([("A",18,90),("B",40,90),("C",63,90)])}</div><p class="cap">Le mail que tu reçois aussitôt</p>
+<div><div class="shot"><img src="ecrans/mail-reservation.png">{badges([("A",4,71),("B",34,71),("C",49,71)])}</div><p class="cap">Le mail que tu reçois aussitôt</p>
 <ol class="legend" style="margin-top:3mm">
 <li><span class="n">A</span><span><span class="btn bl">Répondre à l'acheteur</span> ouvre un mail (ou un SMS) déjà adressé. Vous vous organisez : paiement, retrait.</span></li>
 <li><span class="n">B</span><span><span class="btn g">Vendue</span> une fois la vente faite : la pièce reste sur le site avec la pastille « vendue », et son dossier passe dans « Vendues ».</span></li>
@@ -252,7 +252,7 @@ pages.append(f"""<section class="pg"><div class="kick">Les autres situations</di
 # 10 — En cas de souci
 pages.append(f"""<section class="pg"><div class="kick">En cas de souci</div><h2 style="margin-top:3mm">Petites questions, vite résolues</h2>
 <table class="faq" style="width:100%;border-collapse:collapse;margin-top:4mm">
-<tr><td>Je n'ai pas reçu de mail après 30 minutes</td><td>Vérifie que le dossier est bien <b>dans</b> « À publier » et qu'il contient des photos. Regarde aussi dans les courriers indésirables d'Outlook. Sinon, préviens Cyril.</td></tr>
+<tr><td>Je n'ai pas reçu de mail après 30 minutes</td><td>Regarde l'onglet « Dépôts en cours » de ton back-office : il donne l'heure prévue. Vérifie aussi que le dossier est bien <b>dans</b> « À publier » et qu'il contient des photos. Regarde aussi dans les courriers indésirables d'Outlook. Sinon, préviens Cyril.</td></tr>
 <tr><td>Les dimensions sont fausses ou absentes</td><td>La carte n'a pas été reconnue (coupée, à l'ombre, tenue à la main…). Corrige les chiffres dans « Corriger ». La prochaine fois, une photo plus nette avec un fond uni.</td></tr>
 <tr><td>Une photo de mesure est dans les photos retenues</td><td>Dans « Corriger », décoche-la : elle ne sera pas publiée.</td></tr>
 <tr><td>Pas de prix suggéré</td><td>La mesure a échoué ou le type n'est pas dans ta grille. Dans « Corriger », clique un des boutons de prix, ou tape le tien. Si tu corriges le type ou les dimensions, le prix se recalcule.</td></tr>
@@ -261,7 +261,7 @@ pages.append(f"""<section class="pg"><div class="kick">En cas de souci</div><h2 
 <tr><td>Le back-office dit « lien expiré »</td><td>Ouvre le lien du dernier mail Respire reçu : il en contient toujours un neuf.</td></tr>
 <tr><td>Ma vidéo n'apparaît pas sur le site</td><td>Attends quelques minutes : elle est allégée avant d'être publiée. Vérifie dans « Corriger » qu'elle est bien cochée.</td></tr>
 <tr><td>Un bouton affiche « Lien invalide »</td><td>Le mail a peut-être été transféré ou abîmé. Utilise le mail d'origine.</td></tr>
-<tr><td>Le site n'est pas encore à jour</td><td>Attends quelques minutes et recharge la page : la mise à jour prend 2 à 5 minutes.</td></tr>
+<tr><td>Le site n'est pas encore à jour</td><td>Attends quelques minutes et recharge la page : la mise à jour prend 1 à 3 minutes.</td></tr>
 <tr><td>Que deviennent les coordonnées des acheteurs ?</td><td>Elles restent dans ton compte Google et sont effacées automatiquement 12 mois après la fin de la réservation.</td></tr></table>
 <div class="tip" style="margin-top:8mm"><b>Le plus important :</b> tant que tu ne cliques pas, rien ne bouge. En cas de doute, ne clique pas et demande à Cyril.</div>
 {foot()}</section>""")

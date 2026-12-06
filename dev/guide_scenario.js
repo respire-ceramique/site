@@ -19,10 +19,12 @@ const mailFile = (m, name) => {
   const urls = {};
   const vase = st().outbox.find((m) => /Vase/.test(m.subject));
   mailFile(vase, "mail-validation");
-  urls.corriger = links(vase).find((l) => /action=correct/.test(l));
+  urls.corriger = links(vase).find((l) => /op=correct/.test(l));
   urls.publier = links(vase).find((l) => /op=publish/.test(l));
   for (const m of st().outbox) {
-    const u = new URL(links(m).find((l) => /op=publish/.test(l)));
+    if (m.subject === vase.subject) continue;  // le vase reste « à valider » : captures de « Corriger » et « Publier » avec leurs deux boutons
+    const u0 = new URL(links(m).find((l) => /op=publish/.test(l)));
+    const u = { searchParams: new URLSearchParams(u0.hash ? u0.hash.slice(1) : u0.search) };  // paramètres dans l'ancre (#op=…)
     await post("/run", { fn: "runAction", args: ["publish", u.searchParams.get("id"), u.searchParams.get("sig")] });
   }
   const ids = Object.keys((await (await fetch(B + "/exec?action=status")).json()).pieces);
