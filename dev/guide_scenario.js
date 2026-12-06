@@ -42,7 +42,7 @@ const mailFile = (m, name) => {
   const jpg = fs.readdirSync(dir, { recursive: true }).find((f) => /\.jpe?g$/i.test(f) && !/IMG_000[12]/.test(f));
   const data = fs.readFileSync(path.join(dir, jpg)).toString("base64");
   await post("/run", { fn: "adminCreate", args: [T, { type: "bol", nom: "Bol moucheté vert", prix: "", quantite: "1", description: "", publish: false, photos: [{ data, mime: "image/jpeg" }] }] });
-  urls.admin = B + "/exec?action=admin&t=" + T;
+  urls.admin = B + "/gestion/#t=" + T;
   await sleep(9000); // laisser la synchronisation du site se faire
   fs.writeFileSync(path.join(OUT, "urls.json"), JSON.stringify(urls, null, 1));
   console.log("ok", Object.keys(urls));

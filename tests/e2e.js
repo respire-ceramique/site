@@ -20,9 +20,12 @@ const api = async (d) => (await post("/exec", d)).json();
 const status = async () => (await (await fetch(B + "/exec?action=status")).json()).pieces;
 const links = (m) => [...m.html.matchAll(/href="([^"]+)"/g)].map((x) => x[1].replace(/&amp;/g, "&"));
 const lastMail = (pred) => state().outbox.filter(pred).pop();
+// Liens des mails : page de gestion du site, paramètres dans l'ancre (#op=…&id=…&sig=…)
+const q = (url) => { const u = new URL(url); return new URLSearchParams(u.hash ? u.hash.slice(1) : u.search); };
+const rpc = async (fn, args) => (await post("/exec", { action: "rpc", fn, args })).json();
 async function click(url) {
-  const u = new URL(url);
-  const r = await (await post("/run", { fn: "runAction", args: [u.searchParams.get("op"), u.searchParams.get("id"), u.searchParams.get("sig")] })).json();
+  const u = q(url);
+  const r = await rpc("runAction", [u.get("op"), u.get("id"), u.get("sig")]);
   return r.ok ? r.result : "ERREUR " + r.error;
 }
 async function until(fn, label, ms = 60000) {
@@ -47,15 +50,17 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   ok("mail : dimensions mesurées, photos retenues et photos de mesure écartées");
 
   const pub = (m) => links(m).find((l) => /op=publish/.test(l));
-  const id = (m) => new URL(pub(m)).searchParams.get("id");
+  const id = (m) => q(pub(m)).get("id");
   assert.match(await click(pub(vaseMail)), /C'est parti/);
   assert.match(await click(pub(vaseMail).replace(/sig=[^&]+/, "sig=faux")), /ERREUR Lien invalide/);
   ok("Publier fonctionne ; un lien à la signature modifiée est refusé");
 
   const bolMail = proposals.find((m) => /Bol/.test(m.subject));
-  const corr = new URL(links(bolMail).find((l) => /action=correct/.test(l)));
-  const r = await (await post("/run", { fn: "saveCorrection", args: [corr.searchParams.get("id"), corr.searchParams.get("sig"),
-    { type: "bol", prix: "28", hauteur_cm: "7", diametre_cm: "13", description: "Texte corrigé.", photos: [] }, true] })).json();
+  const corrUrl = links(bolMail).find((l) => /op=correct/.test(l));
+  assert(/\/gestion\/action\.html#op=correct/.test(corrUrl), "bouton Corriger vers la page du site");
+  const corr = { searchParams: q(corrUrl) };
+  const r = await rpc("saveCorrection", [corr.searchParams.get("id"), corr.searchParams.get("sig"),
+    { type: "bol", prix: "28", hauteur_cm: "7", diametre_cm: "13", description: "Texte corrigé.", photos: [] }, true]);
   assert(!r.ok && /au moins une photo/.test(r.error), "publication refusée sans photo");
   assert.strictEqual(JSON.parse(state().sheets[state().props.SHEET_ID].Pieces.find((x) => x[0] === corr.searchParams.get("id"))[12]).length, 2, "rien enregistré");
   ok("Corriger : refusé sans photo cochée, et rien n'est enregistré");
@@ -128,12 +133,13 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert.deepStrictEqual(await pf("Bol 2"), { nom: "", consignes: "", quantite: 1 });
   assert.deepStrictEqual(await pf("tasse rose poudré 3"), { nom: "Tasse rose poudré", consignes: "", quantite: 1 });
   assert.strictEqual((await (await post("/admin/call", { fn: "typeFromFolder_", args: ["vase bleu nuit - émail constellation"] })).json()).result, "vase");
-  ok("nom du dossier : titre avant le tiret, indications pour Gemini après, type = premier mot");
+  assert.strictEqual((await (await post("/admin/call", { fn: "typeFromFolder_", args: ["Mini vase pop bleu"] })).json()).result, "vase");
+  ok("nom du dossier : titre avant le tiret, indications pour Gemini après, type reconnu dans le nom");
 
   // Plusieurs exemplaires : la tasse, publiée en 3 exemplaires
   const call = async (fn, ...args) => (await (await post("/admin/call", { fn, args })).json()).result;
   const tasseMail = proposals.find((m) => /Tasse/.test(m.subject));
-  const tc = new URL(links(tasseMail).find((l) => /action=correct/.test(l)));
+  const tc = { searchParams: q(links(tasseMail).find((l) => /op=correct/.test(l))) };
   const tasseId = tc.searchParams.get("id");
   const tp = await call("get_", "Pieces", tasseId);
   const tphotos = JSON.parse(tp.photos);
@@ -172,8 +178,14 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   const tok = await call("adminToken_");
   const bad = await (await post("/run", { fn: "adminData", args: ["123.faux"] })).json();
   assert(!bad.ok && /invalide/.test(bad.error), "lien du back-office falsifié refusé");
-  const page = await (await fetch(B + "/exec?action=admin&t=" + encodeURIComponent(tok))).text();
-  assert(/Back-office/.test(page), "page du back-office");
+  const page = await (await fetch(B + "/gestion/")).text();
+  assert(/Back-office/.test(page) && /admin\.js/.test(page), "page du back-office sur le site");
+  const old = await (await fetch(B + "/exec?action=admin&t=" + encodeURIComponent(tok))).text();
+  assert(/déménagé/.test(old) && /gestion\/#t=/.test(old), "ancien lien : renvoi vers le site");
+  const viaRpc = await rpc("adminData", [tok]);
+  assert(viaRpc.ok && Array.isArray(viaRpc.result.enLigne), "données du back-office par le point d'entrée du site");
+  const interdit = await rpc("adminToken_", []);
+  assert(!interdit.ok && /inconnue/.test(interdit.error), "fonction interne refusée par le point d'entrée");
   let data = (await (await post("/run", { fn: "adminData", args: [tok] })).json()).result;
   assert(Array.isArray(data.reservations) && Array.isArray(data.aValider) && Array.isArray(data.enLigne), "données du back-office");
   const aPub = data.aValider.find((x) => x.prix);

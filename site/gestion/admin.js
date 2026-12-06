@@ -1,92 +1,8 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<base target="_top">
-<meta charset="utf-8">
-<style>
-  /* Back-office Respire : crème, bleu et rose de la marque, une seule police */
-  :root { --b: #2442ce; --r: #ffbed6; --c: #f6f1e8; --i: #1d2346; --g: #6a6f86; --line: #e3ddd1; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--c); color: var(--i); font: 15px/1.5 "Avenir Next", Helvetica, Arial, sans-serif; }
-  header { background: #fff; border-bottom: 1px solid var(--line); padding: 12px 20px; display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 3; }
-  header img { width: 40px; height: 40px; border-radius: 50%; }
-  header h1 { font-size: 18px; font-weight: 600; color: var(--b); margin: 0; flex: 1; }
-  header a { color: var(--b); font-size: 14px; }
-  .add { font: 600 14px/1 inherit; font-family: inherit; background: var(--b); color: #fff; border: 0; padding: 10px 14px; cursor: pointer; }
-  nav { display: flex; flex-wrap: wrap; padding: 12px 20px 0; max-width: 1000px; margin: 0 auto; }
-  nav button { font-family: inherit; font-size: 15px; border: 0; background: none; color: var(--g); padding: 8px 2px; margin-right: 22px; border-bottom: 3px solid transparent; cursor: pointer; }
-  nav button.on { color: var(--b); font-weight: 600; border-color: var(--r); }
-  nav b { font-size: 12px; background: var(--b); color: #fff; border-radius: 9px; padding: 0 7px; margin-left: 5px; }
-  main { max-width: 1000px; margin: 0 auto; padding: 16px 20px 60px; }
-  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
-  .filters button { font-family: inherit; font-size: 13px; border: 1px solid var(--line); background: #fff; color: var(--i); padding: 6px 12px; cursor: pointer; }
-  .filters button.on { border-color: var(--b); color: var(--b); font-weight: 600; }
-  .it { background: #fff; padding: 14px; margin: 0 0 12px; display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: start; }
-  .it img { width: 72px; height: 72px; object-fit: cover; background: #eee; display: block; }
-  .it h3 { margin: 0; font-size: 16px; color: var(--b); }
-  .meta { color: var(--g); font-size: 13px; margin: 2px 0; }
-  .msg { background: var(--c); padding: 6px 10px; margin: 6px 0; font-size: 14px; white-space: pre-wrap; }
-  .warn { color: #9a5a00; font-size: 13px; margin: 4px 0; }
-  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-  .acts button, .acts a { font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1; border: 2px solid var(--b); background: #fff; color: var(--b); padding: 8px 12px; cursor: pointer; text-decoration: none; }
-  .acts .go { background: var(--b); color: #fff; }
-  .acts .no { border-color: #a33b3b; color: #a33b3b; }
-  .acts .sure { background: var(--i); border-color: var(--i); color: #fff; }
-  .nt { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--g); }
-  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
-  .t-publiee { background: #e3f1e6; color: #2f7d4a; } .t-reservee { background: var(--r); color: var(--b); } .t-vendue { background: var(--b); color: #fff; } .t-proposee { background: #fff3d6; color: #9a5a00; }
-  .empty { color: var(--g); padding: 20px 0; }
-  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--i); color: #fff; padding: 10px 16px; max-width: 90vw; display: none; z-index: 20; }
-  .toast.err { background: #a33b3b; }
-  /* Panneau latéral */
-  .veil { position: fixed; inset: 0; background: #1d234666; display: none; z-index: 10; }
-  .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); background: var(--c); overflow: auto; transform: translateX(100%); transition: transform .2s; z-index: 11; padding: 0 22px 30px; }
-  .open .veil { display: block; } .open .panel { transform: none; }
-  .panel header { position: sticky; top: 0; background: var(--c); border: 0; padding: 18px 0 10px; margin: 0; }
-  .panel h2 { font-size: 19px; color: var(--b); margin: 0; flex: 1; }
-  .x { font-size: 28px; line-height: 1; background: none; border: 0; color: var(--g); cursor: pointer; padding: 4px; }
-  .panel label { display: block; font-size: 13px; color: var(--g); font-weight: 600; margin: 12px 0 4px; }
-  .panel input, .panel textarea, .panel select { width: 100%; font: inherit; font-size: 15px; padding: 9px 10px; border: 1px solid #d9d2c5; background: #fff; color: var(--i); }
-  .panel input:focus, .panel textarea:focus { outline: 2px solid var(--b); outline-offset: -1px; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-  .ph { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 4px; }
-  .ph label { margin: 0; position: relative; cursor: pointer; }
-  .ph img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border: 3px solid transparent; opacity: .45; }
-  .ph input { position: absolute; top: 6px; left: 6px; width: auto; }
-  .ph input:checked + img { border-color: var(--b); opacity: 1; }
-  .vtag { position: absolute; bottom: 6px; left: 6px; background: var(--b); color: #fff; font-size: 11px; padding: 1px 6px; }
-  .noimg { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; background: #ddd; font-size: 12px; }
-  .choix { margin: -4px 0 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .choix button { font-family: inherit; font-size: 13px; padding: 4px 10px; background: #fff; color: var(--b); border: 1px solid var(--b); cursor: pointer; }
-  .eta { font-size: 14px; color: var(--b); font-weight: 600; margin-top: 4px; }
-  .intro { font-size: 14px; color: var(--g); margin: 0 0 14px; max-width: 760px; }
-  .pick { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .pick input { width: auto; flex: 1; min-width: 180px; }
-  .hint { font-size: 12px; color: var(--g); margin: 4px 0 0; }
-  .save { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-  .save button { font-family: inherit; font-size: 14px; font-weight: 600; border: 2px solid var(--b); background: #fff; color: var(--b); padding: 10px 14px; cursor: pointer; }
-  .save .go { background: var(--b); color: #fff; }
-  .save button[disabled] { opacity: .5; cursor: wait; }
-  @media (max-width: 600px) { .it { grid-template-columns: 56px 1fr; } .it img { width: 56px; height: 56px; } header h1 { font-size: 16px; } }
-</style>
-</head>
-<body>
-<header>
-  <img src="<?= site ?>/assets/img/logo-respire.jpg" alt="">
-  <h1>Back-office</h1>
-  <button class="add" id="add">+ Ajouter une pièce</button>
-  <a href="<?= site ?>/guide.pdf" target="_blank">Mode d'emploi</a>
-  <a href="<?= site ?>" target="_blank">Voir le site</a>
-</header>
-<nav id="tabs"></nav>
-<main id="m"><p class="empty">Chargement…</p></main>
-<div class="veil" id="veil"></div>
-<aside class="panel" id="panel" aria-hidden="true"></aside>
-<div class="toast" id="toast"></div>
-
-<script>
+/* Back-office de Yara : page statique du site, données et actions via Apps Script (jeton signé dans l'ancre #t=…). */
 (function () {
-  var T = <?!= tokenJson ?>, D = null, tab = "resa", filtre = "toutes";
+  // un autre lien ouvert dans le même onglet ne change que l'ancre : on recharge pour l'appliquer
+  window.addEventListener("hashchange", function () { location.reload(); });
+  var T = decodeURIComponent((location.hash.match(/[#&]t=([^&]+)/) || [])[1] || ""), D = null, tab = "resa", filtre = "toutes";
   var TABS = [["resa", "Réservations", "reservations"], ["valider", "À valider", "aValider"], ["ligne", "En ligne", "enLigne"], ["cours", "Dépôts en cours", "enCours"]];
   var LIB = { publiee: "en vente", reservee: "réservée", vendue: "vendue", proposee: "à valider" };
   var FILTRES = [["toutes", "Toutes"], ["publiee", "En vente"], ["reservee", "Réservées"], ["vendue", "Vendues"]];
@@ -94,9 +10,13 @@
   function e(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function $(id) { return document.getElementById(id); }
   function toast(m, err) { var x = $("toast"); x.textContent = m; x.className = "toast" + (err ? " err" : ""); x.style.display = "block"; clearTimeout(x._t); x._t = setTimeout(function () { x.style.display = "none"; }, 5000); }
+  // Appels vers Apps Script (le « moteur » du site), comme les réservations du site public
   function run(fn, args, ok, ko) {
-    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(ko || function (er) { toast(er.message, true); });
-    r[fn].apply(r, args);
+    ko = ko || function (er) { toast(er.message, true); };
+    fetch(window.RESPIRE.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "rpc", fn: fn, args: args }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (r.ok) ok(r.result); else ko(new Error(r.error || "Erreur inconnue.")); },
+            function () { ko(new Error("Connexion impossible : vérifie ta connexion internet et réessaie.")); });
   }
   function load() { run("adminData", [T], function (d) { D = d; draw(); }, function (er) { $("m").innerHTML = "<p class=empty>" + e(er.message) + "</p>"; }); }
   function stock(p) { return p.total < 2 ? "" : " · " + p.total + " ex. : " + p.dispo + " dispo, " + p.reserves + " réservé(s), " + p.vendus + " vendu(s)"; }
@@ -316,6 +236,3 @@
   });
   load();
 })();
-</script>
-</body>
-</html>

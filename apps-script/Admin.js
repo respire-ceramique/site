@@ -15,7 +15,8 @@ function checkAdmin_(t) {
   checkSig_('admin', (prop_('ADMIN_GEN') || '0') + ':' + parts[0], parts[1]);
   if (Number(parts[0]) < Date.now()) throw new Error('Ce lien du back-office a expiré : ouvre celui du dernier mail Respire.');
 }
-function adminUrl_() { return webappUrl_() + '?action=admin&t=' + adminToken_(); }
+/** Lien du back-office : page du site, jeton dans l'ancre (jamais envoyé à un serveur ni à un autre site). */
+function adminUrl_() { return CFG.SITE_URL + '/gestion/#t=' + adminToken_(); }
 
 /** Pied des mails envoyés à Yara : lien vers le back-office. */
 function adminFooter_() {
@@ -115,6 +116,9 @@ function adminAction(t, op, id, opts) {
 /** Fiche complète d'une pièce pour le panneau « Corriger » du back-office. */
 function adminPiece(t, id) {
   checkAdmin_(t);
+  return pieceData_(id);
+}
+function pieceData_(id) {
   var p = get_('Pieces', id);
   if (!p) throw new Error('Pièce inconnue.');
   var kept = json_(p.photos, []), mesure = json_(p.photosMesure, []);
@@ -216,11 +220,10 @@ function retire_(pieceId) {
   });
 }
 
+/** Anciens liens (mails reçus avant le passage sur respire-ceramique.fr) : renvoi vers la nouvelle adresse. */
 function adminPage_(t) {
   checkAdmin_(t);
-  var tpl = HtmlService.createTemplateFromFile('AdminPage');
-  tpl.site = CFG.SITE_URL;
-  tpl.tokenJson = JSON.stringify(t);
-  return tpl.evaluate().setTitle('Respire · back-office').setFaviconUrl(CFG.SITE_URL + '/assets/img/favicon.png')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  var url = CFG.SITE_URL + '/gestion/#t=' + encodeURIComponent(t);
+  return page_('Le back-office a déménagé', '<p>Il est maintenant sur le site Respire. Ajoute la nouvelle adresse à tes favoris.</p>' +
+    '<p><a href="' + esc_(url) + '" target="_top" style="display:inline-block;background:#2442ce;color:#fff;padding:12px 22px;text-decoration:none;font-weight:600">Ouvrir le back-office</a></p>');
 }

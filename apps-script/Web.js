@@ -5,6 +5,8 @@
  * GET  ?action=correct&id&sig         formulaire de correction pré-rempli
  * GET  ?action=admin&t=…              back-office de Yara (lien signé et daté)
  * POST {action:'reserve'|'notify'}    formulaires du site
+ * POST {action:'rpc', fn, args}       pages de gestion de respire-ceramique.fr (back-office, boutons des mails) :
+ *                                     liste fermée de fonctions, qui vérifient toutes le jeton ou la signature
  * POST {action:'pending'|'file'|'analysis'|'catalogue', key}   GitHub Actions
  */
 
@@ -32,6 +34,9 @@ function doPost(e) {
     switch (d.action) {
       case 'reserve': return jsonOut_(reserve_(d));
       case 'notify': return jsonOut_(notify_(d));
+      case 'rpc':
+        if (!Object.prototype.hasOwnProperty.call(RPC, d.fn)) throw new Error('Action inconnue.');
+        return jsonOut_({ ok: true, result: RPC[d.fn].apply(null, d.args || []) });
     }
     checkApiKey_(d.key);
     switch (d.action) {
@@ -46,6 +51,49 @@ function doPost(e) {
     console.error(err);
     return jsonOut_({ ok: false, error: err.message });
   }
+}
+
+/** Fonctions appelables depuis les pages de gestion du site (chacune vérifie jeton ou signature). */
+var RPC = {
+  adminData: function (t) { return adminData(t); },
+  adminAction: function (t, op, id, o) { return adminAction(t, op, id, o); },
+  adminPiece: function (t, id) { return adminPiece(t, id); },
+  adminSave: function (t, id, d, pub) { return adminSave(t, id, d, pub); },
+  adminCreate: function (t, d) { return adminCreate(t, d); },
+  adminPhotosStart: function (t) { return adminPhotosStart(t); },
+  adminPhotosPoll: function (t, id) { return adminPhotosPoll(t, id); },
+  actionInfo: function (op, id, sig) { return actionInfo(op, id, sig); },
+  runAction: function (op, id, sig, o) { return runAction(op, id, sig, o); },
+  correctData: function (id, sig) { return correctData(id, sig); },
+  saveCorrection: function (id, sig, d, pub) { return saveCorrection(id, sig, d, pub); }
+};
+
+/** Page « bouton de mail » du site : de quoi afficher la confirmation. */
+function actionInfo(op, id, sig) {
+  if (!OPS[op]) throw new Error('Action inconnue.');
+  checkSig_(op, id, sig);
+  var o = { op: op, label: OPS[op].label, titre: op === 'publish' ? 'Publier ?' : (op === 'sold' ? 'Vendue ?' : 'Annuler la réservation ?') };
+  if (op === 'publish') {
+    var p = get_('Pieces', id);
+    if (!p) throw new Error('Pièce inconnue.');
+    o.piece = title_(p); o.details = [dimsText_(p), p.prix ? p.prix + ' €' : ''].filter(String).join(' · ');
+    o.texte = p.description || ''; o.photo = json_(p.photos, []).length ? dataUri_(json_(p.photos, [])[0]) : '';
+  } else {
+    var r = get_('Reservations', id);
+    if (!r) throw new Error('Réservation inconnue (peut-être supprimée après 12 mois).');
+    var pp = get_('Pieces', r.pieceId) || {};
+    o.piece = title_(pp); o.details = 'réservée par ' + r.prenom + ' (' + r.contact + ')';
+    o.statut = r.statut; o.prenom = r.prenom;
+    o.peutPrevenir = op === 'cancel' && isEmail_(r.contact) && r.statut === 'ouverte';
+    o.photo = json_(pp.photos, []).length ? dataUri_(json_(pp.photos, [])[0]) : '';
+  }
+  return o;
+}
+
+/** Page « Corriger » du site (bouton des mails) : la fiche complète, comme au back-office. */
+function correctData(id, sig) {
+  checkSig_('correct', id, sig);
+  return pieceData_(id);
 }
 
 var OPS = {

@@ -312,6 +312,7 @@ vm.createContext(sandbox);
 for (const f of fs.readdirSync(path.join(ROOT, "apps-script")).filter((f) => f.endsWith(".js")).sort()) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, "apps-script", f), "utf8"), sandbox, { filename: f });
 }
+vm.runInContext("CFG.SITE_URL = " + JSON.stringify(BASE), sandbox);  // liens des mails vers le site simulé
 const SandboxDate = vm.runInContext("Date", sandbox);
 // horloge simulée (pour tester les relances à J+7), avec le Date du bac à sable
 sandbox.now_ = () => new SandboxDate(now().getTime());
@@ -423,7 +424,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "text/javascript" }); return res.end(`window.RESPIRE={api:${JSON.stringify(BASE + "/exec")}};`);
     }
     // Site : données et photos produites par sync.py (simulé), le reste depuis site/
-    const rel = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname);
+    const rel = decodeURIComponent(url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname);
     if (rel.startsWith("/data/") || rel.startsWith("/images/")) {
       const f = path.join(SITE_OUT, path.normalize(rel));
       if (fs.existsSync(f)) return serveFile(res, f);

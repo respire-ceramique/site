@@ -11,9 +11,10 @@ function checkSig_(op, id, sig) {
  * clic sur son bouton. Ainsi, les antivirus de messagerie qui « visitent » les
  * liens ne déclenchent rien par erreur.
  */
+/** Liens des boutons des mails : page de gestion du site, paramètres dans l'ancre (non transmise aux serveurs).
+ *  Les anciens liens (script.google.com, ?action=confirm|correct) restent valables. */
 function actionUrl_(op, id) {
-  return webappUrl_() + '?action=' + (op === 'correct' ? 'correct' : 'confirm') +
-    '&op=' + op + '&id=' + encodeURIComponent(id) + '&sig=' + sign_(op, id);
+  return CFG.SITE_URL + '/gestion/action.html#op=' + op + '&id=' + encodeURIComponent(id) + '&sig=' + sign_(op, id);
 }
 function checkApiKey_(key) {
   // espaces et retours à la ligne ignorés : ils se glissent facilement lors d'un copier-coller

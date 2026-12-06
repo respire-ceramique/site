@@ -156,7 +156,7 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">3</spa
 <li><span class="n">4</span><span><b>Deux boutons :</b><br><span class="btn g">Publier</span> si tout te va ;<br><span class="btn m">Corriger</span> pour changer quelque chose.</span></li></ol></div>
 <div class="tip">Un encadré orange <b>« À vérifier »</b> peut apparaître : photo de mesure introuvable, prix non calculé… Lis-le, puis passe par <b>Corriger</b>.</div>
 <div class="two" style="margin-top:3mm"><div><div class="shot"><img src="ecrans/publier.png"></div></div>
-<div><h3 style="margin-top:0">Pourquoi un clic de plus ?</h3><p>« Publier » ouvre cette petite page, et c'est son bouton qui met la pièce en ligne. Cela évite qu'un antivirus de messagerie, qui « visite » parfois les liens, publie à ta place.</p><p>Le site se met à jour en <b>2 à 5 minutes</b>.</p></div></div>
+<div><h3 style="margin-top:0">Pourquoi un clic de plus ?</h3><p>« Publier » ouvre cette petite page de ton site, et c'est son bouton qui met la pièce en ligne. Cela évite qu'un antivirus de messagerie, qui « visite » parfois les liens, publie à ta place.</p><p>Le site se met à jour en <b>2 à 5 minutes</b>.</p></div></div>
 {foot()}</section>""")
 
 # 6 — Corriger
@@ -210,7 +210,7 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <li><span class="n">4</span><span><b>Dépôts en cours</b> : les dossiers repérés dans « À publier », avec l'<b>heure prévue</b> de l'analyse et du mail. Tu as fini de déposer ? <b>« Analyser maintenant »</b> saute les 10 minutes d'attente.</span></li>
 <li><span class="n">5</span><span><b>+ Ajouter une pièce</b> sans passer par Drive (page suivante).</span></li>
 <li><span class="n">6</span><span><b>Mode d'emploi</b> (ce guide, toujours à jour) et <b>Voir le site</b>.</span></li></ol>
-<div class="tip"><b>Comment l'ouvrir ?</b> Par le lien <b>« Ouvrir le back-office Respire »</b>, en bas de chaque mail du site. Ajoute-le à tes favoris : il reste valable 6 mois, et le dernier mail en contient toujours un neuf.</div>
+<div class="tip"><b>Comment l'ouvrir ?</b> Par le lien <b>« Ouvrir le back-office Respire »</b>, en bas de chaque mail du site : il ouvre une page de ton site, à l'adresse <b>respire-ceramique.fr/gestion</b>. Ajoute-le à tes favoris : il reste valable 6 mois, et le dernier mail en contient toujours un neuf.</div>
 <div class="warn">Ce lien est <b>personnel</b> : il donne accès à toute la gestion du site. Ne le transfère pas.</div>
 {foot()}</section>""")
 
