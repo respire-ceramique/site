@@ -3,12 +3,12 @@
   "id": "tasse-20261206-939c4",
   "type": "tasse",
   "statut": "vendue",
-  "hauteur_mm": null,
-  "diametre_mm": null,
+  "hauteur_mm": 80,
+  "diametre_mm": 75,
   "longueur_mm": null,
   "largeur_mm": null,
   "prix": 20,
-  "description": "",
+  "description": "Une tasse toute simple, blanche et lisse, avec le tampon Respire dessous. Pour le café du matin, sans chichi.",
   "publieLe": "2026-12-06T09:37:24.820Z",
   "photos": [
    {
@@ -25,12 +25,12 @@
   "id": "vase-20261206-285ee",
   "type": "vase",
   "statut": "publiee",
-  "hauteur_mm": null,
-  "diametre_mm": null,
+  "hauteur_mm": 120,
+  "diametre_mm": 60,
   "longueur_mm": null,
   "largeur_mm": null,
   "prix": 19,
-  "description": "",
+  "description": "Un petit vase bleu nuit, constellé de minuscules points clairs. Parfait pour une fleur seule ou trois brins de romarin.",
   "publieLe": "2026-12-06T09:37:22.876Z",
   "photos": [
    {
@@ -48,11 +48,11 @@
   "type": "suspension",
   "statut": "reservee",
   "hauteur_mm": null,
-  "diametre_mm": null,
+  "diametre_mm": 110,
   "longueur_mm": null,
   "largeur_mm": null,
   "prix": 28,
-  "description": "",
+  "description": "Une petite peinture sur céramique, à suspendre au mur ou à la fenêtre. Rouge, vert, jaune et bleu nuit : de la couleur, mais pas que.",
   "publieLe": "2026-12-06T09:37:21.287Z",
   "photos": [
    {
@@ -69,12 +69,12 @@
   "id": "vase-20261206-3ab79",
   "type": "vase",
   "statut": "vendue",
-  "hauteur_mm": null,
-  "diametre_mm": null,
+  "hauteur_mm": 180,
+  "diametre_mm": 90,
   "longueur_mm": null,
   "largeur_mm": null,
   "prix": 35,
-  "description": "",
+  "description": "Un vase quadrillé noir et blanc, tracé au pinceau à main levée. Les carreaux ne sont pas tout droits, et c'est tant mieux.",
   "publieLe": "2026-12-06T09:37:19.650Z",
   "photos": [
    {
@@ -91,12 +91,12 @@
   "id": "coupe-20261206-480af",
   "type": "coupe",
   "statut": "publiee",
-  "hauteur_mm": null,
-  "diametre_mm": null,
+  "hauteur_mm": 60,
+  "diametre_mm": 240,
   "longueur_mm": null,
   "largeur_mm": null,
   "prix": 35,
-  "description": "",
+  "description": "Une grande coupe aux bords ondulés, pour les fruits du moment. Elle fait sa belle toute seule sur la table.",
   "publieLe": "2026-12-06T09:37:17.778Z",
   "photos": [
    {
