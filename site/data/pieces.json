@@ -1,5 +1,35 @@
 [
  {
+  "id": "minuscule-20261206-9eecd",
+  "type": "vase",
+  "nom": "Minuscules vase bleu constellation",
+  "statut": "publiee",
+  "hauteur_mm": 70,
+  "diametre_mm": 40,
+  "longueur_mm": null,
+  "largeur_mm": 30,
+  "prix": 17,
+  "description": "Deux tout minuscules vase au bel émail bleu profond et brillant, avec leur base en terre laissée brute. Vendu ensemble ou séparément.",
+  "publieLe": "2026-12-06T21:09:22.427Z",
+  "quantite": 1,
+  "dispo": 1,
+  "photos": [
+   {
+    "src": "images/minuscule-20261206-9eecd/8f847b046366.jpg",
+    "vignette": "images/minuscule-20261206-9eecd/8f847b046366_v.jpg"
+   },
+   {
+    "src": "images/minuscule-20261206-9eecd/18a527cc3826.jpg",
+    "vignette": "images/minuscule-20261206-9eecd/18a527cc3826_v.jpg"
+   },
+   {
+    "src": "images/minuscule-20261206-9eecd/3cb579ff6a1f.jpg",
+    "vignette": "images/minuscule-20261206-9eecd/3cb579ff6a1f_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "mini-20261206-646b0",
   "type": "vase",
   "nom": "Mini vase moucheté jaune",
