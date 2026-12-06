@@ -21,6 +21,8 @@ mesure:
 gemini:
   # A_VERIFIER : nom du modèle disponible en offre gratuite au moment de la mise en service.
   modele: gemini-2.5-flash
+  # Essayés dans l'ordre si le modèle principal est retiré ou refuse (alias tenus à jour par Google).
+  modeles_secours: [gemini-flash-latest, gemini-flash-lite-latest]
   max_photos: 3
 
 site:

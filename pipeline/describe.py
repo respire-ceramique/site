@@ -10,6 +10,8 @@ import base64
 import io
 import json
 import os
+import time
+import urllib.error
 import urllib.request
 
 from PIL import Image, ImageOps
@@ -50,6 +52,14 @@ def _jpeg_b64(path: str, side: int = 1024) -> str:
     return base64.b64encode(buf.getvalue()).decode()
 
 
+def _call(model: str, body: dict, key: str) -> dict:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "x-goog-api-key": key})
+    with urllib.request.urlopen(req, timeout=90) as r:
+        return json.load(r)
+
+
 def describe(piece_type: str, dims_text: str, photos: list[str], cfg: dict) -> dict:
     key = os.environ.get("GEMINI_API_KEY")
     if not key:  # mode démo / simulateur uniquement
@@ -65,16 +75,28 @@ def describe(piece_type: str, dims_text: str, photos: list[str], cfg: dict) -> d
         parts.append({"inline_data": {"mime_type": "image/jpeg", "data": _jpeg_b64(p)}})
     body = {"contents": [{"parts": parts}],
             "generationConfig": {"responseMimeType": "application/json", "temperature": 0.6}}
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{cfg['gemini']['modele']}:generateContent"
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
-                                 headers={"Content-Type": "application/json", "x-goog-api-key": key})
-    try:
-        with urllib.request.urlopen(req, timeout=90) as r:
-            data = json.load(r)
-        text = data["candidates"][0]["content"]["parts"][0]["text"]
-        out = json.loads(text)
-        return {"type": (out.get("type") or piece_type).strip().lower(),
-                "phrase": (out.get("phrase") or "").strip(),
-                "doute": (out.get("doute") or "").strip()}
-    except Exception as e:  # le mail de validation signalera l'absence de phrase
-        return {"type": piece_type, "phrase": "", "doute": f"Gemini indisponible ({type(e).__name__}) : phrase à écrire."}
+    models = [cfg["gemini"]["modele"]] + list(cfg["gemini"].get("modeles_secours", []))
+    err = "?"
+    for model in models:
+        for attempt in range(3):
+            try:
+                data = _call(model, body, key)
+                text = data["candidates"][0]["content"]["parts"][0]["text"]
+                out = json.loads(text)
+                return {"type": (out.get("type") or piece_type).strip().lower(),
+                        "phrase": (out.get("phrase") or "").strip(),
+                        "doute": (out.get("doute") or "").strip()}
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode("utf-8", "replace")[:300].replace("\n", " ")
+                err = f"HTTP {e.code} sur {model}"
+                print(f"   Gemini {model} : HTTP {e.code} {detail}")
+                if e.code in (429, 500, 503) and attempt < 2:
+                    time.sleep(15 * (attempt + 1))  # quota par minute ou service saturé : on patiente
+                    continue
+                break  # modèle inconnu ou refus : modèle suivant
+            except Exception as e:  # réponse illisible, réseau...
+                err = f"{type(e).__name__} sur {model}"
+                print(f"   Gemini {model} : {err}")
+                break
+    # le mail de validation signalera l'absence de phrase
+    return {"type": piece_type, "phrase": "", "doute": f"Gemini indisponible ({err}) : phrase à écrire."}

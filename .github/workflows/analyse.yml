@@ -5,7 +5,7 @@ name: Analyse des dépôts
 on:
   repository_dispatch:
     types: [analyse]
-  workflow_dispatch:
+  workflow_dispatch:   # lancé à la main : diagnostic Gemini, puis analyse s'il y a des pièces en attente
 concurrency:
   group: analyse
   cancel-in-progress: false
@@ -23,6 +23,10 @@ jobs:
           cache: pip
           cache-dependency-path: pipeline/requirements.txt
       - run: pip install -r pipeline/requirements.txt
+      - if: github.event_name == 'workflow_dispatch'
+        run: python pipeline/check_gemini.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - run: python pipeline/analyse.py
         env:
           RESPIRE_WEBAPP_URL: ${{ secrets.RESPIRE_WEBAPP_URL }}
