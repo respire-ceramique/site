@@ -1,7 +1,8 @@
 """Type de pièce et phrase descriptive via l'API Gemini (offre gratuite).
 
-Seules des photos de présentation de poteries sont envoyées : jamais de
-donnée d'acheteur, jamais les photos de mesure (la carte porte des coordonnées).
+Seules des photos de poteries sont envoyées : jamais de donnée d'acheteur.
+Une photo de mesure n'est envoyée que pour y situer la pièce (locate_piece), carte masquée
+par un aplat gris (la carte porte des coordonnées).
 Sans clé GEMINI_API_KEY, renvoie un texte de démonstration (mode développement).
 """
 from __future__ import annotations
@@ -110,3 +111,54 @@ def describe(piece_type: str, dims_text: str, photos: list[str], cfg: dict, nom:
                 break
     # le mail de validation signalera l'absence de phrase
     return {"type": piece_type, "titre": nom, "phrase": "", "doute": f"Gemini indisponible ({err}) : phrase à écrire."}
+
+
+LOCATE_PROMPT = """Sur cette photo, une pièce de céramique (vase, bol, tasse…) est posée sur une table.
+Un carré gris uni masque une carte posée à côté : ignore-le.
+Donne le cadre de la pièce de céramique principale, celle qui est juste à côté du carré gris,
+au ras de ses bords (sans son ombre ni son reflet).
+Réponds en JSON : {"box_2d": [ymin, xmin, ymax, xmax]}, coordonnées en millièmes de l'image (0 à 1000)."""
+
+
+def locate_piece(img, card_box, cfg) -> tuple[int, int, int, int] | None:
+    """Cadre (x0, y0, x1, y1), en pixels de img, de la pièce sur une photo de mesure ; None sans Gemini.
+    Le traitement d'image affine ensuite le contour dans ce cadre (fonds peu contrastés)."""
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        return None
+    import cv2
+    import numpy as np
+    h, w = img.shape[:2]
+    masked = img.copy()
+    cm = np.zeros((h, w), np.uint8)
+    cv2.fillPoly(cm, [card_box], 255)
+    masked[cv2.dilate(cm, np.ones((25, 25), np.uint8)) > 0] = (128, 128, 128)
+    im = Image.fromarray(masked[:, :, ::-1])
+    im.thumbnail((1024, 1024))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=85)
+    body = {"contents": [{"parts": [{"text": LOCATE_PROMPT},
+                                    {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}}]}],
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0}}
+    for model in [cfg["gemini"]["modele"]] + list(cfg["gemini"].get("modeles_secours", [])):
+        for attempt in range(2):
+            try:
+                out = json.loads(_call(model, body, key)["candidates"][0]["content"]["parts"][0]["text"])
+                b = out.get("box_2d") if isinstance(out, dict) else out
+                if isinstance(b, list) and b and isinstance(b[0], (list, dict)):
+                    b = b[0].get("box_2d") if isinstance(b[0], dict) else b[0]
+                y0, x0, y1, x1 = [float(v) for v in b]
+                box = (int(x0 / 1000 * w), int(y0 / 1000 * h), int(x1 / 1000 * w), int(y1 / 1000 * h))
+                if box[2] - box[0] < w * 0.03 or box[3] - box[1] < h * 0.03:
+                    return None
+                return box
+            except urllib.error.HTTPError as e:
+                print(f"   Gemini (cadre) {model} : HTTP {e.code}")
+                if e.code in (429, 500, 503) and attempt == 0:
+                    time.sleep(15)
+                    continue
+                break
+            except Exception as e:
+                print(f"   Gemini (cadre) {model} : {type(e).__name__}")
+                break
+    return None

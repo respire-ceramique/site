@@ -115,7 +115,7 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">1</spa
 <li>Le téléphone en <b>zoom « 1× »</b>, jamais en grand-angle (0,5×).</li>
 <li>Environ <b>40 à 50 cm</b> de recul. Pour le profil, le téléphone à mi-hauteur de la pièce.</li>
 <li>La carte <b>entière</b> et bien visible, sans la tenir à la main.</li></ul>
-<p><b>Pièce plate</b> (déco, médaillon, porte-couteau…) : <b>la photo de dessus suffit</b>, pièce et carte posées à plat côte à côte, sur un fond uni.</p>
+<p><b>Une seule photo suffit souvent</b> : pour une pièce ronde (vase, tasse, bol…), la photo <b>de profil</b> donne la hauteur et le diamètre ; pour une pièce plate (déco, médaillon, porte-couteau…), la photo <b>de dessus</b>, pièce et carte posées à plat côte à côte. Le site repère la pièce même sur un fond clair.</p>
 <h2 style="margin-top:7mm">Puis tes photos à montrer</h2>
 <p>Autant que tu veux, comme pour Instagram. Ce sont elles qui apparaîtront sur le site. Lumière douce, pièce bien nette, et si possible un décor qui lui ressemble.</p>
 <p><b>Une vidéo ?</b> Quelques secondes suffisent : la pièce qu'on tourne, la lumière sur l'émail. Elle passe sur le site juste après la photo principale, en boucle et sans le son (les 30 premières secondes au plus).</p>
@@ -205,7 +205,7 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <div class="shot"><img src="ecrans/backoffice.png">{badges([(1,12,17),(2,24,17),(3,34,17),(4,45,17),(5,72,-3),(6,84.5,-3)])}</div>
 <ol class="legend" style="margin-top:5mm">
 <li><span class="n">1</span><span><b>Réservations</b> en cours : répondre, copier l'adresse, « Vendue », « Annuler » (avec ou sans mail à l'acheteur).</span></li>
-<li><span class="n">2</span><span><b>À valider</b> : les pièces analysées qui attendent ton « Publier », avec les points à vérifier.</span></li>
+<li><span class="n">2</span><span><b>À valider</b> : les pièces analysées qui attendent ton « Publier », avec les points à vérifier. Tu as ajouté une photo dans le dossier ? <b>« Réanalyser »</b> refait la mesure et le texte.</span></li>
 <li><span class="n">3</span><span><b>En ligne</b> : toutes tes pièces sur le site, à trier (en vente, réservées, vendues). Pour chacune : <b>Corriger</b>, <b>Vendu hors site</b> (une vente au marché ou par Instagram : un exemplaire de moins) et <b>Retirer du site</b>.</span></li>
 <li><span class="n">4</span><span><b>Dépôts en cours</b> : les dossiers repérés dans « À publier », avec l'<b>heure prévue</b> de l'analyse et du mail. Tu as fini de déposer ? <b>« Analyser maintenant »</b> saute les 10 minutes d'attente.</span></li>
 <li><span class="n">5</span><span><b>+ Ajouter une pièce</b> sans passer par Drive (page suivante).</span></li>

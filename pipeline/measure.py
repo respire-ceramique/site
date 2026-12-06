@@ -209,6 +209,40 @@ def segment_chroma(img: np.ndarray, card_box: np.ndarray) -> np.ndarray | None:
     return None if best is None else best[1]
 
 
+def segment_in_box(img: np.ndarray, card_box: np.ndarray, box: tuple[int, int, int, int]) -> np.ndarray | None:
+    """Contour de la pièce dans un cadre approximatif (donné par Gemini) : GrabCut initialisé sur le cadre
+    un peu élargi, puis limité au cadre lui-même (évite de déborder sur l'ombre ou le décor)."""
+    h, w = img.shape[:2]
+    x0, y0, x1, y1 = box
+    mx, my = int(0.08 * (x1 - x0)), int(0.06 * (y1 - y0))
+    rx0, ry0, rx1, ry1 = max(1, x0 - mx), max(1, y0 - my), min(w - 2, x1 + mx), min(h - 2, y1 + my)
+    if rx1 - rx0 < 10 or ry1 - ry0 < 10:
+        return None
+    gm = np.zeros((h, w), np.uint8)
+    try:
+        cv2.grabCut(img, gm, (rx0, ry0, rx1 - rx0, ry1 - ry0), np.zeros((1, 65)), np.zeros((1, 65)), 8, cv2.GC_INIT_WITH_RECT)
+    except cv2.error:
+        return None
+    m = np.where((gm == cv2.GC_FGD) | (gm == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+    keep = np.zeros_like(m)
+    kx, ky = int(0.03 * (x1 - x0)), int(0.03 * (y1 - y0))
+    keep[max(0, y0 - ky):min(h, y1 + ky), max(0, x0 - kx):min(w, x1 + kx)] = 255
+    m = cv2.bitwise_and(m, keep)
+    card = np.zeros_like(m)
+    cv2.fillPoly(card, [card_box], 255)
+    m[cv2.dilate(card, np.ones((15, 15), np.uint8)) > 0] = 0
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    if not cs:
+        return None
+    c = max(cs, key=cv2.contourArea)
+    # la silhouette doit occuper l'essentiel du cadre, sinon GrabCut s'est trompé
+    bx, by, bw, bh = cv2.boundingRect(c)
+    if bh < 0.6 * (y1 - y0) or bw < 0.4 * (x1 - x0):
+        return None
+    return c
+
+
 def foot_bottom(img: np.ndarray, contour: np.ndarray) -> int:
     """Bas réel de la pièce sur la vue de profil. Un pied en terre brute claire se confond
     souvent avec la table : on cherche, sous le contour, la ligne d'ombre de contact
@@ -304,7 +338,7 @@ def _measure_flat(m: Mesure, with_card: list[Photo], usable: list[Photo], step: 
     return m
 
 
-def measure_piece(paths: list[Path], cfg: dict, piece_type: str | None = None) -> tuple[Mesure, list[str]]:
+def measure_piece(paths: list[Path], cfg: dict, piece_type: str | None = None, locate=None) -> tuple[Mesure, list[str]]:
     """Analyse toutes les photos d'une pièce.
 
     Renvoie la mesure et la liste des photos de présentation (sans carte).
@@ -318,7 +352,12 @@ def measure_piece(paths: list[Path], cfg: dict, piece_type: str | None = None) -
     for ph in photos:
         ph.card = find_card(ph.img, carte)
         if ph.card:
-            ph.contour = segment_piece(ph.img, ph.card["box"])
+            ph.contour = None
+            box = locate(ph.img, ph.card["box"]) if locate else None  # cadre de la pièce situé par Gemini
+            if box:
+                ph.contour = segment_in_box(ph.img, ph.card["box"], box)
+            if ph.contour is None:
+                ph.contour = segment_piece(ph.img, ph.card["box"])
             if ph.contour is None:  # pièce de la même clarté que le fond : essai sur la teinte seule
                 ph.contour = segment_chroma(ph.img, ph.card["box"])
             if ph.contour is not None:
@@ -341,7 +380,12 @@ def measure_piece(paths: list[Path], cfg: dict, piece_type: str | None = None) -
 
     # vue de dessus = contour le plus proche d'une ellipse ; vue de profil = une autre
     usable.sort(key=lambda ph: abs(1 - ph.ellipse_fit))
-    top = usable[0] if abs(1 - usable[0].ellipse_fit) < 0.08 else None
+    # vue de dessus : un contour presque elliptique, pas plus haut que large
+    # (un vase bien rond vu de profil est elliptique lui aussi, mais plus haut que large)
+    def flat_ellipse(ph):
+        _, _, bw, bh = cv2.boundingRect(ph.contour)
+        return abs(1 - ph.ellipse_fit) < 0.08 and bh <= 1.05 * bw
+    top = next((ph for ph in usable if flat_ellipse(ph)), None)
     profile = next((ph for ph in usable if ph is not top), None)
 
     if profile is not None:
@@ -403,6 +447,9 @@ def measure_piece(paths: list[Path], cfg: dict, piece_type: str | None = None) -
         # l'alerte de perspective ne concerne plus le diamètre, pris sur le profil
         m.alertes = [a for a in m.alertes if not a.startswith("Vue de dessus non corrigée")]
 
+    if forme == "ronde" and m.hauteur_mm and m.diametre_mm:
+        # pièce ronde : la vue de profil seule donne hauteur et diamètre, la seconde photo n'est pas indispensable
+        m.alertes = [a for a in m.alertes if not a.startswith("1 photo(s) avec la carte")]
     step = mcfg["arrondi_mm"]
     for k in ("hauteur_mm", "diametre_mm", "longueur_mm", "largeur_mm"):
         setattr(m, k, round_mm(getattr(m, k), step))

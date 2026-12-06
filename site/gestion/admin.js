@@ -53,7 +53,7 @@
         return '<div class="it">' + photo(p) + "<div><h3>" + e(p.titre) + '</h3><div class="meta">' + e(p.dims) + (p.prix ? " · " + p.prix + " €" : p.choix && p.choix.length ? " · prix à choisir : " + p.choix.map(function (c) { return c.label + " " + c.prix + " €"; }).join(", ") : " · prix à saisir") + (p.total > 1 ? " · " + p.total + " exemplaires" : "") + "</div>" +
           '<div class="msg">' + e(p.description || "(pas de texte)") + "</div>" +
           p.alertes.map(function (a) { return '<div class="warn">' + e(a) + "</div>"; }).join("") +
-          '<div class="acts">' + btn("publish", p.id, "Publier", "go") + edit(p) + "</div></div></div>";
+          '<div class="acts">' + btn("publish", p.id, "Publier", "go") + edit(p) + btn("reanalyse", p.id, "Réanalyser") + "</div></div></div>";
       }).join("") : '<p class="empty">Rien à valider.</p>';
     }
     if (tab === "ligne") {

@@ -109,6 +109,7 @@ function adminAction(t, op, id, opts) {
     case 'offline': return soldOffline_(id);
     case 'retire': return retire_(id);
     case 'analyse': return analyseNow_(id);
+    case 'reanalyse': return reanalyse_(id);
   }
   throw new Error('Action inconnue.');
 }
@@ -183,6 +184,28 @@ function analyseNow_(pieceId) {
     dispatch_('analyse');
     return 'C\'est parti : le mail « à valider » arrivera d\'ici 2 à 5 minutes.';
   });
+}
+
+/** « Réanalyser » une pièce à valider (photos ajoutées, mesure à refaire) : nouveau mail « à valider » d'ici quelques minutes. */
+function reanalyse_(pieceId) {
+  return withLock_(function () {
+    var p = get_('Pieces', pieceId);
+    if (!p || p.statut !== 'proposee') throw new Error('Seule une pièce « à valider » peut être réanalysée.');
+    var f = DriveApp.getFolderById(p.dossierId);
+    update_('Pieces', p, { statut: 'analyse', analyseLe: now_(), nbFichiers: listImages_(f).length + listVideos_(f).length });
+    dispatch_('analyse');
+    return 'Réanalyse lancée : un nouveau mail « à valider » arrivera d\'ici 2 à 5 minutes.';
+  });
+}
+
+/** À lancer depuis l'éditeur : réanalyse les pièces « à valider » restées sans aucune dimension. */
+function reanalyserSansMesure() {
+  var ids = all_('Pieces').filter(function (p) {
+    return p.statut === 'proposee' && !p.hauteur_mm && !p.diametre_mm && !p.longueur_mm && !p.largeur_mm;
+  }).map(function (p) { return p.id; });
+  ids.forEach(function (id) { reanalyse_(id); });
+  console.log(ids.join('\n'));
+  return ids.length + ' pièce(s) relancée(s).';
 }
 
 /** Vente faite hors du site (marché, Instagram…) : un exemplaire de moins. */
