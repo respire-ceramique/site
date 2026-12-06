@@ -1,5 +1,109 @@
 [
  {
+  "id": "mini-20261206-6eee5",
+  "type": "vase",
+  "nom": "Les minis vases aux trait jaunes",
+  "statut": "publiee",
+  "hauteur_mm": 75,
+  "diametre_mm": 55,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 19,
+  "description": "Un tout petit vase moucheté avec des petites rayures jaunes et un liseré assorti sur le col. Achetés ensemble ou séparément. Prix indiqué pour une pièce.",
+  "publieLe": "2026-12-06T21:32:43.033Z",
+  "quantite": 2,
+  "dispo": 2,
+  "photos": [
+   {
+    "src": "images/mini-20261206-6eee5/bca771902017.jpg",
+    "vignette": "images/mini-20261206-6eee5/bca771902017_v.jpg"
+   },
+   {
+    "src": "images/mini-20261206-6eee5/c0e437ed230c.jpg",
+    "vignette": "images/mini-20261206-6eee5/c0e437ed230c_v.jpg"
+   },
+   {
+    "src": "images/mini-20261206-6eee5/0503b00a692d.jpg",
+    "vignette": "images/mini-20261206-6eee5/0503b00a692d_v.jpg"
+   },
+   {
+    "src": "images/mini-20261206-6eee5/6623ff717e24.jpg",
+    "vignette": "images/mini-20261206-6eee5/6623ff717e24_v.jpg"
+   }
+  ],
+  "videos": [
+   {
+    "src": "images/mini-20261206-6eee5/35a2ac368370.mp4",
+    "poster": "images/mini-20261206-6eee5/35a2ac368370_p.jpg"
+   }
+  ]
+ },
+ {
+  "id": "moyenne-20261206-adedc",
+  "type": "assiette",
+  "nom": "L'assiette crayonnée et ondulée",
+  "statut": "publiee",
+  "hauteur_mm": null,
+  "diametre_mm": null,
+  "longueur_mm": 220,
+  "largeur_mm": 160,
+  "prix": 27,
+  "description": "Une assiette ovale avec un bord ondulé et mon motif de quadrillage crayonné bleu que j'adore un peu brut. \nLa pièce est en grès légèrement moucheté.",
+  "publieLe": "2026-12-06T21:30:29.384Z",
+  "quantite": 1,
+  "dispo": 1,
+  "photos": [
+   {
+    "src": "images/moyenne-20261206-adedc/f5517cf62691.jpg",
+    "vignette": "images/moyenne-20261206-adedc/f5517cf62691_v.jpg"
+   },
+   {
+    "src": "images/moyenne-20261206-adedc/55c5067ed99f.jpg",
+    "vignette": "images/moyenne-20261206-adedc/55c5067ed99f_v.jpg"
+   },
+   {
+    "src": "images/moyenne-20261206-adedc/65c50541025d.jpg",
+    "vignette": "images/moyenne-20261206-adedc/65c50541025d_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
+  "id": "petite-20261206-fa03e",
+  "type": "tasse",
+  "nom": "Petite tasse crayonné",
+  "statut": "publiee",
+  "hauteur_mm": 65,
+  "diametre_mm": 65,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 13,
+  "description": "Une petite tasse en émail blanc au touché mat n avec des traits de crayon graphite bleus. La base laisse la terre brute.",
+  "publieLe": "2026-12-06T21:28:15.654Z",
+  "quantite": 5,
+  "dispo": 5,
+  "photos": [
+   {
+    "src": "images/petite-20261206-fa03e/dabc02bacca2.jpg",
+    "vignette": "images/petite-20261206-fa03e/dabc02bacca2_v.jpg"
+   },
+   {
+    "src": "images/petite-20261206-fa03e/4dc2373bd9e4.jpg",
+    "vignette": "images/petite-20261206-fa03e/4dc2373bd9e4_v.jpg"
+   },
+   {
+    "src": "images/petite-20261206-fa03e/96051c5eb66c.jpg",
+    "vignette": "images/petite-20261206-fa03e/96051c5eb66c_v.jpg"
+   }
+  ],
+  "videos": [
+   {
+    "src": "images/petite-20261206-fa03e/1e5c7fb9fd91.mp4",
+    "poster": "images/petite-20261206-fa03e/1e5c7fb9fd91_p.jpg"
+   }
+  ]
+ },
+ {
   "id": "dossier-20261206-ad53d",
   "type": "vase",
   "nom": "Dossier sans titre",
