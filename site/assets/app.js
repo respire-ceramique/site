@@ -38,7 +38,7 @@
     if (p.hauteur_mm) out.push("H " + cm(p.hauteur_mm) + " cm");
     return out.join(" · ");
   }
-  function title(p) { return p.type.charAt(0).toUpperCase() + p.type.slice(1); }
+  function title(p) { var t = p.nom || p.type; return t.charAt(0).toUpperCase() + t.slice(1); }
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;

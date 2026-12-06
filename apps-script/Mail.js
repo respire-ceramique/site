@@ -14,7 +14,7 @@ function dimsText_(p) {
   if (p.largeur_mm) parts.push('largeur ' + cm_(p.largeur_mm));
   return parts.join(' · ') || 'dimensions non mesurées';
 }
-function title_(p) { var t = String(p.type || 'pièce'); return t.charAt(0).toUpperCase() + t.slice(1); }
+function title_(p) { var t = String(p.nom || p.type || 'pièce'); return t.charAt(0).toUpperCase() + t.slice(1); }
 
 function button_(label, url, color) {
   return '<a href="' + esc_(url) + '" style="display:inline-block;margin:6px 8px 6px 0;padding:12px 20px;' +
@@ -87,7 +87,7 @@ function sendProposalMail_(p) {
 
 function replyUrl_(p, r) {
   if (isEmail_(r.contact)) {
-    return 'mailto:' + r.contact + '?subject=' + encodeURIComponent('Votre réservation chez Respire : ' + p.type) +
+    return 'mailto:' + r.contact + '?subject=' + encodeURIComponent('Votre réservation chez Respire : ' + title_(p)) +
       '&body=' + encodeURIComponent('Bonjour ' + r.prenom + ',\n\n');
   }
   return 'sms:' + String(r.contact).replace(/[^+0-9]/g, '');
@@ -119,10 +119,10 @@ function sendReservationMail_(p, r, isReminder) {
 function sendAvailableMail_(p, email) {
   var url = CFG.SITE_URL + '/#' + encodeURIComponent(p.id);
   var html = layout_(
-    '<p>Bonjour,</p><p>Bonne nouvelle : le ' + esc_(p.type) + ' que vous attendiez est de nouveau disponible.</p>' +
+    '<p>Bonjour,</p><p>Bonne nouvelle : la pièce que vous attendiez, « ' + esc_(title_(p)) + ' », est de nouveau disponible.</p>' +
     button_('Voir la pièce', url, '#2f4aa0') +
     '<p>Premier arrivé, premier servi !</p><p>Yara · Respire</p>' +
     '<p style="color:#888;font-size:12px">Vous recevez ce message une seule fois, parce que vous l\'avez demandé sur ' +
     esc_(CFG.SITE_URL.replace(/^https?:\/\//, '')) + '. Votre adresse a été supprimée de nos listes.</p>');
-  send_(email, 'Respire · Le ' + p.type + ' que vous attendiez est disponible', html);
+  send_(email, 'Respire · « ' + title_(p) + ' » est de nouveau disponible', html);
 }

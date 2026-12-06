@@ -30,7 +30,7 @@ import webapp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = Path(os.environ.get("RESPIRE_SITE_DIR", ROOT / "site"))  # le simulateur écrit ailleurs
-PUBLIC_FIELDS = ("id", "type", "statut", "hauteur_mm", "diametre_mm", "longueur_mm", "largeur_mm",
+PUBLIC_FIELDS = ("id", "type", "nom", "statut", "hauteur_mm", "diametre_mm", "longueur_mm", "largeur_mm",
                  "prix", "description", "publieLe")
 
 

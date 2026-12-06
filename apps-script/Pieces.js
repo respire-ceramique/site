@@ -12,6 +12,15 @@ function listImages_(folder) {
   return out;
 }
 
+/** Nom du dossier -> { nom, consignes } : avant le tiret, le titre ; après, les indications pour Gemini.
+ *  « vase » seul : pas de titre (Gemini en propose un). */
+function parseFolder_(name) {
+  var s = String(name).trim(), m = s.match(/^(.*?)\s+[-–—]\s+(.*)$/);
+  var titre = (m ? m[1] : s).trim().replace(/\s*\(?\d+\)?$/, ''), consignes = m ? m[2].trim() : '';  // « bol 2 » : simple numéro
+  var nom = titre.split(/\s+/).length > 1 ? titre.charAt(0).toUpperCase() + titre.slice(1) : '';
+  return { nom: nom.slice(0, 80), consignes: consignes.slice(0, 400) };
+}
+
 function typeFromFolder_(name) {
   // « bol », « Bol 2 », « vase bleu » -> bol, bol, vase
   var t = String(name).trim().toLowerCase().split(/[\s_(]+/)[0].replace(/[0-9]+$/, '');
@@ -33,8 +42,10 @@ function scanJob() {
       var n = listImages_(folder).length;
       var p = byFolder[folder.getId()];
       if (!p) {
+        var pf = parseFolder_(folder.getName());
         insert_('Pieces', { id: newId_(typeFromFolder_(folder.getName())), dossierId: folder.getId(),
-          type: typeFromFolder_(folder.getName()), statut: 'depot', nbFichiers: n, vuLe: now_(), creeLe: now_() });
+          type: typeFromFolder_(folder.getName()), statut: 'depot', nbFichiers: n, vuLe: now_(), creeLe: now_(),
+          nom: pf.nom, consignes: pf.consignes });
         continue;
       }
       if (p.statut === 'depot') {
@@ -84,7 +95,7 @@ function pendingForAnalysis_() {
     var files = listImages_(DriveApp.getFolderById(p.dossierId)).map(function (f) {
       return { id: f.getId(), name: f.getName(), mime: f.getMimeType() };
     });
-    return { id: p.id, type: p.type, files: files };
+    return { id: p.id, type: p.type, nom: p.nom || '', consignes: p.consignes || '', files: files };
   });
 }
 
@@ -107,7 +118,7 @@ function receiveAnalysis_(id, r) {
     return update_('Pieces', p, {
       statut: 'proposee', hauteur_mm: r.hauteur_mm || '', diametre_mm: r.diametre_mm || '',
       longueur_mm: r.longueur_mm || '', largeur_mm: r.largeur_mm || '',
-      prix: r.prix_suggere || '', description: r.description || '',
+      prix: r.prix_suggere || '', description: r.description || '', nom: p.nom || r.titre || '',
       photos: r.photos || [], photosMesure: r.photos_mesure || [],
       analyse: { alertes: r.alertes || [], type_suggere: r.type_suggere, prix_explication: r.prix_explication }
     });
@@ -152,6 +163,7 @@ function saveCorrection(id, sig, data, publish) {
     if (publish && !keep.length) throw new Error('Cochez au moins une photo à publier.');
     update_('Pieces', p, {
       type: slug_(data.type || p.type),
+      nom: String(data.nom || '').trim().slice(0, 80),
       hauteur_mm: num(data.hauteur_cm), diametre_mm: num(data.diametre_cm),
       longueur_mm: num(data.longueur_cm), largeur_mm: num(data.largeur_cm),
       prix: Number(String(data.prix).replace(',', '.')) || '',
@@ -178,7 +190,7 @@ function catalogue_() {
   return all_('Pieces').filter(function (p) {
     return ['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0;
   }).map(function (p) {
-    return { id: p.id, type: p.type, statut: p.statut, hauteur_mm: p.hauteur_mm || null,
+    return { id: p.id, type: p.type, nom: p.nom || '', statut: p.statut, hauteur_mm: p.hauteur_mm || null,
       diametre_mm: p.diametre_mm || null, longueur_mm: p.longueur_mm || null, largeur_mm: p.largeur_mm || null,
       prix: Number(p.prix) || null, description: p.description, photos: json_(p.photos, []),
       publieLe: p.publieLe ? date_(p.publieLe).toISOString() : null };

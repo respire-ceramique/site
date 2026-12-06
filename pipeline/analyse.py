@@ -45,7 +45,8 @@ def analyse_one(piece: dict, cfg: dict, grid: dict) -> dict:
         m, presentation = measure_piece(sorted(local), cfg)
         dims = {k: getattr(m, k) for k in ("hauteur_mm", "diametre_mm", "longueur_mm", "largeur_mm")}
         prix, why = suggest_price(piece["type"], dims, grid)
-        txt = describe(piece["type"], dims_text(dims), presentation, cfg)
+        txt = describe(piece["type"], dims_text(dims), presentation, cfg,
+                       nom=piece.get("nom", ""), consignes=piece.get("consignes", ""))
         alertes = list(m.alertes)
         if txt["doute"]:
             alertes.append("Texte : " + txt["doute"])
@@ -59,6 +60,7 @@ def analyse_one(piece: dict, cfg: dict, grid: dict) -> dict:
             "prix_suggere": prix,
             "prix_explication": why,
             "description": txt["phrase"],
+            "titre": txt.get("titre", ""),
             "photos": [local[p] for p in presentation],
             "photos_mesure": [local[p] for p in m.photos_mesure],
             "alertes": alertes,

@@ -296,6 +296,11 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/exec" && req.method === "POST") {
       const out = sandbox.doPost({ postData: { contents: await body(req) } }); save(); return send(res, out);
     }
+    if (url.pathname === "/admin/call" && req.method === "POST") {  // tests uniquement : fonctions internes
+      const { fn, args } = JSON.parse(await body(req));
+      if (typeof sandbox[fn] !== "function") throw new Error("Fonction inconnue");
+      return send(res, { ok: true, result: sandbox[fn](...args) });
+    }
     if (url.pathname === "/run" && req.method === "POST") {
       const { fn, args } = JSON.parse(await body(req));
       // Comme google.script.run : seules les fonctions publiques (sans « _ » final) sont appelables

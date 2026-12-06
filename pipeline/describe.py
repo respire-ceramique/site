@@ -32,10 +32,11 @@ STYLE = [
 
 PROMPT = """Tu aides Yara, céramiste (atelier Respire, Saint-Didier-au-Mont-d'Or), à présenter une pièce sur son site.
 Regarde les photos d'UNE pièce.
-Type annoncé par Yara (nom du dossier) : « {type} ». Dimensions mesurées : {dims}.
+Type annoncé par Yara (nom du dossier) : « {type} ». Dimensions mesurées : {dims}.{yara}
 
-Réponds en JSON : {{"type": "...", "phrase": "...", "doute": "..."}}
+Réponds en JSON : {{"type": "...", "titre": "...", "phrase": "...", "doute": "..."}}
 - type : un mot en minuscules (bol, tasse, vase, assiette, pichet, porte-savon...). Garde celui de Yara sauf erreur manifeste.
+- titre : {titre_regle}
 - phrase : 1 ou 2 phrases courtes, à la première personne, ton simple, chaleureux et un peu familier,
   comme ces légendes de Yara : {style}
   Décris seulement ce qui se voit (forme, couleur, émail, motif, aspect de la terre). N'invente ni technique,
@@ -60,17 +61,25 @@ def _call(model: str, body: dict, key: str) -> dict:
         return json.load(r)
 
 
-def describe(piece_type: str, dims_text: str, photos: list[str], cfg: dict) -> dict:
+def describe(piece_type: str, dims_text: str, photos: list[str], cfg: dict, nom: str = "", consignes: str = "") -> dict:
     key = os.environ.get("GEMINI_API_KEY")
     if not key:  # mode démo / simulateur uniquement
         demo = os.environ.get("RESPIRE_DEMO_TEXTS")
         if demo and os.path.exists(demo):
             texts = json.load(open(demo, encoding="utf-8"))
             if piece_type in texts:
-                return {"type": piece_type, "phrase": texts[piece_type], "doute": ""}
-        return {"type": piece_type, "phrase": f"[Démo, sans Gemini] Un joli {piece_type} fait main.",
+                return {"type": piece_type, "titre": nom, "phrase": texts[piece_type], "doute": ""}
+        return {"type": piece_type, "titre": nom, "phrase": f"[Démo, sans Gemini] Un joli {piece_type} fait main.",
                 "doute": "Texte de démonstration : clé Gemini absente."}
-    parts = [{"text": PROMPT.format(type=piece_type, dims=dims_text, style=" / ".join(STYLE))}]
+    yara = ""
+    if nom:
+        yara += f"\nTitre choisi par Yara : « {nom} »."
+    if consignes:
+        yara += f"\nIndications de Yara pour le texte (à suivre, sans les recopier mot à mot) : « {consignes} »."
+    regle = ("reprends exactement le titre choisi par Yara." if nom else
+             "un titre court de 2 à 5 mots qui commence par le type (ex. « Petit vase bleu nuit »), "
+             "fondé sur ce qui se voit, sans majuscules inutiles.")
+    parts = [{"text": PROMPT.format(type=piece_type, dims=dims_text, style=" / ".join(STYLE), yara=yara, titre_regle=regle)}]
     for p in photos[: cfg["gemini"]["max_photos"]]:
         parts.append({"inline_data": {"mime_type": "image/jpeg", "data": _jpeg_b64(p)}})
     body = {"contents": [{"parts": parts}],
@@ -84,6 +93,7 @@ def describe(piece_type: str, dims_text: str, photos: list[str], cfg: dict) -> d
                 text = data["candidates"][0]["content"]["parts"][0]["text"]
                 out = json.loads(text)
                 return {"type": (out.get("type") or piece_type).strip().lower(),
+                        "titre": nom or (out.get("titre") or "").strip()[:80],
                         "phrase": (out.get("phrase") or "").strip(),
                         "doute": (out.get("doute") or "").strip()}
             except urllib.error.HTTPError as e:
@@ -99,4 +109,4 @@ def describe(piece_type: str, dims_text: str, photos: list[str], cfg: dict) -> d
                 print(f"   Gemini {model} : {err}")
                 break
     # le mail de validation signalera l'absence de phrase
-    return {"type": piece_type, "phrase": "", "doute": f"Gemini indisponible ({err}) : phrase à écrire."}
+    return {"type": piece_type, "titre": nom, "phrase": "", "doute": f"Gemini indisponible ({err}) : phrase à écrire."}

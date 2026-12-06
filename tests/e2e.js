@@ -120,5 +120,13 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert(site().some((p) => p.id === vaseId && p.statut === "vendue"), "le vase vendu reste");
   ok("retrait manuel : dossier d'une pièce vendue supprimé => retirée du site (photos comprises)");
 
+  const pf = async (name) => (await (await post("/admin/call", { fn: "parseFolder_", args: [name] })).json()).result;
+  assert.deepStrictEqual(await pf("vase bleu nuit - émail constellation, pour une fleur seule"), { nom: "Vase bleu nuit", consignes: "émail constellation, pour une fleur seule" });
+  assert.deepStrictEqual(await pf("vase"), { nom: "", consignes: "" });
+  assert.deepStrictEqual(await pf("Bol 2"), { nom: "", consignes: "" });
+  assert.deepStrictEqual(await pf("tasse rose poudré 3"), { nom: "Tasse rose poudré", consignes: "" });
+  assert.strictEqual((await (await post("/admin/call", { fn: "typeFromFolder_", args: ["vase bleu nuit - émail constellation"] })).json()).result, "vase");
+  ok("nom du dossier : titre avant le tiret, indications pour Gemini après, type = premier mot");
+
   console.log(`\n${n} vérifications réussies.`);
 })().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });

@@ -2,12 +2,14 @@
 var SCHEMA = {
   Pieces: ['id', 'dossierId', 'type', 'statut', 'nbFichiers', 'vuLe', 'hauteur_mm', 'diametre_mm',
     'longueur_mm', 'largeur_mm', 'prix', 'description', 'photos', 'photosMesure', 'analyse',
-    'creeLe', 'analyseLe', 'publieLe', 'majLe'],
+    'creeLe', 'analyseLe', 'publieLe', 'majLe', 'nom', 'consignes'],
   Reservations: ['id', 'pieceId', 'prenom', 'contact', 'message', 'creeLe', 'statut',
     'derniereRelance', 'nbRelances', 'closLe'],
   Alertes: ['id', 'pieceId', 'email', 'creeLe']
 };
 // Statuts d'une pièce : depot -> analyse -> proposee -> publiee <-> reservee -> vendue (visible, grisée) -> retiree (ou retiree directement)
+
+var HEADERS_OK_ = {};
 
 function sheet_(name) {
   var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
@@ -15,7 +17,11 @@ function sheet_(name) {
   if (!sh) {
     sh = ss.insertSheet(name);
     sh.getRange(1, 1, 1, SCHEMA[name].length).setValues([SCHEMA[name]]);
+  } else if (!HEADERS_OK_[name]) {  // colonnes ajoutées au schéma après coup : on complète l'en-tête
+    var n = SCHEMA[name].length;
+    if (sh.getLastColumn() < n || sh.getRange(1, n).getValue() !== SCHEMA[name][n - 1]) sh.getRange(1, 1, 1, n).setValues([SCHEMA[name]]);
   }
+  HEADERS_OK_[name] = true;
   return sh;
 }
 
