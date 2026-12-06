@@ -94,11 +94,12 @@ pages.append(f"""<section class="pg"><div class="kick">En un coup d'œil</div><h
 <ul><li>Les <b>dimensions</b> sont mesurées sur les photos grâce à ta carte de visite.</li>
 <li>Un <b>prix</b> est suggéré, et une petite <b>phrase</b> est écrite dans ton style. Tu peux tout changer.</li>
 <li>Une pièce réservée affiche <b>« Réservée »</b> sur le site immédiatement.</li>
+<li>Une pièce vendue <b>reste visible</b>, grisée avec la mention « vendue », jusqu'à ce que tu la retires.</li>
 <li>Si tu oublies une réservation, tu reçois un <b>rappel</b> chaque semaine.</li>
 <li>Les visiteurs qui attendent une pièce sont <b>prévenus</b> si elle se libère.</li></ul>
 <div class="tip"><b>La règle d'or :</b> rien ne part en ligne sans ton clic. Tant que tu n'as pas cliqué « Publier », personne ne voit la pièce.</div>
 <h3>Ton Drive, une fois pour toutes</h3>
-<div class="tree"><span class="f">Respire</span><br>├── <span class="f">À publier</span>   ← tu déposes ici<br>├── <span class="f">En ligne</span>    ← les pièces publiées y vont toutes seules<br>├── <span class="f">Vendues</span>     ← les pièces vendues y vont toutes seules<br>└── Respire – registre  ← le carnet du site, <b>n'y touche pas</b></div>
+<div class="tree"><span class="f">Respire</span><br>├── <span class="f">À publier</span>   ← tu déposes ici<br>├── <span class="f">En ligne</span>    ← les pièces publiées y vont toutes seules<br>├── <span class="f">Vendues</span>     ← les pièces vendues y vont toutes seules (grisées sur le site)<br>└── Respire – registre  ← le carnet du site, <b>n'y touche pas</b></div>
 {foot(2)}</section>""")
 
 # 3 — Photographier
@@ -172,7 +173,7 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">4</spa
 <div><div class="shot"><img src="ecrans/mail-reservation.png">{badges([("A",18,90),("B",40,90),("C",63,90)])}</div><p class="cap">Le mail que tu reçois aussitôt</p>
 <ol class="legend" style="margin-top:3mm">
 <li><span class="n">A</span><span><span class="btn bl">Répondre à l'acheteur</span> ouvre un mail (ou un SMS) déjà adressé. Vous vous organisez : paiement, retrait.</span></li>
-<li><span class="n">B</span><span><span class="btn g">Vendue</span> une fois la vente faite : la pièce disparaît du site et son dossier passe dans « Vendues ».</span></li>
+<li><span class="n">B</span><span><span class="btn g">Vendue</span> une fois la vente faite : la pièce reste sur le site, grisée avec la mention « vendue », et son dossier passe dans « Vendues ».</span></li>
 <li><span class="n">C</span><span><span class="btn r">Annuler la réservation</span> si ça ne se fait pas : la pièce redevient disponible.</span></li></ol></div></div>
 <div class="tip">Dès la réservation, la pièce affiche <b>« Réservée »</b> sur le site : personne d'autre ne peut la réserver. Une réservation <b>n'expire jamais</b> : c'est toi qui décides.</div>
 {foot(7)}</section>""")
@@ -192,15 +193,19 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">4</spa
 # 9 — Les autres situations
 pages.append(f"""<section class="pg"><div class="kick">Les autres situations</div><h2 style="margin-top:3mm">Et si…</h2>
 <h3>… je vends une pièce au marché, ou par Instagram ?</h3>
-<p>Dans ton Drive, déplace son dossier de <b>« En ligne »</b> vers <b>« Vendues »</b>. Dans les 10 minutes, la pièce disparaît du site.</p>
+<p>Dans ton Drive, déplace son dossier de <b>« En ligne »</b> vers <b>« Vendues »</b>. Dans les 10 minutes, la pièce apparaît comme vendue sur le site.</p>
+<div style="display:grid;grid-template-columns:1fr 38mm;gap:7mm;align-items:start">
+<div><h3 style="margin-top:2mm">… je veux retirer du site une pièce vendue ?</h3>
+<p>Les pièces vendues restent sur le site, grisées, pour montrer ce que tu as déjà fait. Quand tu veux en enlever une, mets son dossier <b>à la corbeille</b>, dans « Vendues ». Dans les 10 minutes, elle disparaît du site, photos comprises. Tu veux garder ses photos ? Télécharge-les avant.</p>
 <h3>… je veux retirer une pièce sans la vendre ?</h3>
-<p>Même geste : déplace son dossier dans « Vendues ». Pour la remettre en vente plus tard, redépose ses photos dans un nouveau dossier de « À publier ».</p>
+<p>Mets son dossier à la corbeille, dans « En ligne » : elle disparaît du site sans passer par « vendue ». Pour la remettre en vente plus tard, redépose ses photos dans un nouveau dossier de « À publier ».</p></div>
+<div><div class="shot"><img src="ecrans/site-vendue.png"></div><p class="cap">Une pièce vendue sur le site</p></div></div>
 <h3>… je veux changer un prix ou un texte ?</h3>
 <p>Retrouve le mail « à valider » de la pièce (cherche son nom dans ta boîte) et clique « Corriger ».</p>
 <h3>… quelqu'un m'écrit via le site ?</h3>
 <p>L'adresse <b>contact@respire-ceramique.fr</b>, affichée sur le site, arrive directement dans ta boîte Gmail.</p>
 <div class="warn"><b>À ne pas faire</b><br>
-• Renommer ou supprimer les dossiers <b>Respire</b>, <b>À publier</b>, <b>En ligne</b> et <b>Vendues</b>.<br>
+• Renommer ou supprimer les dossiers <b>Respire</b>, <b>À publier</b>, <b>En ligne</b> et <b>Vendues</b> eux-mêmes (les dossiers de pièces à l'intérieur, oui).<br>
 • Modifier le fichier <b>« Respire – registre »</b> : c'est le carnet du site.<br>
 • Transférer les mails de validation : leurs boutons agissent sur le site, pour qui les reçoit.</div>
 {foot(9)}</section>""")
