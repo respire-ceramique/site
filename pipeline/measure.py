@@ -163,6 +163,52 @@ def segment_piece(img: np.ndarray, card_box: np.ndarray) -> np.ndarray | None:
     return c if cv2.contourArea(c) >= h * w * 0.002 else _segment_uniform(img, card_box)
 
 
+def segment_chroma(img: np.ndarray, card_box: np.ndarray) -> np.ndarray | None:
+    """Dernier recours quand la pièce a presque la même clarté que le fond (terre claire sur bois
+    clair) : on sépare sur la teinte seule (canaux a et b du Lab, seuil d'Otsu). Le bois tire vers
+    le rouge-orangé, l'émail vers le gris ou le bleu. Retenu seulement si l'écart est net et que la
+    forme trouvée ressemble à un objet (ni minuscule, ni immense, ni collée aux bords)."""
+    h, w = img.shape[:2]
+    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)
+    cm = np.zeros((h, w), np.uint8)
+    cv2.fillPoly(cm, [card_box], 1)
+    cm = cv2.dilate(cm, np.ones((25, 25), np.uint8))
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
+    best = None
+    for ch in (1, 2):
+        x = cv2.GaussianBlur(lab[:, :, ch], (0, 0), 4)
+        vals = x[cm == 0]
+        lo, hi = float(np.percentile(vals, 0.5)), float(np.percentile(vals, 99.5))
+        if hi - lo < 2:
+            continue
+        x8 = ((x - lo) / (hi - lo) * 255).clip(0, 255).astype(np.uint8)
+        t, _ = cv2.threshold(x8[cm == 0].reshape(-1, 1), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        thr = lo + t / 255 * (hi - lo)
+        for side in (x < thr, x >= thr):
+            inside, outside = vals[side[cm == 0]], vals[~side[cm == 0]]
+            if not len(inside) or not len(outside):
+                continue
+            sep = abs(float(np.median(inside)) - float(np.median(outside)))
+            m = (side & (cm == 0)).astype(np.uint8) * 255
+            m = cv2.morphologyEx(m, cv2.MORPH_OPEN, k)
+            m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, k, iterations=2)
+            cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+            for c in cs:
+                area = cv2.contourArea(c)
+                bx, by, bw, bh = cv2.boundingRect(c)
+                if not (0.005 * h * w <= area <= 0.4 * h * w):
+                    continue
+                if bx <= 2 or by <= 2 or bx + bw >= w - 2 or by + bh >= h - 2:
+                    continue
+                solid = area / max(cv2.contourArea(cv2.convexHull(c)), 1)
+                if sep < 1.5 or solid < 0.4:
+                    continue
+                score = sep * solid * math.sqrt(area)
+                if best is None or score > best[0]:
+                    best = (score, c)
+    return None if best is None else best[1]
+
+
 def foot_bottom(img: np.ndarray, contour: np.ndarray) -> int:
     """Bas réel de la pièce sur la vue de profil. Un pied en terre brute claire se confond
     souvent avec la table : on cherche, sous le contour, la ligne d'ombre de contact
@@ -273,6 +319,8 @@ def measure_piece(paths: list[Path], cfg: dict, piece_type: str | None = None) -
         ph.card = find_card(ph.img, carte)
         if ph.card:
             ph.contour = segment_piece(ph.img, ph.card["box"])
+            if ph.contour is None:  # pièce de la même clarté que le fond : essai sur la teinte seule
+                ph.contour = segment_chroma(ph.img, ph.card["box"])
             if ph.contour is not None:
                 ph.ellipse_fit = ellipse_fit(ph.contour)
             with_card.append(ph)
