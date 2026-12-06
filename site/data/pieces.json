@@ -53,7 +53,7 @@
   "id": "vase-20261206-285ee",
   "type": "vase",
   "nom": "Petit vase bleu nuit",
-  "statut": "reservee",
+  "statut": "publiee",
   "hauteur_mm": 120,
   "diametre_mm": 60,
   "longueur_mm": null,
@@ -62,7 +62,7 @@
   "description": "Un petit vase bleu nuit, constellé de minuscules points clairs. Parfait pour une fleur seule ou trois brins de romarin.",
   "publieLe": "2026-12-06T09:37:22.876Z",
   "quantite": 1,
-  "dispo": 0,
+  "dispo": 1,
   "photos": [
    {
     "src": "images/vase-20261206-285ee/d28a4230f655.jpg",
