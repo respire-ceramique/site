@@ -1,7 +1,7 @@
 [
  {
   "id": "deco-20261206-e0dd0",
-  "type": "deco",
+  "type": "déco",
   "nom": "Déco de Noël - Sapin",
   "statut": "publiee",
   "hauteur_mm": null,
@@ -22,11 +22,12 @@
     "src": "images/deco-20261206-e0dd0/571d9e34a32c.jpg",
     "vignette": "images/deco-20261206-e0dd0/571d9e34a32c_v.jpg"
    }
-  ]
+  ],
+  "videos": []
  },
  {
   "id": "deco-20261206-db246",
-  "type": "deco",
+  "type": "déco",
   "nom": "Déco de Noël - Etoile",
   "statut": "publiee",
   "hauteur_mm": null,
@@ -43,7 +44,8 @@
     "src": "images/deco-20261206-db246/98053c3831a9.jpg",
     "vignette": "images/deco-20261206-db246/98053c3831a9_v.jpg"
    }
-  ]
+  ],
+  "videos": []
  },
  {
   "id": "tasse-20261206-939c4",
@@ -68,7 +70,8 @@
     "src": "images/tasse-20261206-939c4/8ab99d15b473.jpg",
     "vignette": "images/tasse-20261206-939c4/8ab99d15b473_v.jpg"
    }
-  ]
+  ],
+  "videos": []
  },
  {
   "id": "vase-20261206-285ee",
@@ -93,7 +96,8 @@
     "src": "images/vase-20261206-285ee/3f4d57fb0a9f.jpg",
     "vignette": "images/vase-20261206-285ee/3f4d57fb0a9f_v.jpg"
    }
-  ]
+  ],
+  "videos": []
  },
  {
   "id": "suspension-20261206-f4326",
@@ -114,7 +118,8 @@
     "src": "images/suspension-20261206-f4326/f0e72e7061a9.jpg",
     "vignette": "images/suspension-20261206-f4326/f0e72e7061a9_v.jpg"
    }
-  ]
+  ],
+  "videos": []
  },
  {
   "id": "vase-20261206-3ab79",
@@ -139,7 +144,8 @@
     "src": "images/vase-20261206-3ab79/b7b629b87ca3.jpg",
     "vignette": "images/vase-20261206-3ab79/b7b629b87ca3_v.jpg"
    }
-  ]
+  ],
+  "videos": []
  },
  {
   "id": "coupe-20261206-480af",
@@ -168,6 +174,7 @@
     "src": "images/coupe-20261206-480af/d435a3592707.jpg",
     "vignette": "images/coupe-20261206-480af/d435a3592707_v.jpg"
    }
-  ]
+  ],
+  "videos": []
  }
 ]
