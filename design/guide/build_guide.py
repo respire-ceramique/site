@@ -124,11 +124,13 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">2</spa
 <p class="lead">Depuis l'appli Google Drive de ton téléphone, en quatre gestes.</p>
 <div class="phones">
 <div>{ph("Respire", row("À publier", True)+row("En ligne")+row("Vendues"))}<p class="cap">① Ouvre <b>Respire</b>, puis <b>À publier</b></p></div>
-<div>{ph("À publier", row("vase")+row("bol 2"), True)}<p class="cap">② Touche <b>+</b> → <b>Dossier</b></p></div>
-<div>{ph("Nouveau dossier", '<div style="border:.3mm solid #2442ce;border-radius:1mm;padding:2mm;margin:3mm 0">bol</div><div style="text-align:right;color:#2442ce;font-weight:600">Créer</div>')}<p class="cap">③ Nomme-le avec le <b>type</b> : bol, vase, tasse…</p></div></div>
-<div class="phones"><div>{ph("bol", row("IMG_1201.jpg", d=False)+row("IMG_1202.jpg", d=False)+row("IMG_1205.jpg", d=False), True)}<p class="cap">④ Entre dans le dossier, <b>+</b> → <b>Importer</b> tes photos</p></div>
+<div>{ph("À publier", row("vase bleu nuit")+row("bol"), True)}<p class="cap">② Touche <b>+</b> → <b>Dossier</b></p></div>
+<div>{ph("Nouveau dossier", '<div style="border:.3mm solid #2442ce;border-radius:1mm;padding:2mm;margin:3mm 0;font-size:7pt">bol rayé jaune - pour le petit-déj</div><div style="text-align:right;color:#2442ce;font-weight:600">Créer</div>')}<p class="cap">③ Nomme-le : le <b>type</b> d'abord (bol, vase…), puis un titre si tu veux</p></div></div>
+<div class="phones"><div>{ph("bol rayé jaune", row("IMG_1201.jpg", d=False)+row("IMG_1202.jpg", d=False)+row("IMG_1205.jpg", d=False), True)}<p class="cap">④ Entre dans le dossier, <b>+</b> → <b>Importer</b> tes photos</p></div>
 <div style="flex:1"><h3 style="margin-top:0">Les petites règles</h3>
-<ul><li>Le <b>nom du dossier</b> donne le type de pièce. Deux bols ? « bol » et « bol 2 ».</li>
+<ul><li>Le nom du dossier <b>commence par le type</b> (bol, vase, tasse…) : il sert au tri sur le site.</li>
+<li>La suite devient le <b>titre</b> : « vase bleu nuit » → « Vase bleu nuit ». Juste « vase » ? Gemini propose un titre.</li>
+<li>Après un <b>tiret</b>, tes indications pour le texte : « bol rayé jaune - pour le petit-déj, émail tout doux ».</li>
 <li>Toutes les photos d'une même pièce vont dans <b>le même dossier</b>, mesures comprises : le site les reconnaît.</li>
 <li>Prends ton temps : le site attend que le dossier ne bouge plus pendant 10 minutes avant de s'y mettre.</li>
 <li>Tu as oublié une photo après avoir reçu le mail ? Ajoute-la dans le dossier : un nouveau mail arrivera.</li></ul></div></div>
@@ -154,9 +156,9 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">3</spa
 pages.append(f"""<section class="pg"><div class="kick"><span class="step">3</span>Valider</div><h2 style="margin-top:3mm">Corriger avant de publier</h2>
 <p class="lead">Le bouton « Corriger » ouvre un formulaire déjà rempli. Tu changes ce que tu veux.</p>
 <div style="display:grid;grid-template-columns:92mm 1fr;gap:8mm">
-<div class="shot"><img src="ecrans/corriger.png">{badges([(1,-2.5,18.6),(2,102.5,18.6),(3,-2.5,28.6),(4,-2.5,52),(5,-2.5,72),(6,-2.5,86.7)])}</div>
+<div class="shot"><img src="ecrans/corriger.png">{badges([(1,-2.5,17),(2,102.5,24.5),(3,-2.5,33),(4,-2.5,52),(5,-2.5,72),(6,-2.5,86.7)])}</div>
 <ol class="legend">
-<li><span class="n">1</span><span><b>Type</b> de pièce (bol, vase…).</span></li>
+<li><span class="n">1</span><span><b>Titre</b> affiché sur le site, et <b>type</b> de pièce (bol, vase…) pour le tri.</span></li>
 <li><span class="n">2</span><span><b>Prix</b> en euros. C'est le seul champ obligatoire pour publier.</span></li>
 <li><span class="n">3</span><span><b>Dimensions</b> en centimètres. Laisse vide ce qui ne s'applique pas.</span></li>
 <li><span class="n">4</span><span><b>Le texte</b> affiché sous la pièce.</span></li>
