@@ -125,7 +125,7 @@ footer .insta span { min-width: 0; }
 
 /* Bandeau Instagram : rose de la marque, pleine largeur */
 /* Deux blocs côte à côte : « Écrire à Yara » en bleu écrit en rose, Instagram en rose écrit en bleu (empilés sur téléphone) */
-.bandes { margin-top: 56px; display: grid; grid-template-columns: 1fr 1fr; }
+.bandes { margin-top: 56px; padding: 0 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }  /* deux cases, liseré couleur fond autour */
 .bandes > div { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 38px 32px 40px; }
 .bandes .contact { background: var(--bleu); color: var(--rose); }
 .bandes .insta-band { background: var(--rose); color: var(--bleu); }
@@ -138,7 +138,7 @@ footer .insta span { min-width: 0; }
 .bandes .contact .btn { background: var(--rose); color: var(--bleu); }
 .bandes .contact .btn:hover { background: #fff; }
 @media (max-width: 700px) {
-  .bandes { grid-template-columns: 1fr; }
+  .bandes { grid-template-columns: 1fr; padding: 0 10px; gap: 10px; }
   .bandes > div { padding: 30px 20px 32px; }
   .bandes h2 { font-size: 22px; } .bandes p { font-size: 15px; }
 }
