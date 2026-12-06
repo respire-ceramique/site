@@ -1,5 +1,31 @@
 [
  {
+  "id": "dossier-20261206-ad53d",
+  "type": "vase",
+  "nom": "Dossier sans titre",
+  "statut": "publiee",
+  "hauteur_mm": 80,
+  "diametre_mm": 70,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 19,
+  "description": "Un tout petit vase bien rondelet avec cette terre mouchetée et un liseré bleu sur le col.",
+  "publieLe": "2026-12-06T21:14:32.457Z",
+  "quantite": 1,
+  "dispo": 1,
+  "photos": [
+   {
+    "src": "images/dossier-20261206-ad53d/4774875fb12d.jpg",
+    "vignette": "images/dossier-20261206-ad53d/4774875fb12d_v.jpg"
+   },
+   {
+    "src": "images/dossier-20261206-ad53d/e753c82000fa.jpg",
+    "vignette": "images/dossier-20261206-ad53d/e753c82000fa_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "minuscule-20261206-9eecd",
   "type": "vase",
   "nom": "Minuscules vase bleu constellation",
