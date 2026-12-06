@@ -121,7 +121,9 @@ function Sheet(ssId, name) {
   const read = (v) => (typeof v === "string" && v.startsWith("'") ? v.slice(1) : v);
   return {
     getDataRange: () => ({ getValues: () => rows().map((r) => r.map(read)) }),
-    getRange: (r, c, nr, nc) => ({
+    getLastColumn: () => Math.max(0, ...rows().map((r) => r.length)),
+    getRange: (r, c, nr = 1, nc = 1) => ({
+      getValue: () => read((rows()[r - 1] || [])[c - 1] ?? ""),
       setValues: (vals) => {
         for (let i = 0; i < nr; i++) {
           while (rows().length < r + i) rows().push([]);
@@ -176,12 +178,51 @@ function runPipeline(kind) {
     });
   }));
 }
+// Faux Google Photos (Photos Picker API) : la sélection est « terminée » au 2e coup d'œil,
+// avec deux photos du dossier dev/photos-reelles (ou du site).
+const fakePicker = {};
+function fakePhotos() {
+  const dirs = [path.join(__dirname, "photos-reelles"), path.join(__dirname, "..", "site", "images")];
+  const out = [];
+  for (const d of dirs) {
+    if (!fs.existsSync(d)) continue;
+    for (const sub of fs.readdirSync(d)) {
+      const sd = path.join(d, sub);
+      if (!fs.statSync(sd).isDirectory()) continue;
+      for (const f of fs.readdirSync(sd)) if (/\.jpe?g$/i.test(f) && !/_v\./.test(f)) out.push(path.join(sd, f));
+    }
+  }
+  return out.slice(0, 2);
+}
+const pickerResp = (obj, code = 200) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(obj) });
 const UrlFetchApp = {
   fetch: (url, opts) => {
+    const pk = url.match(/^https:\/\/photospicker\.googleapis\.com\/v1\/(sessions|mediaItems)(?:\/([\w-]+))?/);
+    if (pk) {
+      const method = (opts.method || "get").toLowerCase();
+      if (pk[1] === "sessions" && method === "post") {
+        const id = crypto.randomUUID();
+        fakePicker[id] = { polls: 0 };
+        return pickerResp({ id, pickerUri: BASE + "/fake-photos", mediaItemsSet: false });
+      }
+      if (pk[1] === "sessions" && method === "delete") { delete fakePicker[pk[2]]; return pickerResp({}); }
+      if (pk[1] === "sessions") {
+        const ss = fakePicker[pk[2]];
+        if (!ss) return pickerResp({ error: { status: "NOT_FOUND" } }, 404);
+        ss.polls++;
+        return pickerResp({ id: pk[2], mediaItemsSet: ss.polls >= 2 });
+      }
+      return pickerResp({ mediaItems: fakePhotos().map((f, i) => ({ id: "m" + i, mediaFile: { baseUrl: "file://" + f, mimeType: "image/jpeg" } })) });
+    }
     const m = /\/dispatches$/.test(url) && JSON.parse(opts.payload);
     if (m) setTimeout(() => runPipeline(m.event_type), 50);
     return { getResponseCode: () => 204, getContentText: () => "" };
   },
+  fetchAll: (reqs) => reqs.map((r) => {
+    const f = r.url.replace(/^file:\/\//, "").replace(/=w\d+-h\d+$/, "");
+    const ok = fs.existsSync(f);
+    return { getResponseCode: () => (ok ? 200 : 404), getBlob: () => Blob(ok ? fs.readFileSync(f) : Buffer.alloc(0), "image/jpeg", path.basename(f)) };
+  }),
 };
 
 /* ---------- Autres services ---------- */
@@ -208,6 +249,7 @@ const sandbox = {
   Session: { getEffectiveUser: () => ({ getEmail: () => "yara@exemple.test" }) },
   ScriptApp: {
     getService: () => ({ getUrl: () => BASE + "/exec" }),
+    getOAuthToken: () => "jeton-simule",
     getProjectTriggers: () => [], deleteTrigger: () => {},
     newTrigger: () => { const t = { timeBased: () => t, everyMinutes: () => t, everyDays: () => t, atHour: () => t, inTimezone: () => t, create: () => t }; return t; },
   },
@@ -321,6 +363,10 @@ const server = http.createServer(async (req, res) => {
       if (typeof sandbox[fn] !== "function" || fn.endsWith("_")) throw new Error("Fonction inconnue");
       try { const result = sandbox[fn](...args); save(); return send(res, { ok: true, result }); }
       catch (e) { save(); return send(res, { ok: false, error: e.message }); }
+    }
+    if (url.pathname.startsWith("/fake-photos")) {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end("<!doctype html><meta charset=utf-8><title>Faux Google Photos</title><p style='font:16px sans-serif;padding:40px'>Faux Google Photos (simulateur) : deux photos sont « choisies ». Tu peux fermer cet onglet.</p>");
     }
     if (url.pathname === "/admin") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); return res.end(adminPage()); }
     if (url.pathname.startsWith("/admin/") && req.method === "POST") {

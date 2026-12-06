@@ -54,6 +54,8 @@
   .ph img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border: 3px solid transparent; opacity: .45; }
   .ph input { position: absolute; top: 6px; left: 6px; width: auto; }
   .ph input:checked + img { border-color: var(--b); opacity: 1; }
+  .pick { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pick input { width: auto; flex: 1; min-width: 180px; }
   .hint { font-size: 12px; color: var(--g); margin: 4px 0 0; }
   .save { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
   .save button { font-family: inherit; font-size: 14px; font-weight: 600; border: 2px solid var(--b); background: #fff; color: var(--b); padding: 10px 14px; cursor: pointer; }
@@ -158,7 +160,7 @@
       '<div class="row">' + field("longueur_cm", "Longueur (cm)", p.longueur_cm, 'inputmode="decimal"') + field("largeur_cm", "Largeur (cm)", p.largeur_cm, 'inputmode="decimal"') + "</div>" +
       '<label for="f_description">Texte</label><textarea id="f_description" name="description" rows="4">' + e(p.description) + "</textarea>" +
       (isNew
-        ? '<label for="f_photos">Photos</label><input id="f_photos" type="file" accept="image/*" multiple><p class="hint">La première photo est la principale. Jusqu\'à 12 photos.</p><div class="ph" id="prev"></div>'
+        ? '<label for="f_photos">Photos</label><div class="pick"><input id="f_photos" type="file" accept="image/*" multiple><button type="button" id="gphotos">Choisir dans Google Photos</button></div><p class="hint" id="pickhint">La première photo est la principale. Jusqu\'à 12 photos ; clique sur une photo pour la retirer.</p><div class="ph" id="prev"></div>'
         : '<label>Photos publiées (cochées)</label><div class="ph">' + p.photos.map(function (f) { return '<label><input type="checkbox" name="photo" value="' + e(f.id) + '"' + (f.garde ? " checked" : "") + '><img src="' + f.src + '" alt=""></label>'; }).join("") + "</div>") +
       '<div class="save">' +
       (isNew ? '<button class="go" data-create="1">Ajouter et publier</button><button data-create="0">Ajouter sans publier</button>'
@@ -189,14 +191,46 @@
   }
 
   /* ---------- Clics ---------- */
+  function addPicked(urls) {
+    picked = picked.concat(urls).slice(0, 12);
+    drawPicked();
+  }
+  function drawPicked() {
+    $("prev").innerHTML = picked.map(function (u, i) { return '<label data-unpick="' + i + '" title="Retirer"><img src="' + u + '" alt="" style="opacity:1;border-color:var(--b)"></label>'; }).join("");
+  }
   document.addEventListener("change", function (ev) {
     if (ev.target.id !== "f_photos") return;
     var files = [].slice.call(ev.target.files).slice(0, 12);
-    Promise.all(files.map(shrink)).then(function (urls) {
-      picked = urls;
-      $("prev").innerHTML = urls.map(function (u) { return '<label><img src="' + u + '" alt="" style="opacity:1;border-color:var(--b)"></label>'; }).join("");
-    }, function (er) { toast(er.message, true); });
+    Promise.all(files.map(shrink)).then(function (urls) { addPicked(urls); ev.target.value = ""; }, function (er) { toast(er.message, true); });
   });
+  // Google Photos : onglet du sélecteur officiel, puis on interroge le serveur jusqu'à ce que Yara ait fini
+  var gpTimer = null;
+  function googlePhotos(btn) {
+    var win = window.open("about:blank", "_blank");  // ouvert tout de suite, sinon le navigateur bloque l'onglet
+    var reset = function () {
+      clearTimeout(gpTimer); btn.disabled = false; btn.textContent = "Choisir dans Google Photos";
+      if ($("pickhint")) $("pickhint").textContent = "La première photo est la principale. Jusqu'à 12 photos ; clique sur une photo pour la retirer.";
+    };
+    btn.disabled = true; btn.textContent = "Ouverture de Google Photos…";
+    run("adminPhotosStart", [T], function (s) {
+      if (win) win.location.href = s.uri; else { $("pickhint").innerHTML = 'Onglet bloqué : <a href="' + e(s.uri) + '" target="_blank">ouvrir Google Photos</a>'; }
+      btn.textContent = "Choisis tes photos dans Google Photos, puis clique « OK »…";
+      var started = Date.now();
+      (function poll() {
+        gpTimer = setTimeout(function () {
+          if (!$("gphotos")) return;  // panneau fermé
+          if (Date.now() - started > 20 * 60000) { reset(); toast("Sélection Google Photos abandonnée.", true); return; }
+          run("adminPhotosPoll", [T, s.id], function (r) {
+            if (!r.done) { poll(); return; }
+            reset();
+            if (r.photos.length) { addPicked(r.photos); toast(r.photos.length + " photo(s) ajoutée(s) depuis Google Photos."); }
+            else toast("Aucune photo choisie.", true);
+            if (r.videos) toast("Les vidéos ne sont pas prises : seulement les photos.", true);
+          }, function (er) { reset(); toast(er.message, true); });
+        }, 3000);
+      })();
+    }, function (er) { if (win) win.close(); reset(); toast(er.message, true); });
+  }
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closePanel(); });
   document.addEventListener("click", function (ev) {
     var t = ev.target;
@@ -210,7 +244,9 @@
       try { okc = document.execCommand("copy"); } catch (x) { /* navigateur sans copie */ }
       ta.remove(); toast(okc ? "Copié : " + v : v); return;
     }
-    if (t.id === "add") { picked = []; openPanel(form({ quantite: 1 }, true)); return; }
+    if (t.id === "add") { picked = []; clearTimeout(gpTimer); openPanel(form({ quantite: 1 }, true)); return; }
+    if (t.id === "gphotos") { googlePhotos(t); return; }
+    var up = t.closest("[data-unpick]"); if (up) { picked.splice(Number(up.dataset.unpick), 1); drawPicked(); return; }
     var ed = t.closest("[data-edit]");
     if (ed) {
       openPanel('<header><h2>Corriger</h2><button class="x" data-close aria-label="Fermer">×</button></header><p class="empty">Chargement…</p>');
@@ -228,7 +264,7 @@
       var d = values();
       delete d.photos;
       d.publish = cr.dataset.create === "1";
-      d.photos = picked.map(function (u) { return { data: u.split(",")[1], mime: "image/jpeg" }; });
+      d.photos = picked.map(function (u) { return { data: u.split(",")[1], mime: (u.match(/^data:([^;]+)/) || [])[1] || "image/jpeg" }; });
       cr.disabled = true; cr.textContent = "Envoi des photos…";
       run("adminCreate", [T, d], function (m) { toast(m); closePanel(); tab = d.publish ? "ligne" : "valider"; load(); }, function (er) { cr.disabled = false; cr.textContent = d.publish ? "Ajouter et publier" : "Ajouter sans publier"; toast(er.message, true); });
       return;
