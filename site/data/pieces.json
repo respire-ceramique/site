@@ -1,5 +1,35 @@
 [
  {
+  "id": "vase-20261206-b5f24",
+  "type": "vase",
+  "nom": "Vase bleu nuit",
+  "statut": "publiee",
+  "hauteur_mm": 110,
+  "diametre_mm": 100,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 35,
+  "description": "Un vase tout en rondeur avec son bel émail bleu nuit brillant et sa base en terre brute.",
+  "publieLe": "2026-12-06T21:06:51.860Z",
+  "quantite": 1,
+  "dispo": 1,
+  "photos": [
+   {
+    "src": "images/vase-20261206-b5f24/91e3181db861.jpg",
+    "vignette": "images/vase-20261206-b5f24/91e3181db861_v.jpg"
+   },
+   {
+    "src": "images/vase-20261206-b5f24/5a61c38b8ca4.jpg",
+    "vignette": "images/vase-20261206-b5f24/5a61c38b8ca4_v.jpg"
+   },
+   {
+    "src": "images/vase-20261206-b5f24/e9320b4f7903.jpg",
+    "vignette": "images/vase-20261206-b5f24/e9320b4f7903_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "mini-20261206-4484a",
   "type": "vase",
   "nom": "Mini vase pop aux traits bleus",
