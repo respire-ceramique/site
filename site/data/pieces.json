@@ -1,5 +1,35 @@
 [
  {
+  "id": "tasse-20261206-44be6",
+  "type": "tasse",
+  "nom": "Tasse haute émail paon",
+  "statut": "publiee",
+  "hauteur_mm": null,
+  "diametre_mm": null,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 20,
+  "description": "Une tasse aux nuances bleues et vertes, avec la base brute laissée naturelle. Plusieurs disponibles. Les dimensions peuvent très légèrement variées d'une pièce à l'autre.",
+  "publieLe": "2026-12-06T20:48:52.394Z",
+  "quantite": 5,
+  "dispo": 5,
+  "photos": [
+   {
+    "src": "images/tasse-20261206-44be6/8389ae3cae12.jpg",
+    "vignette": "images/tasse-20261206-44be6/8389ae3cae12_v.jpg"
+   },
+   {
+    "src": "images/tasse-20261206-44be6/28b1f9fff3f3.jpg",
+    "vignette": "images/tasse-20261206-44be6/28b1f9fff3f3_v.jpg"
+   },
+   {
+    "src": "images/tasse-20261206-44be6/ab2d1407a2b7.jpg",
+    "vignette": "images/tasse-20261206-44be6/ab2d1407a2b7_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "deco-20261206-e0dd0",
   "type": "déco",
   "nom": "Déco de Noël - Sapin",
