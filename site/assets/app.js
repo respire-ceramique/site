@@ -65,18 +65,16 @@
         fig.appendChild(img);
       }
       if (p.photos.length > 1) fig.appendChild(el("span", "count", p.photos.length + " photos"));
-      if (p.statut === "reservee") fig.appendChild(el("span", "badge", "Réservée"));
+      if (p.statut === "reservee") fig.appendChild(el("span", "sticker", "réservée"));
       fig.onclick = function () { openViewer(p, 0); };
       card.appendChild(fig);
       var body = el("div", "body");
-      var head = el("div", "head");
-      head.appendChild(el("h3", "", title(p)));
-      if (p.prix) head.appendChild(el("span", "price", p.prix + " €"));
-      body.appendChild(head);
-      if (dims(p)) body.appendChild(el("p", "dims", dims(p)));
+      body.appendChild(el("h3", "", title(p)));
+      var meta = [dims(p), p.prix ? p.prix + " €" : ""].filter(Boolean).join(" · ");
+      if (meta) body.appendChild(el("p", "dims", meta));
       if (p.description) body.appendChild(el("p", "desc", p.description));
       var btn = el("button", "btn" + (p.statut === "reservee" ? " btn-ghost" : ""),
-        p.statut === "reservee" ? "Me prévenir si elle se libère" : "Je la veux");
+        p.statut === "reservee" ? "Me prévenir" : "Je la veux");
       btn.type = "button";
       btn.onclick = function () { p.statut === "reservee" ? openForm("notify", p) : openForm("want", p); };
       body.appendChild(btn);

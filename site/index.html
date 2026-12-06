@@ -5,50 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Respire · céramiques faites main par Yara</title>
 <meta name="description" content="Céramiques faites à la main par Yara, atelier Respire à Saint-Didier-au-Mont-d'Or. Pièces uniques disponibles.">
-<meta name="theme-color" content="#ffbed6">
+<meta name="theme-color" content="#f6f1e8">
 <link rel="icon" href="assets/img/logo-respire.jpg">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<header class="hero">
-  <img class="logo" src="assets/img/logo-respire.jpg" alt="Respire céramique" width="120" height="120">
-  <p class="tagline">Des céramiques faites à la main.<br>De la couleur, mais pas que.<br><span>De la joie et du kiff.</span></p>
-  <p class="byline">Par Yara, à Saint-Didier-au-Mont-d'Or</p>
-  <svg class="stroke" viewBox="0 0 240 16" aria-hidden="true"><path d="M3 9c22-7 38 5 60 0s38-7 60-1 38 6 60 0 30-5 54-1" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
+<header class="top">
+  <img class="gr" src="assets/img/quadrillage.svg" alt="">
+  <div class="halo"><img class="logo" src="assets/img/logo-respire.jpg" alt="Respire céramique" width="280" height="280"></div>
 </header>
 
 <main>
-  <section class="collection" aria-labelledby="titre-pieces">
-    <div class="collection-head">
-      <h1 id="titre-pieces">Les pièces disponibles</h1>
-      <p>Chaque pièce est unique. Un coup de cœur ? « Je la veux », et je vous recontacte.</p>
-    </div>
-    <nav id="filters" class="filters" aria-label="Filtrer par type de pièce"></nav>
-    <div id="grid" class="grid" aria-live="polite"></div>
-    <p id="empty" class="empty" hidden>Toutes les pièces ont trouvé preneur ! Les prochaines arrivent bientôt : suivez l'atelier sur <a href="https://www.instagram.com/respire.ceramique/">Instagram</a>.</p>
-  </section>
-
-  <section class="how" aria-labelledby="titre-comment">
-    <h2 id="titre-comment">Comment ça marche</h2>
-    <ol>
-      <li><b>Vous craquez</b>Cliquez sur « Je la veux » et laissez-moi un moyen de vous joindre. La pièce est aussitôt réservée pour vous.</li>
+  <section class="intro">
+    <h1>Des céramiques faites à la main.<br>De la couleur, mais pas que.</h1>
+    <p>Chaque pièce est unique, façonnée par Yara à Saint-Didier-au-Mont-d'Or. Rien ne s'achète en ligne : le site sert à les découvrir et à réserver celle qui vous plaît.</p>
+    <ol class="steps">
+      <li><b>Vous craquez</b>Cliquez sur « Je la veux » et laissez un moyen de vous joindre. La pièce est aussitôt réservée pour vous.</li>
       <li><b>Je vous recontacte</b>Par e-mail ou par téléphone, très vite, pour répondre à vos questions.</li>
-      <li><b>On s'organise</b>On convient ensemble du paiement et du retrait. Pas de paiement sur le site.</li>
+      <li><b>On s'organise</b>On convient ensemble du paiement et du retrait. Déjà réservée ? « Me prévenir » et je vous écris si elle se libère.</li>
     </ol>
   </section>
 
-  <section class="atelier">
-    <p>Les coulisses de l'atelier, les pièces en cours, les sorties de four :</p>
-    <a class="btn btn-pink" href="https://www.instagram.com/respire.ceramique/">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg>
-      @respire.ceramique
-    </a>
+  <section class="collection" aria-labelledby="titre-pieces">
+    <h2 id="titre-pieces" class="sr">Les pièces disponibles</h2>
+    <nav id="filters" class="filters" aria-label="Filtrer par type de pièce"></nav>
+    <div id="grid" class="grid" aria-live="polite"></div>
+    <p id="empty" class="empty" hidden>Toutes les pièces ont trouvé preneur ! Les prochaines arrivent bientôt : suivez l'atelier sur <a href="https://www.instagram.com/respire.ceramique/">Instagram</a>.</p>
   </section>
 </main>
 
 <footer>
   <img src="assets/img/logo-respire.jpg" alt="" width="44" height="44">
-  <p><a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></p>
+  <p>Par Yara, à Saint-Didier-au-Mont-d'Or · <a href="https://www.instagram.com/respire.ceramique/">@respire.ceramique</a><br>
+  <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></p>
 </footer>
 
 <dialog id="viewer" class="viewer">

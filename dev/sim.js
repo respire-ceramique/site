@@ -247,7 +247,7 @@ const SHIM = `<script>window.google={script:{run:(function mk(s,f){return new Pr
 if(n==="withSuccessHandler")return function(h){return mk(h,f)};if(n==="withFailureHandler")return function(h){return mk(s,h)};
 return function(){var a=[].slice.call(arguments);fetch("/run",{method:"POST",body:JSON.stringify({fn:n,args:a})}).then(function(r){return r.json()})
 .then(function(r){r.ok?(s&&s(r.result)):(f&&f(new Error(r.error)))})}}})})()}};</script>`;
-const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml" };
 
 function serveFile(res, file) {
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); return res.end("404"); }
