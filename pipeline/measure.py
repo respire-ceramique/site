@@ -109,6 +109,84 @@ def find_card(img: np.ndarray, cfg: dict) -> dict | None:
 
 
 def segment_piece(img: np.ndarray, card_box: np.ndarray) -> np.ndarray | None:
+    """Détoure la pièce sur un fond qui peut être composite (mur + table + objets) :
+    1) repère grossier par écart aux couleurs du bord de l'image (plusieurs teintes de fond),
+    2) affinage GrabCut à partir de ce repère. Repli sur l'ancienne méthode (fond uni) si besoin."""
+    h, w = img.shape[:2]
+    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)
+    b = max(4, int(min(h, w) * 0.03))
+    border = np.concatenate([lab[:b].reshape(-1, 3), lab[-b:].reshape(-1, 3),
+                             lab[:, :b].reshape(-1, 3), lab[:, -b:].reshape(-1, 3)])
+    crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 20, 1.0)
+    _, _, centers = cv2.kmeans(border, 5, None, crit, 3, cv2.KMEANS_PP_CENTERS)
+    d = np.min(np.linalg.norm(lab[:, :, None, :] - centers[None, None, :, :], axis=3), axis=2)
+    bd = np.min(np.linalg.norm(border[:, None, :] - centers[None, :, :], axis=2), axis=1)
+    thr = max(np.percentile(bd, 99) * 1.3, 8.0)
+    coarse = (d > thr).astype(np.uint8)
+    card = np.zeros((h, w), np.uint8)
+    cv2.fillPoly(card, [card_box], 1)
+    card = cv2.dilate(card, np.ones((25, 25), np.uint8))
+    coarse[card > 0] = 0
+    coarse = cv2.morphologyEx(coarse, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    n, lbl, st, _ = cv2.connectedComponentsWithStats(coarse)
+    best = None
+    for k in range(1, n):
+        x, y, ww, hh, a = st[k]
+        if a < h * w * 0.002:
+            continue
+        touch = (x <= 1) or (y <= 1) or (x + ww >= w - 1) or (y + hh >= h - 1)
+        score = a * (0.2 if touch else 1.0)  # un objet coupé par le bord n'est sans doute pas la pièce
+        if best is None or score > best[0]:
+            best = (score, k)
+    if best is None:
+        return _segment_uniform(img, card_box)
+    x, y, ww, hh, _ = st[best[1]]
+    pad = int(0.25 * max(ww, hh))
+    x0, y0, x1, y1 = max(0, x - pad), max(0, y - pad), min(w, x + ww + pad), min(h, y + hh + pad)
+    gm = np.full((h, w), cv2.GC_BGD, np.uint8)
+    gm[y0:y1, x0:x1] = cv2.GC_PR_BGD
+    blob = (lbl == best[1]).astype(np.uint8)
+    gm[blob > 0] = cv2.GC_PR_FGD
+    gm[cv2.erode(blob, np.ones((9, 9), np.uint8)) > 0] = cv2.GC_FGD
+    gm[card > 0] = cv2.GC_BGD
+    try:
+        cv2.grabCut(img, gm, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK)
+    except cv2.error:
+        return _segment_uniform(img, card_box)
+    m = np.where((gm == cv2.GC_FGD) | (gm == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    if not cs:
+        return _segment_uniform(img, card_box)
+    c = max(cs, key=cv2.contourArea)
+    return c if cv2.contourArea(c) >= h * w * 0.002 else _segment_uniform(img, card_box)
+
+
+def foot_bottom(img: np.ndarray, contour: np.ndarray) -> int:
+    """Bas réel de la pièce sur la vue de profil. Un pied en terre brute claire se confond
+    souvent avec la table : on cherche, sous le contour, la ligne d'ombre de contact
+    (plus fort contraste horizontal, dans la largeur de la pièce)."""
+    x, y, w, h = cv2.boundingRect(contour)
+    bottom = y + h
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    gy = np.abs(cv2.Sobel(cv2.GaussianBlur(gray, (5, 5), 0), cv2.CV_32F, 0, 1, ksize=3))
+    # colonnes : partie centrale de la base du contour
+    pts = contour.reshape(-1, 2)
+    base = pts[pts[:, 1] >= bottom - max(3, h // 20)]
+    bx0, bx1 = (base[:, 0].min(), base[:, 0].max()) if len(base) else (x, x + w)
+    cx0, cx1 = int(bx0 + 0.2 * (bx1 - bx0)), int(bx1 - 0.2 * (bx1 - bx0))
+    if cx1 - cx0 < 5:
+        return bottom
+    r0, r1 = max(0, bottom - h // 30), min(img.shape[0] - 1, bottom + int(0.35 * h))
+    prof = gy[r0:r1, cx0:cx1].mean(axis=1)
+    if len(prof) < 3:
+        return bottom
+    k = int(np.argmax(prof))
+    # n'étendre que si la ligne trouvée est nette (sinon : grain du bois, reflets…)
+    return r0 + k if prof[k] > 2.0 * np.median(prof) and r0 + k > bottom else bottom
+
+
+def _segment_uniform(img: np.ndarray, card_box: np.ndarray) -> np.ndarray | None:
     """Sépare la pièce du fond uni : distance de couleur au fond (bords de l'image)."""
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)  # pas de flou : il élargirait les bords
     h, w = lab.shape[:2]
@@ -190,7 +268,22 @@ def measure_piece(paths: list[Path], cfg: dict, piece_type: str | None = None) -
 
     if profile is not None:
         x, y, w, h = cv2.boundingRect(profile.contour)
+        bottom = foot_bottom(profile.img, profile.contour)
+        h = bottom - y
         ppm = profile.card["px_per_mm"]
+        # Carte et pièce posées sur la même table : celle qui est plus près du téléphone
+        # touche la table plus bas dans l'image. On ramène la carte à la distance de la pièce
+        # (horizon supposé au milieu de l'image, téléphone tenu droit).
+        hz = profile.img.shape[0] / 2
+        card_bottom = float(profile.card["box"][:, 1].max())
+        if bottom > hz + 20 and card_bottom > hz + 20:
+            ratio = (bottom - hz) / (card_bottom - hz)
+            if 0.75 <= ratio <= 1.33:
+                ppm *= ratio
+                if abs(ratio - 1) > 0.05:
+                    m.alertes.append("La carte n'était pas à la même distance que la pièce : mesure corrigée, à vérifier.")
+            else:
+                m.alertes.append("Carte trop en avant ou en arrière de la pièce : mesure peu fiable.")
         m.hauteur_mm = h / ppm
         m.largeur_mm = w / ppm
         m.photo_profil = str(profile.path)
