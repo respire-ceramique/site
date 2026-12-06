@@ -2,7 +2,7 @@
 var SCHEMA = {
   Pieces: ['id', 'dossierId', 'type', 'statut', 'nbFichiers', 'vuLe', 'hauteur_mm', 'diametre_mm',
     'longueur_mm', 'largeur_mm', 'prix', 'description', 'photos', 'photosMesure', 'analyse',
-    'creeLe', 'analyseLe', 'publieLe', 'majLe', 'nom', 'consignes'],
+    'creeLe', 'analyseLe', 'publieLe', 'majLe', 'nom', 'consignes', 'quantite', 'vendus'],
   Reservations: ['id', 'pieceId', 'prenom', 'contact', 'message', 'creeLe', 'statut',
     'derniereRelance', 'nbRelances', 'closLe'],
   Alertes: ['id', 'pieceId', 'email', 'creeLe']

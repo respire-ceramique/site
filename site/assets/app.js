@@ -2,6 +2,20 @@
   "use strict";
   var API = (window.RESPIRE || {}).api;
   var pieces = [];
+  // Pièces réservées depuis ce navigateur (pour afficher « Réservée pour vous »)
+  var mine = {};
+  try { mine = JSON.parse(localStorage.getItem("respire_resas") || "{}"); } catch (e) { mine = {}; }
+  function rememberMine(id) { mine[id] = Date.now(); try { localStorage.setItem("respire_resas", JSON.stringify(mine)); } catch (e) { /* navigation privée */ } }
+  function qty(p) { return Math.max(1, Number(p.quantite) || 1); }
+  function dispo(p) { return p.dispo == null ? (p.statut === "publiee" ? qty(p) : 0) : Number(p.dispo); }
+  // « 3 exemplaires », « Plus que 2 », « Dernier exemplaire » (rien pour une pièce unique)
+  function stockText(p) {
+    if (qty(p) < 2 || p.statut === "vendue") return "";
+    var d = dispo(p);
+    if (d <= 0) return "";
+    if (d === 1) return "Dernier exemplaire";
+    return d >= qty(p) ? qty(p) + " exemplaires" : "Plus que " + d;
+  }
   var current = null;
   var filter = "tout";
   var onlyAvailable = false;
@@ -83,6 +97,8 @@
       body.appendChild(el("h3", "", title(p)));
       var meta = [dims(p), p.prix ? p.prix + " €" : ""].filter(Boolean).join(" · ");
       if (meta) body.appendChild(el("p", "dims", meta));
+      if (stockText(p)) body.appendChild(el("p", "stock", stockText(p)));
+      if (mine[p.id] && !sold) body.appendChild(el("p", "mine", "Réservée pour vous"));
       if (p.description) body.appendChild(el("p", "desc", p.description));
       if (sold) { card.appendChild(body); grid.appendChild(card); return; }
       var btn = el("button", "btn" + (p.statut === "reservee" ? " btn-ghost" : ""),
@@ -106,7 +122,7 @@
   function openViewer(p, i) {
     vPiece = p; vIndex = i;
     document.getElementById("v-title").textContent = title(p);
-    document.getElementById("v-meta").textContent = [dims(p), p.prix ? p.prix + " €" : ""].filter(Boolean).join(" · ");
+    document.getElementById("v-meta").textContent = [dims(p), p.prix ? p.prix + " €" : "", stockText(p)].filter(Boolean).join(" · ");
     document.getElementById("v-desc").textContent = p.description || "";
     var sold = p.statut === "vendue", vb = document.getElementById("v-btn");
     vb.hidden = sold;
@@ -168,11 +184,19 @@
       msg.className = "form-msg";
       msg.textContent = "Envoi…";
       post(data).then(function (res) {
-        if (res.ok) { btn.hidden = true; msg.textContent = onOk; return; }
+        if (res.ok) {
+          btn.hidden = true; msg.textContent = onOk;
+          if (action === "reserve") {
+            rememberMine(current.id);
+            current.dispo = res.dispo != null ? res.dispo : Math.max(0, dispo(current) - 1);
+            if (current.dispo <= 0) current.statut = "reservee";
+          }
+          return;
+        }
         msg.className = "form-msg err";
         msg.textContent = res.error || "Une erreur est survenue.";
         btn.disabled = false;
-        if (res.code === "deja_reservee") { current.statut = "reservee"; render(); }
+        if (res.code === "deja_reservee") { current.statut = "reservee"; current.dispo = 0; render(); }
         if (res.code === "indisponible") { current.statut = "vendue"; render(); }
       }).catch(function (err) {
         msg.className = "form-msg err";
@@ -184,7 +208,7 @@
   handle("want-form", "reserve", "Merci ! C'est noté, je vous recontacte très vite. Yara");
   handle("notify-form", "notify", "C'est noté : vous serez prévenu(e) si elle se libère.");
   document.getElementById("want").addEventListener("close", function () {
-    if (document.querySelector("#want-form button[type=submit]").hidden) { current.statut = "reservee"; render(); }
+    if (document.querySelector("#want-form button[type=submit]").hidden) render();
   });
 
   // Chargement : catalogue publié + statut en direct (« Réservée » sans attendre la mise à jour du site)
@@ -194,7 +218,10 @@
     if (!API) return;
     fetch(API + "?action=status").then(function (r) { return r.json(); }).then(function (s) {
       if (!s.ok) return;
-      pieces.forEach(function (p) { if (s.pieces[p.id]) p.statut = s.pieces[p.id]; });
+      pieces.forEach(function (p) {
+        if (s.pieces[p.id]) p.statut = s.pieces[p.id];
+        if (s.dispo && s.dispo[p.id] != null) p.dispo = s.dispo[p.id];
+      });
       render();
     }).catch(function () { /* le catalogue publié suffit */ });
   });

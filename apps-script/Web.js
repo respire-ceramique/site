@@ -14,7 +14,7 @@ function jsonOut_(o) {
 function doGet(e) {
   var q = e.parameter || {};
   try {
-    if (q.action === 'status') return jsonOut_({ ok: true, pieces: statusMap_() });
+    if (q.action === 'status') return jsonOut_({ ok: true, pieces: statusMap_(), dispo: dispoMap_() });
     if (q.action === 'confirm') return confirmPage_(q.op, q.id, q.sig);
     if (q.action === 'correct') return correctPage_(q.id, q.sig);
     return jsonOut_({ ok: true, service: 'Respire' });
@@ -119,7 +119,7 @@ function correctPage_(id, sig) {
     '<form id="f" onsubmit="return false">' +
     '<label for="nom">Titre affiché sur le site</label><input id="nom" name="nom" value="' + esc_(p.nom) + '" placeholder="ex. Vase bleu nuit">' +
     '<div class="row"><div><label for="type">Type (pour le tri : vase, bol…)</label><input id="type" name="type" value="' + esc_(p.type) + '"></div>' +
-    field('prix', 'Prix (€)', p.prix) + '</div>' +
+    field('prix', 'Prix (€)', p.prix) + field('quantite', 'Exemplaires', qty_(p)) + '</div>' +
     '<div class="row">' + field('hauteur_cm', 'Hauteur (cm)', cmv(p.hauteur_mm)) + field('diametre_cm', 'Diamètre (cm)', cmv(p.diametre_mm)) + '</div>' +
     '<div class="row">' + field('longueur_cm', 'Longueur (cm)', cmv(p.longueur_mm)) + field('largeur_cm', 'Largeur (cm)', cmv(p.largeur_mm)) + '</div>' +
     '<label for="description">Texte</label><textarea id="description" name="description" rows="4">' + esc_(p.description) + '</textarea>' +
@@ -128,7 +128,7 @@ function correctPage_(id, sig) {
     '<button type="button" data-pub="0" style="background:#8a6d3b">Enregistrer seulement</button></div>' +
     '<div id="msg" class="msg"></div></form><script>' +
     'document.querySelectorAll("button[data-pub]").forEach(function(b){b.onclick=function(){' +
-    'var f=document.getElementById("f"),d={};["nom","type","prix","hauteur_cm","diametre_cm","longueur_cm","largeur_cm","description"].forEach(function(k){d[k]=f[k].value});' +
+    'var f=document.getElementById("f"),d={};["nom","type","prix","quantite","hauteur_cm","diametre_cm","longueur_cm","largeur_cm","description"].forEach(function(k){d[k]=f[k].value});' +
     'd.photos=[].slice.call(f.querySelectorAll("input[name=photo]:checked")).map(function(x){return x.value});' +
     'var btns=document.querySelectorAll("button[data-pub]");btns.forEach(function(x){x.disabled=true});' +
     'google.script.run.withSuccessHandler(function(m){var el=document.getElementById("msg");el.className="msg";el.textContent=m;btns.forEach(function(x){x.disabled=false})})' +

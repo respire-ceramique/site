@@ -92,6 +92,8 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 48px; }
 .body h3 { margin: 0 0 2px; font-size: 17px; font-weight: 600; color: var(--bleu); }
 .dims { margin: 0; color: var(--gris); font-size: 14px; }
 .desc { margin: 8px 0 0; flex: 1; font-size: 15px; color: var(--texte-2); }
+.stock { margin: 4px 0 0; font-size: 13px; font-weight: 500; color: var(--bleu); }  /* « Plus que 2 » */
+.mine { margin: 6px 0 0; font-size: 13px; color: var(--bleu); display: inline-block; align-self: flex-start; background: var(--rose); padding: 1px 8px; }
 
 /* Boutons */
 .btn {

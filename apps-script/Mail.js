@@ -107,6 +107,7 @@ function sendReservationMail_(p, r, isReminder) {
     '<tr><td style="padding:4px 16px 4px 0;color:#666">Contact</td><td>' + esc_(r.contact) + '</td></tr>' +
     '<tr><td style="padding:4px 16px 4px 0;color:#666;vertical-align:top">Message</td><td>' + (esc_(r.message).replace(/\n/g, '<br>') || '<span style="color:#888">(aucun)</span>') + '</td></tr>' +
     '<tr><td style="padding:4px 16px 4px 0;color:#666">Pièce</td><td>' + esc_(dimsText_(p)) + (p.prix ? ' · ' + esc_(p.prix) + ' €' : '') + '</td></tr>' +
+    (qty_(p) > 1 ? (function (s) { return '<tr><td style="padding:4px 16px 4px 0;color:#666">Exemplaires</td><td>' + s.total + ' au total · ' + s.reserves + ' réservé(s) · ' + s.vendus + ' vendu(s) · <b>' + s.dispo + ' disponible(s)</b></td></tr>'; })(stock_(p)) : '') +
     '</table>' +
     button_('Répondre à l\'acheteur', replyUrl_(p, r), '#2f4aa0') +
     button_('Vendue', actionUrl_('sold', r.id), '#2f7d4a') +

@@ -31,7 +31,7 @@ import webapp  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 SITE = Path(os.environ.get("RESPIRE_SITE_DIR", ROOT / "site"))  # le simulateur écrit ailleurs
 PUBLIC_FIELDS = ("id", "type", "nom", "statut", "hauteur_mm", "diametre_mm", "longueur_mm", "largeur_mm",
-                 "prix", "description", "publieLe")
+                 "prix", "description", "publieLe", "quantite", "dispo")
 
 
 def img_name(file_id: str) -> str:

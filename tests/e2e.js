@@ -71,7 +71,7 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
 
   assert.match(await click(pub(bolMail)), /C'est parti/);
   await until(async () => (await status())[bolId] === "publiee", "bol publié");
-  assert.deepStrictEqual(await api({ action: "reserve", pieceId: bolId, prenom: "Léa", contact: "lea@exemple.test", message: "Samedi ?" }), { ok: true });
+  assert.deepStrictEqual(await api({ action: "reserve", pieceId: bolId, prenom: "Léa", contact: "lea@exemple.test", message: "Samedi ?" }), { ok: true, dispo: 0 });
   assert.strictEqual((await status())[bolId], "reservee");
   assert.strictEqual((await api({ action: "reserve", pieceId: bolId, prenom: "Zoé", contact: "0612345678" })).code, "deja_reservee");
   assert.deepStrictEqual(await api({ action: "notify", pieceId: bolId, email: "marc@exemple.test" }), { ok: true });
@@ -121,12 +121,50 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   ok("retrait manuel : dossier d'une pièce vendue supprimé => retirée du site (photos comprises)");
 
   const pf = async (name) => (await (await post("/admin/call", { fn: "parseFolder_", args: [name] })).json()).result;
-  assert.deepStrictEqual(await pf("vase bleu nuit - émail constellation, pour une fleur seule"), { nom: "Vase bleu nuit", consignes: "émail constellation, pour une fleur seule" });
-  assert.deepStrictEqual(await pf("vase"), { nom: "", consignes: "" });
-  assert.deepStrictEqual(await pf("Bol 2"), { nom: "", consignes: "" });
-  assert.deepStrictEqual(await pf("tasse rose poudré 3"), { nom: "Tasse rose poudré", consignes: "" });
+  assert.deepStrictEqual(await pf("vase bleu nuit - émail constellation, pour une fleur seule"), { nom: "Vase bleu nuit", consignes: "émail constellation, pour une fleur seule", quantite: 1 });
+  assert.deepStrictEqual(await pf("vase"), { nom: "", consignes: "", quantite: 1 });
+  assert.deepStrictEqual(await pf("Bol 2"), { nom: "", consignes: "", quantite: 1 });
+  assert.deepStrictEqual(await pf("tasse rose poudré 3"), { nom: "Tasse rose poudré", consignes: "", quantite: 1 });
   assert.strictEqual((await (await post("/admin/call", { fn: "typeFromFolder_", args: ["vase bleu nuit - émail constellation"] })).json()).result, "vase");
   ok("nom du dossier : titre avant le tiret, indications pour Gemini après, type = premier mot");
+
+  // Plusieurs exemplaires : la tasse, publiée en 3 exemplaires
+  const call = async (fn, ...args) => (await (await post("/admin/call", { fn, args })).json()).result;
+  const tasseMail = proposals.find((m) => /Tasse/.test(m.subject));
+  const tc = new URL(links(tasseMail).find((l) => /action=correct/.test(l)));
+  const tasseId = tc.searchParams.get("id");
+  const tp = await call("get_", "Pieces", tasseId);
+  const tphotos = JSON.parse(tp.photos);
+  const rr = await (await post("/run", { fn: "saveCorrection", args: [tasseId, tc.searchParams.get("sig"),
+    { type: "tasse", prix: "20", quantite: "3", hauteur_cm: "8", diametre_cm: "7", description: "Tasse.", photos: tphotos }, true] })).json();
+  assert(rr.ok, "publication en 3 exemplaires : " + rr.error);
+  const dispo = async () => (await (await fetch(B + "/exec?action=status")).json()).dispo[tasseId];
+  assert.strictEqual(await dispo(), 3);
+  const r1 = await api({ action: "reserve", pieceId: tasseId, prenom: "Ana", contact: "ana@exemple.test" });
+  assert.strictEqual(r1.dispo, 2);
+  assert.strictEqual((await status())[tasseId], "publiee", "encore disponible après une réservation");
+  await api({ action: "reserve", pieceId: tasseId, prenom: "Bob", contact: "bob@exemple.test" });
+  await api({ action: "reserve", pieceId: tasseId, prenom: "Cléo", contact: "cleo@exemple.test" });
+  assert.strictEqual((await status())[tasseId], "reservee");
+  const r4 = await api({ action: "reserve", pieceId: tasseId, prenom: "Dan", contact: "dan@exemple.test" });
+  assert(!r4.ok && r4.code === "deja_reservee", "4e réservation refusée");
+  const mAna = lastMail((m) => /Réservation de Ana : Tasse/.test(m.subject));
+  assert(/3 au total/.test(mAna.html), "mail : nombre d'exemplaires");
+  assert.match(await click(links(mAna).find((l) => /op=sold/.test(l))), /1 sur 3/);
+  assert.strictEqual((await status())[tasseId], "reservee", "1 vendu + 2 réservés : plus rien de disponible");
+  const mBob = lastMail((m) => /Réservation de Bob : Tasse/.test(m.subject));
+  assert.match(await click(links(mBob).find((l) => /op=cancel/.test(l))), /1 exemplaire/);
+  assert.strictEqual((await status())[tasseId], "publiee");
+  assert.strictEqual(await dispo(), 1);
+  await until(async () => site().some((p) => p.id === tasseId && p.quantite === 3 && p.dispo === 1), "catalogue : 3 exemplaires, 1 disponible");
+  const mCleo = lastMail((m) => /Réservation de Cléo : Tasse/.test(m.subject));
+  await click(links(mCleo).find((l) => /op=sold/.test(l)));
+  await api({ action: "reserve", pieceId: tasseId, prenom: "Eve", contact: "eve@exemple.test" });
+  const mEve = lastMail((m) => /Réservation de Eve : Tasse/.test(m.subject));
+  assert.match(await click(links(mEve).find((l) => /op=sold/.test(l))), /dernier exemplaire/i);
+  assert.strictEqual((await status())[tasseId], "vendue");
+  assert.deepStrictEqual(await pf("vase bleu x3"), { nom: "Vase bleu", consignes: "", quantite: 3 });
+  ok("plusieurs exemplaires : réservations une par une, « plus que N », vente du dernier => vendue");
 
   console.log(`\n${n} vérifications réussies.`);
 })().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });

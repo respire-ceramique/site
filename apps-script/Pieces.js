@@ -16,9 +16,13 @@ function listImages_(folder) {
  *  « vase » seul : pas de titre (Gemini en propose un). */
 function parseFolder_(name) {
   var s = String(name).trim(), m = s.match(/^(.*?)\s+[-–—]\s+(.*)$/);
-  var titre = (m ? m[1] : s).trim().replace(/\s*\(?\d+\)?$/, ''), consignes = m ? m[2].trim() : '';  // « bol 2 » : simple numéro
+  var titre = (m ? m[1] : s).trim(), consignes = m ? m[2].trim() : '';
+  var q = titre.match(/\s+(?:x|×)\s*(\d{1,2})$/i) || titre.match(/\s+\(?(\d{1,2})\s*(?:ex|exemplaires?)\.?\)?$/i);
+  var quantite = q ? Math.max(1, Number(q[1])) : 1;
+  if (q) titre = titre.slice(0, q.index).trim();  // « vase bleu x3 » : 3 exemplaires
+  titre = titre.replace(/\s*\(?\d+\)?$/, '');  // « bol 2 » : simple numéro
   var nom = titre.split(/\s+/).length > 1 ? titre.charAt(0).toUpperCase() + titre.slice(1) : '';
-  return { nom: nom.slice(0, 80), consignes: consignes.slice(0, 400) };
+  return { nom: nom.slice(0, 80), consignes: consignes.slice(0, 400), quantite: quantite };
 }
 
 function typeFromFolder_(name) {
@@ -45,7 +49,7 @@ function scanJob() {
         var pf = parseFolder_(folder.getName());
         insert_('Pieces', { id: newId_(typeFromFolder_(folder.getName())), dossierId: folder.getId(),
           type: typeFromFolder_(folder.getName()), statut: 'depot', nbFichiers: n, vuLe: now_(), creeLe: now_(),
-          nom: pf.nom, consignes: pf.consignes });
+          nom: pf.nom, consignes: pf.consignes, quantite: pf.quantite, vendus: 0 });
         continue;
       }
       if (p.statut === 'depot') {
@@ -164,20 +168,38 @@ function saveCorrection(id, sig, data, publish) {
     update_('Pieces', p, {
       type: slug_(data.type || p.type),
       nom: String(data.nom || '').trim().slice(0, 80),
+      quantite: Math.min(99, Math.max(1, Number(data.quantite) || qty_(p))),
       hauteur_mm: num(data.hauteur_cm), diametre_mm: num(data.diametre_cm),
       longueur_mm: num(data.longueur_cm), largeur_mm: num(data.largeur_cm),
       prix: Number(String(data.prix).replace(',', '.')) || '',
       description: String(data.description || '').slice(0, 600),
       photos: keep, photosMesure: all.filter(function (f) { return keep.indexOf(f) < 0; })
     });
-    if (p.statut === 'publiee' || p.statut === 'reservee') { dispatch_('sync'); return 'Modifications enregistrées ; le site se met à jour.'; }
+    if (p.statut === 'publiee' || p.statut === 'reservee') { refreshStatut_(p); dispatch_('sync'); return 'Modifications enregistrées ; le site se met à jour.'; }
     return 'Modifications enregistrées.';
   });
   return publish ? publish_(id) : msg;
 }
 
+/** Exemplaires d'une pièce : total, vendus, réservés (réservations ouvertes) et disponibles. */
+function qty_(p) { return Math.max(1, Number(p.quantite) || 1); }
+function stock_(p, resas) {
+  resas = resas || all_('Reservations');
+  var total = qty_(p), vendus = Math.min(total, Number(p.vendus) || 0);
+  var reserves = resas.filter(function (r) { return r.pieceId === p.id && r.statut === 'ouverte'; }).length;
+  return { total: total, vendus: vendus, reserves: reserves, dispo: Math.max(0, total - vendus - reserves) };
+}
+/** Recalcule le statut d'une pièce en ligne d'après ses exemplaires. */
+function refreshStatut_(p, resas) {
+  if (['publiee', 'reservee', 'vendue'].indexOf(p.statut) < 0) return p.statut;
+  var s = stock_(p, resas);
+  var st = s.vendus >= s.total ? 'vendue' : (s.dispo > 0 ? 'publiee' : 'reservee');
+  if (st !== p.statut) update_('Pieces', p, { statut: st });
+  return st;
+}
+
 function markSold_(p, statut) {
-  update_('Pieces', p, { statut: statut });
+  update_('Pieces', p, statut === 'vendue' ? { statut: statut, vendus: qty_(p) } : { statut: statut });
   all_('Reservations').forEach(function (r) {
     if (r.pieceId === p.id && r.statut === 'ouverte') update_('Reservations', r, { statut: 'vendue', closLe: now_() });
   });
@@ -187,10 +209,12 @@ function markSold_(p, statut) {
 
 /** Pour GitHub : catalogue public (sans aucune donnée d'acheteur ni photo de mesure). */
 function catalogue_() {
+  var resas = all_('Reservations');
   return all_('Pieces').filter(function (p) {
     return ['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0;
   }).map(function (p) {
-    return { id: p.id, type: p.type, nom: p.nom || '', statut: p.statut, hauteur_mm: p.hauteur_mm || null,
+    var s = stock_(p, resas);
+    return { id: p.id, type: p.type, nom: p.nom || '', statut: p.statut, quantite: s.total, dispo: p.statut === 'vendue' ? 0 : s.dispo, hauteur_mm: p.hauteur_mm || null,
       diametre_mm: p.diametre_mm || null, longueur_mm: p.longueur_mm || null, largeur_mm: p.largeur_mm || null,
       prix: Number(p.prix) || null, description: p.description, photos: json_(p.photos, []),
       publieLe: p.publieLe ? date_(p.publieLe).toISOString() : null };
@@ -198,6 +222,15 @@ function catalogue_() {
 }
 
 /** Pour le site : statut en direct de chaque pièce (« Réservée » s'affiche sans attendre GitHub). */
+/** Pour le site : exemplaires encore disponibles, en direct. */
+function dispoMap_() {
+  var out = {}, resas = all_('Reservations');
+  all_('Pieces').forEach(function (p) {
+    if (['publiee', 'reservee'].indexOf(p.statut) >= 0) out[p.id] = stock_(p, resas).dispo;
+  });
+  return out;
+}
+
 function statusMap_() {
   var out = {};
   all_('Pieces').forEach(function (p) {
