@@ -43,10 +43,22 @@ function imagesHtml_(ids, inline, prefix, size, opacity) {
   }).join('');
 }
 
+function senderAlias_() {
+  var want = String(prop_('ADMIN_EMAIL') || '').toLowerCase();
+  if (!want) return '';
+  try {
+    return GmailApp.getAliases().some(function (a) { return a.toLowerCase() === want; }) ? want : '';
+  } catch (e) { return ''; }
+}
+
 function send_(to, subject, html, inline, opts) {
   // Réponses vers l'adresse de Yara (ADMIN_EMAIL), sauf mail de réservation : réponse directe à l'acheteur
   var o = { htmlBody: html, name: CFG.SENDER_NAME, inlineImages: inline || {}, replyTo: adminEmail_() };
   if (opts) Object.keys(opts).forEach(function (k) { o[k] = opts[k]; });
+  // Expéditeur yara@ (domaine Respire) si l'adresse est déclarée dans Gmail « Envoyer des e-mails en tant que » :
+  // mails conformes au domaine, donc moins souvent classés en spam. Sinon : le compte Gmail.
+  var from = senderAlias_();
+  if (from) o.from = from;
   GmailApp.sendEmail(to, subject, html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), o);
 }
 
