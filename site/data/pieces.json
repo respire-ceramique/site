@@ -2,6 +2,7 @@
  {
   "id": "tasse-20261206-939c4",
   "type": "tasse",
+  "nom": "Tasse blanche au tampon",
   "statut": "vendue",
   "hauteur_mm": 80,
   "diametre_mm": 75,
@@ -24,6 +25,7 @@
  {
   "id": "vase-20261206-285ee",
   "type": "vase",
+  "nom": "Petit vase bleu nuit",
   "statut": "reservee",
   "hauteur_mm": 120,
   "diametre_mm": 60,
@@ -46,6 +48,7 @@
  {
   "id": "suspension-20261206-f4326",
   "type": "suspension",
+  "nom": "Suspension peinte",
   "statut": "reservee",
   "hauteur_mm": null,
   "diametre_mm": 110,
@@ -68,6 +71,7 @@
  {
   "id": "vase-20261206-3ab79",
   "type": "vase",
+  "nom": "Vase à carreaux noirs",
   "statut": "vendue",
   "hauteur_mm": 180,
   "diametre_mm": 90,
@@ -90,6 +94,7 @@
  {
   "id": "coupe-20261206-480af",
   "type": "coupe",
+  "nom": "Coupe ondulée",
   "statut": "reservee",
   "hauteur_mm": 60,
   "diametre_mm": 240,
