@@ -7,7 +7,7 @@ var SCHEMA = {
     'derniereRelance', 'nbRelances', 'closLe'],
   Alertes: ['id', 'pieceId', 'email', 'creeLe']
 };
-// Statuts d'une pièce : depot -> analyse -> proposee -> publiee <-> reservee -> vendue (visible, grisée) -> retiree (ou retiree directement)
+// Statuts d'une pièce : depot -> analyse -> proposee -> publiee <-> reservee -> vendue (visible, pastille « vendue ») -> retiree (ou retiree directement)
 
 var HEADERS_OK_ = {};
 

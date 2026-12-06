@@ -59,8 +59,9 @@ def badges(items):
     return "".join(f'<span class="b" style="left:{x}%;top:{y}%">{n}</span>' for n, x, y in items)
 
 
-def foot(n):
-    return f'<div class="foot"><span>Respire · mode d\'emploi du site</span><span>{n}</span></div>'
+def foot(n=None):
+    n = len(pages) + 1  # numéro de la page en cours de construction
+    return f'<div class="foot"><span>Respire · mode d\'emploi du site · version du {VERSION}</span><span>{n}</span></div>'
 
 
 TOP = """<svg viewBox="0 0 260 170" width="100%"><rect width="260" height="170" rx="10" fill="#3a4250"/>
@@ -74,33 +75,35 @@ SIDE = """<svg viewBox="0 0 260 170" width="100%"><rect width="260" height="170"
 <text x="130" y="152" font-family="Avenir Next" font-size="10" fill="#fff" text-anchor="middle">vue de profil · carte debout, à côté de la pièce</text></svg>"""
 
 pages = []
+VERSION = "6 décembre 2026"
 
 # 1 — Couverture
 pages.append(f"""<section class="pg" style="background:{CREME};display:flex;flex-direction:column;justify-content:space-between">
 <img src="../maquettes/img/logo.jpg" style="width:30mm;height:30mm;border-radius:50%">
 <div><div class="kick">respire-ceramique.fr</div><h1 style="margin-top:5mm">Ton site,<br><i>mode d'emploi</i></h1>
-<p class="lead" style="max-width:130mm">Tout se passe dans ton Google Drive et dans ta boîte mail. Pas de mot de passe, pas de logiciel, pas d'écran d'administration : tu déposes des photos, tu cliques sur des boutons.</p></div>
-<div style="font-size:9pt;color:#55514b">Les captures viennent d'une version d'essai : les textes et l'apparence du site peuvent légèrement différer.</div></section>""")
+<p class="lead" style="max-width:130mm">Tout se passe dans ton Google Drive, ta boîte mail et ton back-office, une page rien qu'à toi. Pas de mot de passe, pas de logiciel : tu déposes des photos, tu cliques sur des boutons.</p></div>
+<div style="font-size:9pt;color:#55514b">Ce guide est tenu à jour : sa dernière version est toujours dans ton back-office, lien « Mode d'emploi ». Version du {VERSION}.<br>Les captures viennent d'une version d'essai : les textes et l'apparence peuvent légèrement différer.</div></section>""")
 
 # 2 — En un coup d'œil
 pages.append(f"""<section class="pg"><div class="kick">En un coup d'œil</div><h2>Quatre gestes, c'est tout</h2>
 <p class="lead">Le site se met à jour tout seul. Toi, tu n'interviens qu'à ces quatre moments.</p>
 <div class="flow">
-<div><div class="ic">📷</div><b>1. Photographier</b><small>2 photos avec ta carte rose pour les mesures, et tes plus belles photos.</small></div>
-<div><div class="ic">📁</div><b>2. Déposer</b><small>Un dossier par pièce dans « À publier », sur ton Drive.</small></div>
+<div><div class="ic">📷</div><b>1. Photographier</b><small>2 photos avec ta carte rose pour les mesures, tes plus belles photos, et une vidéo si tu veux.</small></div>
+<div><div class="ic">📁</div><b>2. Déposer</b><small>Un dossier par pièce dans « À publier », sur ton Drive. Ou directement depuis ton back-office.</small></div>
 <div><div class="ic">✉️</div><b>3. Valider</b><small>Tu reçois un mail : « Publier » et la pièce est en ligne.</small></div>
 <div><div class="ic">🤝</div><b>4. Vendre</b><small>Quelqu'un réserve : tu réponds, puis tu cliques « Vendue ».</small></div></div>
 <h3>Ce qui se fait tout seul</h3>
 <ul><li>Les <b>dimensions</b> sont mesurées sur les photos grâce à ta carte de visite.</li>
 <li>Un <b>prix</b> est suggéré, et une petite <b>phrase</b> est écrite dans ton style. Tu peux tout changer.</li>
 <li>Une pièce réservée affiche <b>« Réservée »</b> sur le site immédiatement.</li>
-<li>Une pièce vendue <b>reste visible</b>, grisée avec la mention « vendue », jusqu'à ce que tu la retires.</li>
+<li>Une pièce vendue <b>reste visible</b>, sous un voile bleu avec la pastille « vendue », jusqu'à ce que tu la retires.</li>
+<li>Une pièce en <b>plusieurs exemplaires</b> affiche « Plus que 2 », puis « Réservée » quand tout est pris.</li>
 <li>Si tu oublies une réservation, tu reçois un <b>rappel</b> chaque semaine.</li>
 <li>Les visiteurs qui attendent une pièce sont <b>prévenus</b> si elle se libère.</li></ul>
 <div class="tip"><b>La règle d'or :</b> rien ne part en ligne sans ton clic. Tant que tu n'as pas cliqué « Publier », personne ne voit la pièce.</div>
 <h3>Ton Drive, une fois pour toutes</h3>
-<div class="tree"><span class="f">Respire</span><br>├── <span class="f">À publier</span>   ← tu déposes ici<br>├── <span class="f">En ligne</span>    ← les pièces publiées y vont toutes seules<br>├── <span class="f">Vendues</span>     ← les pièces vendues y vont toutes seules (grisées sur le site)<br>└── Respire – registre  ← le carnet du site, <b>n'y touche pas</b></div>
-{foot(2)}</section>""")
+<div class="tree"><span class="f">Respire</span><br>├── <span class="f">À publier</span>   ← tu déposes ici<br>├── <span class="f">En ligne</span>    ← les pièces publiées y vont toutes seules<br>├── <span class="f">Vendues</span>     ← les pièces vendues y vont toutes seules<br>└── Respire – registre  ← le carnet du site, <b>n'y touche pas</b></div>
+{foot()}</section>""")
 
 # 3 — Photographier
 pages.append(f"""<section class="pg"><div class="kick"><span class="step">1</span>Photographier</div><h2 style="margin-top:3mm">Deux photos pour les mesures</h2>
@@ -115,8 +118,9 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">1</spa
 <p><b>Pièce plate</b> (déco, médaillon, porte-couteau…) : <b>la photo de dessus suffit</b>, pièce et carte posées à plat côte à côte, sur un fond uni.</p>
 <h2 style="margin-top:7mm">Puis tes photos à montrer</h2>
 <p>Autant que tu veux, comme pour Instagram. Ce sont elles qui apparaîtront sur le site. Lumière douce, pièce bien nette, et si possible un décor qui lui ressemble.</p>
+<p><b>Une vidéo ?</b> Quelques secondes suffisent : la pièce qu'on tourne, la lumière sur l'émail. Elle passe sur le site juste après la photo principale, en boucle et sans le son (les 30 premières secondes au plus).</p>
 <div class="tip"><b>Pas le temps pour les photos de mesure ?</b> Dépose seulement tes belles photos : ça marche aussi. Il faudra simplement taper les dimensions toi-même au moment de valider.</div>
-{foot(3)}</section>""")
+{foot()}</section>""")
 
 # 4 — Déposer
 ph = lambda title, rows, fab=False: f'<div><div class="phone"><div class="t">{title}</div>{rows}{"<div class=fab>+</div>" if fab else ""}</div></div>'
@@ -132,11 +136,13 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">2</spa
 <ul><li>Le nom du dossier <b>commence par le type</b> (bol, vase, tasse…) : il sert au tri sur le site.</li>
 <li>La suite devient le <b>titre</b> : « vase bleu nuit » → « Vase bleu nuit ». Juste « vase » ? Gemini propose un titre.</li>
 <li>Après un <b>tiret</b>, tes indications pour le texte : « bol rayé jaune - pour le petit-déj, émail tout doux ».</li>
+<li>Plusieurs <b>exemplaires</b> identiques ? Ajoute « x3 » au titre : « tasse bleue x3 ».</li>
+<li>Une <b>vidéo</b> se dépose dans le même dossier que les photos.</li>
 <li>Toutes les photos d'une même pièce vont dans <b>le même dossier</b>, mesures comprises : le site les reconnaît.</li>
 <li>Prends ton temps : le site attend que le dossier ne bouge plus pendant 10 minutes avant de s'y mettre.</li>
 <li>Tu as oublié une photo après avoir reçu le mail ? Ajoute-la dans le dossier : un nouveau mail arrivera.</li></ul></div></div>
 <div class="tip"><b>Combien de temps ?</b> Compte <b>15 à 30 minutes</b> entre le dépôt et le mail de validation.</div>
-{foot(4)}</section>""")
+{foot()}</section>""")
 
 # 5 — Le mail de validation
 pages.append(f"""<section class="pg"><div class="kick"><span class="step">3</span>Valider</div><h2 style="margin-top:3mm">Le mail « à valider »</h2>
@@ -151,7 +157,7 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">3</spa
 <div class="tip">Un encadré orange <b>« À vérifier »</b> peut apparaître : photo de mesure introuvable, prix non calculé… Lis-le, puis passe par <b>Corriger</b>.</div>
 <div class="two" style="margin-top:3mm"><div><div class="shot"><img src="ecrans/publier.png"></div></div>
 <div><h3 style="margin-top:0">Pourquoi un clic de plus ?</h3><p>« Publier » ouvre cette petite page, et c'est son bouton qui met la pièce en ligne. Cela évite qu'un antivirus de messagerie, qui « visite » parfois les liens, publie à ta place.</p><p>Le site se met à jour en <b>2 à 5 minutes</b>.</p></div></div>
-{foot(5)}</section>""")
+{foot()}</section>""")
 
 # 6 — Corriger
 pages.append(f"""<section class="pg"><div class="kick"><span class="step">3</span>Valider</div><h2 style="margin-top:3mm">Corriger avant de publier</h2>
@@ -165,8 +171,8 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">3</spa
 <li><span class="n">4</span><span><b>Le texte</b> affiché sous la pièce.</span></li>
 <li><span class="n">5</span><span><b>Les photos :</b> coche celles à publier, décoche les autres. Au moins une doit être cochée.</span></li>
 <li><span class="n">6</span><span><span class="btn g">Enregistrer et publier</span> met la pièce en ligne.<br><span class="btn m">Enregistrer seulement</span> garde tes changements sans publier.</span></li></ol></div>
-<div class="tip"><b>Après la publication aussi :</b> retrouve le mail d'origine de la pièce et clique à nouveau « Corriger » pour changer le prix ou le texte. Le site se met à jour tout seul.</div>
-{foot(6)}</section>""")
+<div class="tip"><b>Après la publication aussi :</b> dans ton back-office, onglet « En ligne », clique « Corriger » sur la pièce pour changer le prix, le texte, les photos ou les vidéos. Le site se met à jour tout seul.</div>
+{foot()}</section>""")
 
 # 7 — Réservation
 pages.append(f"""<section class="pg"><div class="kick"><span class="step">4</span>Vendre</div><h2 style="margin-top:3mm">Quelqu'un a craqué</h2>
@@ -176,10 +182,10 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">4</spa
 <div><div class="shot"><img src="ecrans/mail-reservation.png">{badges([("A",18,90),("B",40,90),("C",63,90)])}</div><p class="cap">Le mail que tu reçois aussitôt</p>
 <ol class="legend" style="margin-top:3mm">
 <li><span class="n">A</span><span><span class="btn bl">Répondre à l'acheteur</span> ouvre un mail (ou un SMS) déjà adressé. Vous vous organisez : paiement, retrait.</span></li>
-<li><span class="n">B</span><span><span class="btn g">Vendue</span> une fois la vente faite : la pièce reste sur le site, grisée avec la mention « vendue », et son dossier passe dans « Vendues ».</span></li>
-<li><span class="n">C</span><span><span class="btn r">Annuler la réservation</span> si ça ne se fait pas : la pièce redevient disponible.</span></li></ol></div></div>
-<div class="tip">Dès la réservation, la pièce affiche <b>« Réservée »</b> sur le site : personne d'autre ne peut la réserver. Une réservation <b>n'expire jamais</b> : c'est toi qui décides.</div>
-{foot(7)}</section>""")
+<li><span class="n">B</span><span><span class="btn g">Vendue</span> une fois la vente faite : la pièce reste sur le site avec la pastille « vendue », et son dossier passe dans « Vendues ».</span></li>
+<li><span class="n">C</span><span><span class="btn r">Annuler la réservation</span> si ça ne se fait pas : la pièce redevient disponible. Une case te propose de <b>prévenir l'acheteur par mail</b>.</span></li></ol></div></div>
+<div class="tip">Dès la réservation, la pièce affiche <b>« Réservée »</b> sur le site : personne d'autre ne peut la réserver. Une réservation <b>n'expire jamais</b> : c'est toi qui décides. Pour une pièce en plusieurs exemplaires, chaque réservation en bloque un seul.</div>
+{foot()}</section>""")
 
 # 8 — Rappels et alertes
 pages.append(f"""<section class="pg"><div class="kick"><span class="step">4</span>Vendre</div><h2 style="margin-top:3mm">Les rappels et les alertes</h2>
@@ -191,27 +197,57 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">4</spa
 <h3>« Me prévenir si elle se libère »</h3>
 <p>Sur une pièce réservée, les visiteurs peuvent laisser leur e-mail. Si tu annules la réservation, ils reçoivent automatiquement un seul message : « la pièce est de nouveau disponible ». Tu n'as rien à faire.</p></div>
 <div><div class="shot" style="border-radius:5mm"><img src="ecrans/site-notify.png" style="border-radius:5mm"></div><p class="cap">Sur une pièce réservée</p></div></div>
-{foot(8)}</section>""")
+{foot()}</section>""")
+
+# Back-office
+pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Tout sur une seule page</h2>
+<p class="lead">Les mêmes boutons que dans les mails, rassemblés. Pratique quand il y a beaucoup à faire.</p>
+<div class="shot"><img src="ecrans/backoffice.png">{badges([(1,12,17),(2,24,17),(3,34,17),(4,45,17),(5,72,-3),(6,84.5,-3)])}</div>
+<ol class="legend" style="margin-top:5mm">
+<li><span class="n">1</span><span><b>Réservations</b> en cours : répondre, copier l'adresse, « Vendue », « Annuler » (avec ou sans mail à l'acheteur).</span></li>
+<li><span class="n">2</span><span><b>À valider</b> : les pièces analysées qui attendent ton « Publier », avec les points à vérifier.</span></li>
+<li><span class="n">3</span><span><b>En ligne</b> : toutes tes pièces sur le site, à trier (en vente, réservées, vendues). Pour chacune : <b>Corriger</b>, <b>Vendu hors site</b> (une vente au marché ou par Instagram : un exemplaire de moins) et <b>Retirer du site</b>.</span></li>
+<li><span class="n">4</span><span><b>Dépôts en cours</b> : les dossiers que le site a repérés dans « À publier » et qu'il analyse.</span></li>
+<li><span class="n">5</span><span><b>+ Ajouter une pièce</b> sans passer par Drive (page suivante).</span></li>
+<li><span class="n">6</span><span><b>Mode d'emploi</b> (ce guide, toujours à jour) et <b>Voir le site</b>.</span></li></ol>
+<div class="tip"><b>Comment l'ouvrir ?</b> Par le lien <b>« Ouvrir le back-office Respire »</b>, en bas de chaque mail du site. Ajoute-le à tes favoris : il reste valable 6 mois, et le dernier mail en contient toujours un neuf.</div>
+<div class="warn">Ce lien est <b>personnel</b> : il donne accès à toute la gestion du site. Ne le transfère pas.</div>
+{foot()}</section>""")
+
+pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Ajouter une pièce en direct</h2>
+<p class="lead">Sans dossier Drive : tes photos et vidéos de Google Photos, en quelques clics.</p>
+<div style="display:grid;grid-template-columns:72mm 1fr;gap:8mm;align-items:start">
+<div class="shot"><img src="ecrans/backoffice-ajout.png">{badges([(1,-3,9),(2,-3,26),(3,103,66),(4,-3,81),(5,-3,92)])}</div>
+<ol class="legend">
+<li><span class="n">1</span><span><b>Titre</b> affiché sur le site.</span></li>
+<li><span class="n">2</span><span><b>Type, prix, exemplaires, dimensions, texte</b> : ici, rien n'est mesuré ni écrit pour toi, tu remplis tout.</span></li>
+<li><span class="n">3</span><span><b>Choisir dans Google Photos</b> : un onglet Google Photos s'ouvre. Coche tes photos (et jusqu'à 3 vidéos), clique <b>« OK »</b> : l'onglet se ferme et elles arrivent ici en quelques secondes. Tu peux aussi prendre des photos de l'ordinateur avec « Sélect. fichiers ».</span></li>
+<li><span class="n">4</span><span><b>Les miniatures</b> : la première photo est la photo principale. Un clic sur une miniature la retire. Les vidéos portent l'étiquette « vidéo ».</span></li>
+<li><span class="n">5</span><span><span class="btn bl">Ajouter et publier</span> met la pièce en ligne (il faut un prix).<br><b>Ajouter sans publier</b> la range dans « À valider ».</span></li></ol></div>
+<div class="tip"><b>La première fois</b>, Google demande l'autorisation de laisser Respire voir les photos que tu choisis : accepte. Respire ne voit <b>que les photos que tu coches</b>, jamais le reste de ta bibliothèque.</div>
+<h3>Les vidéos</h3>
+<p>Elles passent sur le site juste après la photo principale, en boucle et sans le son. Le site les allège tout seul (qualité web, 30 secondes au plus). Une vidéo très lourde (plus de 250 Mo) est refusée : raccourcis-la d'abord dans Google Photos.</p>
+{foot()}</section>""")
 
 # 9 — Les autres situations
 pages.append(f"""<section class="pg"><div class="kick">Les autres situations</div><h2 style="margin-top:3mm">Et si…</h2>
 <h3>… je vends une pièce au marché, ou par Instagram ?</h3>
-<p>Dans ton Drive, déplace son dossier de <b>« En ligne »</b> vers <b>« Vendues »</b>. Dans les 10 minutes, la pièce apparaît comme vendue sur le site.</p>
+<p>Dans ton back-office, onglet « En ligne », clique <b>« Vendu hors site »</b> sur la pièce : un exemplaire de moins, et la pièce passe en « vendue » s'il n'en reste plus. Autre façon : dans ton Drive, déplace son dossier de « En ligne » vers « Vendues ».</p>
 <div style="display:grid;grid-template-columns:1fr 38mm;gap:7mm;align-items:start">
 <div><h3 style="margin-top:2mm">… je veux retirer du site une pièce vendue ?</h3>
-<p>Les pièces vendues restent sur le site, grisées, pour montrer ce que tu as déjà fait. Quand tu veux en enlever une, mets son dossier <b>à la corbeille</b>, dans « Vendues ». Dans les 10 minutes, elle disparaît du site, photos comprises. Tu veux garder ses photos ? Télécharge-les avant.</p>
+<p>Les pièces vendues restent sur le site pour montrer ce que tu as déjà fait. Quand tu veux en enlever une, clique <b>« Retirer du site »</b> dans ton back-office (onglet « En ligne », filtre « Vendues »). Ses photos restent dans ton Drive.</p>
 <h3>… je veux retirer une pièce sans la vendre ?</h3>
-<p>Mets son dossier à la corbeille, dans « En ligne » : elle disparaît du site sans passer par « vendue ». Pour la remettre en vente plus tard, redépose ses photos dans un nouveau dossier de « À publier ».</p></div>
+<p>Même bouton, <b>« Retirer du site »</b> : elle disparaît du site sans passer par « vendue », et une réservation en cours est annulée. Pour la remettre en vente plus tard, redépose ses photos dans un nouveau dossier de « À publier ».</p></div>
 <div><div class="shot"><img src="ecrans/site-vendue.png"></div><p class="cap">Une pièce vendue sur le site</p></div></div>
 <h3>… je veux changer un prix ou un texte ?</h3>
-<p>Retrouve le mail « à valider » de la pièce (cherche son nom dans ta boîte) et clique « Corriger ».</p>
+<p>Dans ton back-office, onglet « En ligne », clique <b>« Corriger »</b> sur la pièce. Le bouton « Corriger » du mail d'origine marche aussi.</p>
 <h3>… quelqu'un m'écrit via le site ?</h3>
 <p>L'adresse <b>contact@respire-ceramique.fr</b>, affichée sur le site, arrive directement dans ta boîte Gmail.</p>
 <div class="warn"><b>À ne pas faire</b><br>
 • Renommer ou supprimer les dossiers <b>Respire</b>, <b>À publier</b>, <b>En ligne</b> et <b>Vendues</b> eux-mêmes (les dossiers de pièces à l'intérieur, oui).<br>
 • Modifier le fichier <b>« Respire – registre »</b> : c'est le carnet du site.<br>
 • Transférer les mails de validation : leurs boutons agissent sur le site, pour qui les reçoit.</div>
-{foot(9)}</section>""")
+{foot()}</section>""")
 
 # 10 — En cas de souci
 pages.append(f"""<section class="pg"><div class="kick">En cas de souci</div><h2 style="margin-top:3mm">Petites questions, vite résolues</h2>
@@ -221,11 +257,13 @@ pages.append(f"""<section class="pg"><div class="kick">En cas de souci</div><h2 
 <tr><td>Une photo de mesure est dans les photos retenues</td><td>Dans « Corriger », décoche-la : elle ne sera pas publiée.</td></tr>
 <tr><td>Le prix suggéré ne me va pas</td><td>Change-le dans « Corriger ». La grille de prix pourra être ajustée.</td></tr>
 <tr><td>J'ai cliqué « Vendue » par erreur</td><td>Préviens Cyril : il remettra la pièce en ligne.</td></tr>
+<tr><td>Le back-office dit « lien expiré »</td><td>Ouvre le lien du dernier mail Respire reçu : il en contient toujours un neuf.</td></tr>
+<tr><td>Ma vidéo n'apparaît pas sur le site</td><td>Attends quelques minutes : elle est allégée avant d'être publiée. Vérifie dans « Corriger » qu'elle est bien cochée.</td></tr>
 <tr><td>Un bouton affiche « Lien invalide »</td><td>Le mail a peut-être été transféré ou abîmé. Utilise le mail d'origine.</td></tr>
 <tr><td>Le site n'est pas encore à jour</td><td>Attends quelques minutes et recharge la page : la mise à jour prend 2 à 5 minutes.</td></tr>
 <tr><td>Que deviennent les coordonnées des acheteurs ?</td><td>Elles restent dans ton compte Google et sont effacées automatiquement 12 mois après la fin de la réservation.</td></tr></table>
 <div class="tip" style="margin-top:8mm"><b>Le plus important :</b> tant que tu ne cliques pas, rien ne bouge. En cas de doute, ne clique pas et demande à Cyril.</div>
-{foot(10)}</section>""")
+{foot()}</section>""")
 
 html = f'<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>{CSS}</style></head><body>{"".join(pages)}</body></html>'
 src = G / "_guide.html"
@@ -235,3 +273,6 @@ subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-foot
                 "--user-data-dir=/private/tmp/claude-504/s/796373451203/scratchpad/chrome",
                 f"--print-to-pdf={out}", src.as_uri()], check=True, capture_output=True)
 print(out, out.stat().st_size // 1024, "Ko")
+# version en ligne, liée depuis le back-office (« Mode d'emploi ») : respire-ceramique.fr/guide.pdf
+import shutil
+shutil.copy(out, G.parents[1] / "site" / "guide.pdf")

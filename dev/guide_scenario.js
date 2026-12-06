@@ -35,6 +35,14 @@ const mailFile = (m, name) => {
   urls.annuler = links(resa).find((l) => /op=cancel/.test(l));
   await post("/admin/daily", "days=7");
   mailFile(st().outbox.find((m) => /Rappel/.test(m.subject)), "mail-rappel");
+  // back-office : une pièce saisie à la main laissée « à valider », et le lien signé
+  const call = async (fn, args) => (await (await post("/admin/call", { fn, args })).json()).result;
+  const T = await call("adminToken_", []);
+  const dir = path.join(ROOT, "dev/drive/Respire/En ligne");
+  const jpg = fs.readdirSync(dir, { recursive: true }).find((f) => /\.jpe?g$/i.test(f) && !/IMG_000[12]/.test(f));
+  const data = fs.readFileSync(path.join(dir, jpg)).toString("base64");
+  await post("/run", { fn: "adminCreate", args: [T, { type: "bol", nom: "Bol moucheté vert", prix: "", quantite: "1", description: "", publish: false, photos: [{ data, mime: "image/jpeg" }] }] });
+  urls.admin = B + "/exec?action=admin&t=" + T;
   await sleep(9000); // laisser la synchronisation du site se faire
   fs.writeFileSync(path.join(OUT, "urls.json"), JSON.stringify(urls, null, 1));
   console.log("ok", Object.keys(urls));

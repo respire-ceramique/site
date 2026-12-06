@@ -155,7 +155,7 @@ function soldOffline_(pieceId) {
     if (vendus >= s.total) {
       markSold_(p, 'vendue');
       try { DriveApp.getFolderById(p.dossierId).moveTo(DriveApp.getFolderById(prop_('SOLD_ID'))); } catch (e) { console.warn(e); }
-      return 'Noté : la pièce est vendue (grisée sur le site).';
+      return 'Noté : la pièce est vendue (marquée « vendue » sur le site).';
     }
     refreshStatut_(p);
     dispatch_('sync');

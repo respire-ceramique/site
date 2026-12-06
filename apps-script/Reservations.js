@@ -79,7 +79,7 @@ function cancel_(resaId, notifyBuyer) {
   return out.msg;
 }
 
-/** Bouton « Vendue » : la pièce reste sur le site, grisée avec la mention « vendue », et son dossier passe dans « Vendues ». */
+/** Bouton « Vendue » : la pièce reste sur le site avec la pastille « vendue », et son dossier passe dans « Vendues ». */
 function sold_(resaId) {
   return withLock_(function () {
     var r = get_('Reservations', resaId);
@@ -97,7 +97,7 @@ function sold_(resaId) {
     }
     markSold_(p, 'vendue');
     try { DriveApp.getFolderById(p.dossierId).moveTo(DriveApp.getFolderById(prop_('SOLD_ID'))); } catch (e) { console.warn(e); }
-    return 'Bravo ! ' + (total > 1 ? 'Le dernier exemplaire est vendu. ' : 'La pièce est notée comme vendue. ') + 'Elle reste sur le site, grisée, avec la mention « vendue ». Pour la retirer du site, mets son dossier à la corbeille dans Respire › Vendues.';
+    return 'Bravo ! ' + (total > 1 ? 'Le dernier exemplaire est vendu. ' : 'La pièce est notée comme vendue. ') + 'Elle reste sur le site avec la pastille « vendue ». Pour l\'enlever : « Retirer du site » dans ton back-office.';
   });
 }
 
