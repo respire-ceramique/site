@@ -1,5 +1,31 @@
 [
  {
+  "id": "mini-20261206-646b0",
+  "type": "vase",
+  "nom": "Mini vase moucheté jaune",
+  "statut": "publiee",
+  "hauteur_mm": 75,
+  "diametre_mm": 70,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 19,
+  "description": "Un petit vase bien rebondi en grès pyrité avec un moucheté jaune.",
+  "publieLe": "2026-12-06T21:08:00.115Z",
+  "quantite": 1,
+  "dispo": 1,
+  "photos": [
+   {
+    "src": "images/mini-20261206-646b0/d1868d11e9db.jpg",
+    "vignette": "images/mini-20261206-646b0/d1868d11e9db_v.jpg"
+   },
+   {
+    "src": "images/mini-20261206-646b0/ea968f79d618.jpg",
+    "vignette": "images/mini-20261206-646b0/ea968f79d618_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "vase-20261206-b5f24",
   "type": "vase",
   "nom": "Vase bleu nuit",
@@ -100,7 +126,7 @@
   "longueur_mm": null,
   "largeur_mm": null,
   "prix": 19,
-  "description": "Un tout petit vase en terre mouchetée avec une petite touche de jaune sur le col. Plusieurs disponibles. Les dimensions peuvent légèrement variées.",
+  "description": "Un tout petit vase en terre mouchetée avec une petite touche de jaune sur le col. Plusieurs disponibles. Les dimensions peuvent légèrement varier.",
   "publieLe": "2026-12-06T20:51:37.148Z",
   "quantite": 3,
   "dispo": 3,
