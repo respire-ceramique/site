@@ -40,6 +40,14 @@ function scanJob() {
     pieces.forEach(function (p) { byFolder[p.dossierId] = p; });
     var needAnalysis = false;
 
+    // Dossier supprimé avant publication : la pièce est oubliée (plus de mail ni de ligne au back-office)
+    pieces.forEach(function (p) {
+      if (['depot', 'analyse', 'proposee'].indexOf(p.statut) < 0) return;
+      var f;
+      try { f = DriveApp.getFolderById(p.dossierId); } catch (e) { f = null; }
+      if (!f || f.isTrashed()) update_('Pieces', p, { statut: 'retiree' });
+    });
+
     var it = inbox.getFolders();
     while (it.hasNext()) {
       var folder = it.next();
