@@ -51,7 +51,13 @@
     grid.textContent = "";
     var visible = pieces.filter(function (p) { return p.statut in ORDER && (!onlyAvailable || p.statut === "publiee"); })
       .sort(function (a, b) { return ORDER[a.statut] - ORDER[b.statut]; });  // tri stable : ordre de publication conservé
-    document.getElementById("empty").hidden = visible.some(function (p) { return p.statut !== "vendue"; });
+    var empty = document.getElementById("empty");
+    if (!empty.dataset.base) empty.dataset.base = empty.innerHTML;
+    var none = !visible.some(function (p) { return p.statut !== "vendue"; });
+    var othersLeft = pieces.some(function (p) { return p.statut === "reservee"; });
+    if (onlyAvailable && none && othersLeft) empty.textContent = "Aucune pièce disponible pour le moment : désactivez le filtre pour voir les pièces réservées.";
+    else empty.innerHTML = empty.dataset.base;
+    empty.hidden = !none;
     renderFilters(visible);
     visible.forEach(function (p) {
       var sold = p.statut === "vendue";

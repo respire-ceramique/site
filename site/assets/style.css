@@ -49,16 +49,21 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 48px; }
 .how li::before { content: counter(etape); position: absolute; top: -16px; left: 20px; width: 36px; height: 36px; border-radius: 50%; background: var(--rose); color: var(--bleu); font: 700 18px/36px var(--rond); text-align: center; }
 .how li b { display: block; font: 700 19px/1.3 var(--rond); color: var(--bleu); margin-bottom: 6px; }
 
-/* Filtres : de simples mots soulignés, et la case « disponibles » */
-.tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 30px; margin: 0 0 36px; }
-.filters { display: flex; flex-wrap: wrap; gap: 6px 26px; }
-.only { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--bleu); cursor: pointer; }
-.only input { appearance: none; width: 18px; height: 18px; margin: 0; border: 2px solid var(--bleu); background: none; cursor: pointer; display: grid; place-content: center; }
-.only input:checked::after { content: ""; width: 10px; height: 10px; background: var(--bleu); }
+/* Filtres : une ligne fine, des mots discrets, le choix actif en bleu souligné de rose ; interrupteur « disponibles » */
+.tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 30px; margin: 0 0 40px; padding: 14px 0; border-top: 1px solid #e3ddd1; border-bottom: 1px solid #e3ddd1; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px 28px; }
+.filters button { font: 400 15px/1.4 var(--police); color: var(--texte-2); background: none; border: 0; padding: 4px 0 3px; cursor: pointer; background-image: linear-gradient(var(--rose), var(--rose)); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 3px; transition: background-size .2s, color .2s; }
+.filters button:hover { color: var(--bleu); }
+.filters button[aria-pressed="true"] { color: var(--bleu); font-weight: 500; background-size: 100% 3px; }
+.filters button span { font-size: 11px; color: var(--gris); font-weight: 400; margin-left: 3px; vertical-align: super; line-height: 0; }
+.filters button:focus-visible { outline: 2px solid var(--bleu); outline-offset: 3px; }
+.only { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--texte-2); cursor: pointer; }
+.only input { appearance: none; position: relative; width: 32px; height: 18px; margin: 0; border-radius: 9px; background: #ddd6c9; cursor: pointer; transition: background .2s; flex: none; }
+.only input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform .2s, background .2s; }
+.only input:checked { background: var(--rose); }
+.only input:checked::after { transform: translateX(14px); background: var(--bleu); }
+.only input:checked + * , .only:has(input:checked) { color: var(--bleu); }
 .only input:focus-visible { outline: 2px solid var(--bleu); outline-offset: 2px; }
-.filters button { font: 500 15px/1.4 var(--police); color: var(--bleu); background: none; border: 0; border-bottom: 2px solid transparent; padding: 2px 0; cursor: pointer; }
-.filters button[aria-pressed="true"] { border-color: var(--bleu); font-weight: 600; }
-.filters button span { color: var(--gris); font-weight: 400; margin-left: 5px; }
 
 /* Pièces */
 .collection { padding: 0 0 24px; }
