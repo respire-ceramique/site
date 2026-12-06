@@ -44,7 +44,8 @@ function imagesHtml_(ids, inline, prefix, size, opacity) {
 }
 
 function send_(to, subject, html, inline, opts) {
-  var o = { htmlBody: html, name: CFG.SENDER_NAME, inlineImages: inline || {} };
+  // Réponses vers l'adresse de Yara (ADMIN_EMAIL), sauf mail de réservation : réponse directe à l'acheteur
+  var o = { htmlBody: html, name: CFG.SENDER_NAME, inlineImages: inline || {}, replyTo: adminEmail_() };
   if (opts) Object.keys(opts).forEach(function (k) { o[k] = opts[k]; });
   GmailApp.sendEmail(to, subject, html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), o);
 }

@@ -6,7 +6,8 @@
  *   API_KEY   : clé partagée avec GitHub Actions (créée par setup())
  *   GITHUB_TOKEN : jeton à portée limitée au dépôt (seul secret à saisir à la main)
  *   GITHUB_REPO, WEBAPP_URL : facultatifs, remplacent les valeurs de CFG
- *   ADMIN_EMAIL  : destinataire des mails de gestion (par défaut : le compte de Yara)
+ *   ADMIN_EMAIL  : adresse de Yara (yara@respire-ceramique.fr) : reçoit les mails de gestion,
+ *                  et sert d'adresse de réponse aux mails envoyés aux visiteurs (par défaut : le compte Google)
  */
 var CFG = {
   ROOT_FOLDER: 'Respire',
