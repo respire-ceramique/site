@@ -19,12 +19,14 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import yaml
 from PIL import Image, ImageDraw, ImageFilter
 
 W, H = 3000, 4000            # photo de téléphone, portrait
 F35 = 26                     # focale équivalente 35 mm d'un objectif « 1x »
 F_PX = F35 * math.hypot(W, H) / 43.27
-CARD = (85, 55)              # mm
+_C = yaml.safe_load((Path(__file__).resolve().parents[1] / "config/settings.yaml").read_text())["carte"]
+CARD = (_C["longueur_mm"], _C["largeur_mm"])  # mm, comme la vraie carte
 PINK = (242, 196, 214)
 LOGO = (40, 60, 170)
 

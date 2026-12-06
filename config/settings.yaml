@@ -3,10 +3,11 @@
 
 carte:
   # Dimensions de la carte de visite Respire, en millimètres.
-  # A_VERIFIER : 85 x 55 est le format standard ; mesurer la vraie carte.
-  longueur_mm: 85
-  largeur_mm: 55
-  # Couleur de la carte (rose, logo bleu, constaté sur Instagram).
+  # Confirmé par Cyril le 6 déc. 2026 : carte carrée de 5 x 5 cm
+  # (recto rose avec le logo bleu, verso blanc : photographier le côté rose).
+  longueur_mm: 50
+  largeur_mm: 50
+  # Couleur de la carte (rose, logo bleu : fichier d'impression de la carte).
   # Plages HSV OpenCV (H 0-179). A ajuster sur les vraies photos.
   hsv_roses:
     - [[140, 25, 130], [179, 160, 255]]
