@@ -103,6 +103,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 48px; }
 }
 .btn:hover { background: var(--encre); }
 .btn[disabled] { opacity: .5; cursor: wait; }
+.btn[hidden] { display: none; }
 /* sur les cartes : « Je la veux » souligné */
 .piece .btn { background: none; color: var(--bleu); padding: 0 0 1px; border-bottom: 2px solid var(--bleu); font-size: 15px; }
 .piece .btn:hover { color: var(--encre); border-color: var(--encre); }
@@ -122,6 +123,12 @@ footer .insta span { min-width: 0; }
 @media (max-width: 600px) { footer .insta { display: flex; flex-direction: column; align-items: center; gap: 4px; } footer .insta svg { width: 24px; height: 24px; } footer .insta b { display: block; } footer .insta .sep { display: none; } }
 
 /* Bandeau Instagram : rose de la marque, pleine largeur */
+/* Écrire à Yara : même titrage que « Comment ça marche ? » */
+.contact { max-width: 560px; margin: 0 auto; padding: 72px 0 8px; text-align: center; }
+.contact h2 { font: 500 30px/1.3 var(--police); color: var(--bleu); margin: 0 0 12px; letter-spacing: -.005em; }
+.contact p { margin: 0 0 8px; font-size: 17px; line-height: 1.7; color: var(--texte-2); }
+.contact .btn { align-self: auto; }
+@media (max-width: 600px) { .contact { padding-top: 48px; } .contact h2 { font-size: 22px; } }
 .insta-band { background: var(--rose); text-align: center; padding: 60px 20px 64px; margin-top: 48px; }
 .insta-band .ig { width: 36px; height: 36px; fill: none; stroke: var(--bleu); stroke-width: 1.8; display: block; margin: 0 auto 14px; }
 .insta-band .ig .dot { fill: var(--bleu); stroke: none; }

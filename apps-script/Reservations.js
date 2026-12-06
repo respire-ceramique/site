@@ -36,6 +36,22 @@ function reserve_(d) {
   return { ok: true, dispo: res.dispo, resa: res.resa.id };
 }
 
+/** Formulaire de contact du site : un mail à Yara, rien n'est conservé. */
+function contact_(d) {
+  if (d.website) return { ok: true };  // champ piège rempli : robot, on ignore en silence
+  var prenom = clean_(d.prenom, 60), contact = clean_(d.contact, 120);
+  var message = String(d.message || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ').trim().slice(0, 3000);
+  if (!prenom) return { ok: false, code: 'champ', error: 'Merci d\'indiquer votre prénom.' };
+  if (!isEmail_(contact) && !isPhone_(contact)) return { ok: false, code: 'champ', error: 'Merci d\'indiquer un e-mail ou un téléphone valide.' };
+  if (message.length < 2) return { ok: false, code: 'champ', error: 'Votre message est vide.' };
+  var cache = CacheService.getScriptCache();
+  var count = Number(cache.get('contact_count') || 0);
+  if (count >= CFG.CONTACT_PER_HOUR) return { ok: false, code: 'limite', error: 'Trop de messages en ce moment, réessayez un peu plus tard.' };
+  cache.put('contact_count', String(count + 1), 3600);
+  sendContactMail_(prenom, contact, message);
+  return { ok: true };
+}
+
 /** Bouton « Me prévenir si elle se libère ». */
 function notify_(d) {
   if (d.website) return { ok: true };

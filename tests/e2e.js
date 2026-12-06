@@ -230,5 +230,17 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   await until(async () => site().some((x) => x.nom === "Bol manuel" && x.quantite === 2 && x.photos.length === 1), "pièce saisie à la main sur le site");
   ok("back-office : lien signé obligatoire, réservations / à valider / en ligne, vente hors site");
 
+  // Formulaire de contact : un mail à Yara, champs vérifiés, robot ignoré
+  const vide = await api({ action: "contact", prenom: "Zoé", contact: "zoe@exemple.test", message: " " });
+  assert(!vide.ok && /vide/.test(vide.error), "message vide refusé");
+  const avant = state().outbox.length;
+  const robot = await api({ action: "contact", prenom: "Bot", contact: "bot@exemple.test", message: "Achetez", website: "spam.test" });
+  assert(robot.ok && state().outbox.length === avant, "robot (champ piège) ignoré sans mail");
+  const envoi = await api({ action: "contact", prenom: "Zoé", contact: "zoe@exemple.test", message: "Bonjour,\nfaites-vous des commandes ?" });
+  assert(envoi.ok, "message envoyé : " + JSON.stringify(envoi));
+  const mc = lastMail((m) => /message de Zoé/.test(m.subject));
+  assert(mc && /commandes/.test(mc.html) && /mailto:zoe@exemple\.test/.test(mc.html), "mail à Yara avec le message et « Répondre »");
+  ok("formulaire de contact : mail à Yara, message vide refusé, robot ignoré");
+
   console.log(`\n${n} vérifications réussies.`);
 })().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });

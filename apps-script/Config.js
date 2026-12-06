@@ -23,7 +23,8 @@ var CFG = {
   STABLE_MINUTES: 10,      // dossier inchangé depuis N minutes => dépôt terminé
   MIN_PHOTOS: 1,           // une pièce sans photo de mesure reste publiable (dimensions saisies à la main)
   REMIND_DAYS: 7,          // relance à J+7 puis chaque semaine
-  RESERVE_PER_HOUR: 5,     // garde-fou contre les réservations en rafale
+  RESERVE_PER_HOUR: 5,
+  CONTACT_PER_HOUR: 10,    // garde-fou contre les messages en rafale (formulaire de contact)     // garde-fou contre les réservations en rafale
   PURGE_MONTHS: 12,        // A_VALIDER : durée de conservation des données d'acheteurs
   ANALYSE_RETRY_MINUTES: 60
 };

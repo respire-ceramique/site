@@ -4,7 +4,7 @@
  * GET  ?action=confirm&op=…&id&sig    page de confirmation d'un bouton de mail
  * GET  ?action=correct&id&sig         formulaire de correction pré-rempli
  * GET  ?action=admin&t=…              back-office de Yara (lien signé et daté)
- * POST {action:'reserve'|'notify'}    formulaires du site
+ * POST {action:'reserve'|'notify'|'contact'}    formulaires du site
  * POST {action:'rpc', fn, args}       pages de gestion de respire-ceramique.fr (back-office, boutons des mails) :
  *                                     liste fermée de fonctions, qui vérifient toutes le jeton ou la signature
  * POST {action:'pending'|'file'|'analysis'|'catalogue', key}   GitHub Actions
@@ -34,6 +34,7 @@ function doPost(e) {
     switch (d.action) {
       case 'reserve': return jsonOut_(reserve_(d));
       case 'notify': return jsonOut_(notify_(d));
+      case 'contact': return jsonOut_(contact_(d));
       case 'rpc':
         if (!Object.prototype.hasOwnProperty.call(RPC, d.fn)) throw new Error('Action inconnue.');
         return jsonOut_({ ok: true, result: RPC[d.fn].apply(null, d.args || []) });

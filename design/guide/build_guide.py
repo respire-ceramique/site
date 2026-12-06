@@ -242,7 +242,7 @@ pages.append(f"""<section class="pg"><div class="kick">Les autres situations</di
 <h3>… je veux changer un prix ou un texte ?</h3>
 <p>Dans ton back-office, onglet « En ligne », clique <b>« Corriger »</b> sur la pièce. Le bouton « Corriger » du mail d'origine marche aussi.</p>
 <h3>… quelqu'un m'écrit via le site ?</h3>
-<p>L'adresse <b>contact@respire-ceramique.fr</b>, affichée sur le site, arrive directement dans ta boîte Respire, comme yara@respire-ceramique.fr : dans Outlook, sur ton téléphone comme sur ton Mac. Quand tu réponds à un acheteur depuis le site ou le back-office, c'est aussi cette adresse qu'il voit.</p>
+<p>Par le formulaire <b>« Écrire à Yara »</b>, en bas du site, ou par l'adresse <b>contact@respire-ceramique.fr</b> : les deux arrivent dans ta boîte Respire (Outlook, sur ton téléphone comme sur ton Mac), avec l'objet « Respire · message de… ». Le bouton <b>« Répondre »</b> du mail écrit directement à la personne. Quand tu réponds à un acheteur, c'est ton adresse Respire qu'il voit.</p>
 <div class="warn"><b>À ne pas faire</b><br>
 • Renommer ou supprimer les dossiers <b>Respire</b>, <b>À publier</b>, <b>En ligne</b> et <b>Vendues</b> eux-mêmes (les dossiers de pièces à l'intérieur, oui).<br>
 • Modifier le fichier <b>« Respire – registre »</b> : c'est le carnet du site.<br>

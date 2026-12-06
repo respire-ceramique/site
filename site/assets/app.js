@@ -194,7 +194,8 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var msg = form.querySelector(".form-msg"), btn = form.querySelector("button[type=submit]");
-      var data = { action: action, pieceId: current.id };
+      var data = { action: action };
+      if (action !== "contact") data.pieceId = current.id;
       new FormData(form).forEach(function (v, k) { data[k] = v; });
       btn.disabled = true;
       msg.className = "form-msg";
@@ -223,6 +224,19 @@
   }
   handle("want-form", "reserve", "Merci ! C'est noté, je vous recontacte très vite. Yara");
   handle("notify-form", "notify", "C'est noté : vous serez prévenu(e) si elle se libère.");
+  handle("contact-form", "contact", "Merci, votre message est bien parti ! Je vous réponds très vite. Yara");
+  // Formulaire de contact (section en bas de page et lien du pied de page)
+  document.querySelectorAll("[data-contact]").forEach(function (b) {
+    b.addEventListener("click", function (e) {
+      e.preventDefault();
+      var form = document.getElementById("contact-form");
+      if (form.querySelector("button[type=submit]").hidden) { form.reset(); form.querySelector(".form-msg").textContent = ""; }
+      form.querySelector("button[type=submit]").hidden = false;
+      form.querySelector("button[type=submit]").disabled = false;
+      document.getElementById("contact").showModal();
+    });
+  });
+  if (location.hash === "#contact") document.getElementById("contact").showModal();
   document.getElementById("want").addEventListener("close", function () {
     if (document.querySelector("#want-form button[type=submit]").hidden) render();
   });

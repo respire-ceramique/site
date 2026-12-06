@@ -86,6 +86,19 @@ function sendProposalMail_(p) {
   send_(adminEmail_(), 'Respire · ' + title_(p) + ' à valider' + (p.prix ? ' (' + p.prix + ' €)' : ''), html, inline);
 }
 
+/** Message du formulaire de contact : « Répondre » écrit directement au visiteur. */
+function sendContactMail_(prenom, contact, message) {
+  var email = isEmail_(contact);
+  var reply = email ? 'mailto:' + contact + '?subject=' + encodeURIComponent('Votre message à Respire') + '&body=' + encodeURIComponent('Bonjour ' + prenom + ',\n\n')
+    : 'sms:' + String(contact).replace(/[^+0-9]/g, '');
+  send_(adminEmail_(), 'Respire · message de ' + prenom, layout_(
+    '<h2 style="margin:0 0 4px">Message de ' + esc_(prenom) + '</h2>' +
+    '<p style="margin:0 0 14px;color:#666">' + esc_(contact) + ' · via le formulaire de contact du site</p>' +
+    '<div style="background:#f6f1e9;padding:12px 16px;white-space:pre-wrap">' + esc_(message) + '</div>' +
+    button_(email ? 'Répondre à ' + prenom : 'Envoyer un SMS à ' + prenom, reply, '#2442ce') + adminFooter_()),
+    null, email ? { replyTo: contact } : null);
+}
+
 function replyUrl_(p, r) {
   if (isEmail_(r.contact)) {
     return 'mailto:' + r.contact + '?subject=' + encodeURIComponent('Votre réservation chez Respire : ' + title_(p)) +
