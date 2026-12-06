@@ -33,17 +33,21 @@ function prixSuggere_(type, p) {
 /** Après un changement de type ou de dimensions : alertes périmées retirées, prix calculé s'il manquait. */
 function rafraichirAnalyse_(p) {
   var a = json_(p.analyse, {}), patch = {};
-  var avant = (a.alertes || []).length;
+  var avantTxt = JSON.stringify(a.alertes || []);
   a.alertes = (a.alertes || []).filter(function (x) {
     if (/^Gemini voit plutôt/.test(x)) return gridType_(a.type_suggere) !== gridType_(p.type);
     if (/^Prix non calculé/.test(x)) return !(Number(p.prix) > 0) && prixSuggere_(p.type, p) === null;
     return true;
+  }).map(function (x) {  // raison à jour (l'ancienne citait parfois un type mal lu dans le nom du dossier)
+    if (!/^Prix non calculé/.test(x)) return x;
+    return choixPrix_(p.type).length ? 'Prix non calculé : dimensions manquantes. Choisis une taille avec les boutons de prix de « Corriger ».'
+      : 'Prix non calculé : type « ' + p.type + ' » absent de la grille, prix à saisir.';
   });
   if (!(Number(p.prix) > 0)) {
     var s = prixSuggere_(p.type, p);
     if (s) { patch.prix = s; a.prix_explication = 'grille, d\'après le type et les dimensions'; }
   }
-  if (a.alertes.length !== avant || patch.prix) { patch.analyse = a; update_('Pieces', p, patch); }
+  if (JSON.stringify(a.alertes) !== avantTxt || patch.prix) { patch.analyse = a; update_('Pieces', p, patch); }
 }
 
 /** À lancer une fois depuis l'éditeur : remet d'aplomb les pièces « à valider » (type corrigé après analyse). */
