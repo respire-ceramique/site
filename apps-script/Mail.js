@@ -81,7 +81,7 @@ function sendProposalMail_(p) {
     '<tr><td style="padding:4px 16px 4px 0;color:#666;vertical-align:top">Texte</td><td><i>' + (esc_(p.description) || 'à écrire') + '</i></td></tr>' +
     '</table>' +
     (alertes ? '<div style="background:#fff4e0;border-radius:8px;padding:8px 14px;margin-bottom:12px"><b>À vérifier</b><ul style="margin:4px 0">' + alertes + '</ul></div>' : '') +
-    button_('Publier', actionUrl_('publish', p.id), '#2f7d4a') + button_('Corriger', actionUrl_('correct', p.id), '#8a6d3b'));
+    button_('Publier', actionUrl_('publish', p.id), '#2f7d4a') + button_('Corriger', actionUrl_('correct', p.id), '#8a6d3b') + adminFooter_());
   send_(adminEmail_(), 'Respire · ' + title_(p) + ' à valider' + (p.prix ? ' (' + p.prix + ' €)' : ''), html, inline);
 }
 
@@ -111,7 +111,7 @@ function sendReservationMail_(p, r, isReminder) {
     '</table>' +
     button_('Répondre à l\'acheteur', replyUrl_(p, r), '#2f4aa0') +
     button_('Vendue', actionUrl_('sold', r.id), '#2f7d4a') +
-    button_('Annuler la réservation', actionUrl_('cancel', r.id), '#a33b3b'));
+    button_('Annuler la réservation', actionUrl_('cancel', r.id), '#a33b3b') + adminFooter_());
   var opts = isEmail_(r.contact) ? { replyTo: r.contact } : {};
   send_(adminEmail_(), 'Respire · ' + (isReminder ? 'Rappel – ' : '') + 'Réservation de ' + r.prenom + ' : ' + title_(p), html, inline, opts);
 }

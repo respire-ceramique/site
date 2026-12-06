@@ -166,5 +166,26 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert.deepStrictEqual(await pf("vase bleu x3"), { nom: "Vase bleu", consignes: "", quantite: 3 });
   ok("plusieurs exemplaires : réservations une par une, « plus que N », vente du dernier => vendue");
 
+  // Back-office : lien signé, données, action « vendu hors site »
+  const tok = await call("adminToken_");
+  const bad = await (await post("/run", { fn: "adminData", args: ["123.faux"] })).json();
+  assert(!bad.ok && /invalide/.test(bad.error), "lien du back-office falsifié refusé");
+  const page = await (await fetch(B + "/exec?action=admin&t=" + encodeURIComponent(tok))).text();
+  assert(/Back-office/.test(page), "page du back-office");
+  let data = (await (await post("/run", { fn: "adminData", args: [tok] })).json()).result;
+  assert(Array.isArray(data.reservations) && Array.isArray(data.aValider) && Array.isArray(data.enLigne), "données du back-office");
+  const aPub = data.aValider.find((x) => x.prix);
+  assert(aPub, "une pièce à valider avec un prix");
+  const pubA = await (await post("/run", { fn: "adminAction", args: [tok, "publish", aPub.id] })).json();
+  assert(pubA.ok && /C.est parti/.test(pubA.result), "publier depuis le back-office : " + (pubA.error || pubA.result));
+  data = (await (await post("/run", { fn: "adminData", args: [tok] })).json()).result;
+  const enVente = data.enLigne.find((x) => x.id === aPub.id && x.dispo > 0);
+  assert(enVente, "une pièce en vente dans le back-office");
+  const off = await (await post("/run", { fn: "adminAction", args: [tok, "offline", enVente.id] })).json();
+  assert(off.ok && /vendue/.test(off.result), "vendu hors site : " + (off.error || off.result));
+  assert.strictEqual((await status())[enVente.id], "vendue");
+  assert(/back-office/i.test(lastMail((m) => /Réservation de/.test(m.subject)).html), "lien du back-office dans les mails");
+  ok("back-office : lien signé obligatoire, réservations / à valider / en ligne, vente hors site");
+
   console.log(`\n${n} vérifications réussies.`);
 })().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });

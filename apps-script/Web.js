@@ -3,6 +3,7 @@
  * GET  ?action=status                 statut en direct des pièces (site)
  * GET  ?action=confirm&op=…&id&sig    page de confirmation d'un bouton de mail
  * GET  ?action=correct&id&sig         formulaire de correction pré-rempli
+ * GET  ?action=admin&t=…              back-office de Yara (lien signé et daté)
  * POST {action:'reserve'|'notify'}    formulaires du site
  * POST {action:'pending'|'file'|'analysis'|'catalogue', key}   GitHub Actions
  */
@@ -17,6 +18,7 @@ function doGet(e) {
     if (q.action === 'status') return jsonOut_({ ok: true, pieces: statusMap_(), dispo: dispoMap_() });
     if (q.action === 'confirm') return confirmPage_(q.op, q.id, q.sig);
     if (q.action === 'correct') return correctPage_(q.id, q.sig);
+    if (q.action === 'admin') return adminPage_(q.t);
     return jsonOut_({ ok: true, service: 'Respire' });
   } catch (err) {
     return page_('Oups', '<p>' + esc_(err.message) + '</p>');
