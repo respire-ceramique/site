@@ -27,17 +27,17 @@
  {
   "id": "tasse-20261206-939c4",
   "type": "tasse",
-  "nom": "Tasse blanche au tampon",
-  "statut": "vendue",
+  "nom": "Tasse blanche",
+  "statut": "publiee",
   "hauteur_mm": 80,
   "diametre_mm": 75,
   "longueur_mm": null,
   "largeur_mm": null,
-  "prix": 20,
-  "description": "Une tasse toute simple, blanche et lisse, avec le tampon Respire dessous. Pour le café du matin, sans chichi.",
+  "prix": 13,
+  "description": "Une petite tasse à expresso toute simple, blanche avec un touché lisse et mat.",
   "publieLe": "2026-12-06T09:37:24.820Z",
   "quantite": 1,
-  "dispo": 0,
+  "dispo": 1,
   "photos": [
    {
     "src": "images/tasse-20261206-939c4/10750dc500a5.jpg",
