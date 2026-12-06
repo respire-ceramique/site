@@ -370,6 +370,9 @@ def measure_piece(paths: list[Path], cfg: dict, piece_type: str | None = None, l
     usable = [ph for ph in with_card if ph.contour is not None]
     if forme == "plate":
         return _measure_flat(m, with_card, usable, mcfg["arrondi_mm"]), presentation
+    if not with_card:
+        m.alertes.append("Carte rose introuvable sur les photos : dimensions à saisir (ou choisis une taille avec les boutons de prix).")
+        return m, presentation
     if len(with_card) < 2:
         m.alertes.append(f"{len(with_card)} photo(s) avec la carte trouvée(s) au lieu de 2 : mesure incomplète.")
     if len(with_card) > 2:
