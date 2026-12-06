@@ -1,5 +1,36 @@
 [
  {
+  "id": "mini-20261206-4484a",
+  "type": "vase",
+  "nom": "Mini vase pop aux traits bleus",
+  "statut": "publiee",
+  "hauteur_mm": 80,
+  "diametre_mm": 40,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 19,
+  "description": "Un tout petit vase bien rebondi avec des petits traits bleus peints à la main.",
+  "publieLe": "2026-12-06T20:57:08.295Z",
+  "quantite": 1,
+  "dispo": 1,
+  "photos": [
+   {
+    "src": "images/mini-20261206-4484a/6556d1f19f85.jpg",
+    "vignette": "images/mini-20261206-4484a/6556d1f19f85_v.jpg"
+   },
+   {
+    "src": "images/mini-20261206-4484a/a2ab241ef9d6.jpg",
+    "vignette": "images/mini-20261206-4484a/a2ab241ef9d6_v.jpg"
+   }
+  ],
+  "videos": [
+   {
+    "src": "images/mini-20261206-4484a/a8b8017ad68b.mp4",
+    "poster": "images/mini-20261206-4484a/a8b8017ad68b_p.jpg"
+   }
+  ]
+ },
+ {
   "id": "tasse-20261206-17775",
   "type": "tasse",
   "nom": "La tasse bleue nuit",
