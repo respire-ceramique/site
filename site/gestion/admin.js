@@ -145,7 +145,9 @@
       '<section class="card"><div class="card-h"><h2>À faire<span class="sub">les plus urgentes d\'abord</span></h2></div>' + todo + "</section>" + carteTodo() + '</div><div class="col">' +
       '<section class="card"><div class="card-h"><h2>Dépôts en cours<span class="sub">ce qui arrive</span></h2><button class="lnk" data-view="depots">Tout voir ›</button></div>' + dep + "</section>" +
       '<section class="card"><div class="card-h"><h2>La boutique</h2><button class="lnk" data-view="enligne">Mes pièces ›</button></div>' +
-      '<div class="stats"><div><b>' + D.stats.enVente + "</b><span>en vente</span></div><div><b>" + D.stats.reservees + "</b><span>réservation" + (D.stats.reservees > 1 ? "s" : "") + " en cours</span></div><div><b>" + D.stats.vendusMois + "</b><span>vendue" + (D.stats.vendusMois > 1 ? "s" : "") + " ce mois-ci</span></div></div>" +
+      '<div class="stats"><button type="button" data-stat="publiee"><b>' + D.stats.enVente + "</b><span>en vente</span></button>" +
+      '<button type="button" data-stat="resa"><b>' + D.stats.reservees + "</b><span>réservation" + (D.stats.reservees > 1 ? "s" : "") + " en cours</span></button>" +
+      '<button type="button" data-stat="vendue"><b>' + D.stats.vendusMois + "</b><span>vendue" + (D.stats.vendusMois > 1 ? "s" : "") + " ce mois\u2011ci</span></button></div>" +
       '<div class="lab">Dernières nouvelles</div><div class="news">' + news + "</div></section>" +
       '<section class="card"><h2>Raccourcis</h2><div class="shortcuts">' +
       '<a href="' + e(L.mail) + '" title="Ouvre l\'application Outlook (sur le téléphone ou le Mac)">Outlook</a>' + (L.drive ? '<a href="' + e(L.drive) + '" target="_blank" rel="noopener">Dossier Drive</a>' : "") +
@@ -600,6 +602,8 @@
     if (ts2) { var tn = note($("panel").dataset.note); if (tn) { var k2 = ts2.dataset.tset, v2 = ts2.dataset.v;
       if (k2 === "statut") { setStatut(tn, v2); } else { tn[k2] = k2 === "priorite" && tn.priorite === v2 ? null : v2 || null; saveNote(tn); } panelTask(tn); } return; }
     var tdl = t.closest("[data-tdel]"); if (tdl) { removeNote(tdl.dataset.tdel, "Tâche"); return; }
+    var st = t.closest("[data-stat]");
+    if (st) { if (st.dataset.stat === "resa") go("resa"); else { filtre = st.dataset.stat; go("enligne"); } return; }
     var pt = t.closest("[data-ptab]"); if (pt) { piecesTab = pt.dataset.ptab; draw(); return; }
     var tv = t.closest("[data-tvue]"); if (tv) { todoVue = tv.dataset.tvue; draw(); return; }
     var pa = t.closest("[data-pact]"); if (pa) { postitAction(pa); return; }

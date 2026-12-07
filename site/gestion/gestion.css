@@ -145,11 +145,13 @@ main { max-width: 1000px; margin: 0 auto; padding: 16px 20px 60px; }
 .dep-h span { color: var(--b); font-weight: 700; white-space: nowrap; }
 .dep-f { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--g); }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 16px; }
-.stats div { background: var(--c); padding: 12px; }
-.stats div:nth-child(2) { background: var(--r); }
-.stats div:nth-child(3) { background: var(--b); color: var(--r); }
+.stats button { all: unset; box-sizing: border-box; cursor: pointer; display: block; background: var(--c); padding: 12px; color: var(--i); transition: transform .15s, box-shadow .15s; }
+.stats button:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(29,35,70,.14); }
+.stats button:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
+.stats button:nth-child(2) { background: var(--r); }
+.stats button:nth-child(3) { background: var(--b); color: var(--r); }
 .stats b { display: block; font-size: 28px; font-weight: 800; color: var(--b); }
-.stats div:nth-child(3) b { color: var(--r); }
+.stats button:nth-child(3) b { color: var(--r); }
 .stats span { font-size: 13px; }
 .news { font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 8px; }
 .news .q { color: var(--g); }
