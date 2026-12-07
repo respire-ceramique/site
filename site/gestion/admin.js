@@ -141,8 +141,8 @@
     var news = D.activite.length ? D.activite.map(function (a) { return "<div><b>" + e(a.qui) + "</b> " + e(a.quoi) + ' <span class="q">· ' + depuis(a.t, D.maintenant) + "</span></div>"; }).join("") : '<div class="q">Pas de nouvelles cette semaine.</div>';
     var L = D.liens || {};
     return hello(JOURS[now.getDay()] + " " + now.getDate() + " " + MOIS[now.getMonth()], sous) +
-      '<div class="cards">' +
-      '<section class="card tall"><div class="card-h"><h2>À faire<span class="sub">les plus urgentes d\'abord</span></h2></div>' + todo + "</section>" + carteTodo() +
+      '<div class="cards"><div class="col">' +
+      '<section class="card"><div class="card-h"><h2>À faire<span class="sub">les plus urgentes d\'abord</span></h2></div>' + todo + "</section>" + carteTodo() + '</div><div class="col">' +
       '<section class="card"><div class="card-h"><h2>Dépôts en cours<span class="sub">ce qui arrive</span></h2><button class="lnk" data-view="depots">Tout voir ›</button></div>' + dep + "</section>" +
       '<section class="card"><div class="card-h"><h2>La boutique</h2><button class="lnk" data-view="enligne">Mes pièces ›</button></div>' +
       '<div class="stats"><div><b>' + D.stats.enVente + "</b><span>en vente</span></div><div><b>" + D.stats.reservees + "</b><span>réservation" + (D.stats.reservees > 1 ? "s" : "") + " en cours</span></div><div><b>" + D.stats.vendusMois + "</b><span>vendue" + (D.stats.vendusMois > 1 ? "s" : "") + " ce mois-ci</span></div></div>" +
@@ -150,7 +150,7 @@
       '<section class="card"><h2>Raccourcis</h2><div class="shortcuts">' +
       '<a href="' + e(L.mail) + '" title="Ouvre l\'application Outlook (sur le téléphone ou le Mac)">Outlook</a>' + (L.drive ? '<a href="' + e(L.drive) + '" target="_blank" rel="noopener">Dossier Drive</a>' : "") +
       '<a href="' + e(L.instagram) + '" target="_blank" rel="noopener">Instagram</a><a href="' + e(D.site) + '" target="_blank" rel="noopener">Le site</a></div></section>' +
-      "</div>";
+      "</div></div>";
   }
   function depLine(p) {
     var files = [p.nImg + " photo" + (p.nImg > 1 ? "s" : ""), p.nVid ? p.nVid + " vidéo" + (p.nVid > 1 ? "s" : "") : ""].filter(Boolean).join(" · ");

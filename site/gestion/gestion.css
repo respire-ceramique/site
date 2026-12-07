@@ -348,3 +348,6 @@ main { max-width: 1000px; margin: 0 auto; padding: 16px 20px 60px; }
 @media (max-width: 600px) { .ptabs button { padding: 10px 12px; font-size: 14px; } }
 .ptabs .sh { display: none; }
 @media (max-width: 600px) { .ptabs .sh { display: inline; } .ptabs .lg { display: none; } }
+/* Accueil : deux colonnes indépendantes (plus de trou sous la carte la plus courte) */
+.cards { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.cards > .col { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
