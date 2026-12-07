@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Respire · grille de prix à commenter</title>
+<style>
+/* VOICE: carte de stand, simple et lisible
+   IDEA: la carte de prix de Yara, avec les tailles en face de chaque prix
+   PICTURE: le tableau lui-même
+   COLOUR and TYPE: bleu Respire #2442ce, rose #ffbed6, crème #f6f1e8 ; Avenir/Helvetica
+   LAYOUT: une colonne, un bloc par type de pièce */
+:root{color-scheme:light;--b:#2442ce;--r:#ffbed6;--c:#f6f1e8;--i:#1d2346;--g:#6a6f86}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--c);color:var(--i);font:16px/1.55 "Avenir Next","Segoe UI",Helvetica,Arial,sans-serif}
+.w{max-width:860px;margin:0 auto;padding:40px 20px 64px}
+h1{font:500 32px/1.15 inherit;color:var(--b);margin:0 0 10px}
+.lead{margin:0 0 8px;color:var(--i)}
+.note{font-size:14px;color:var(--g);margin:0 0 28px}
+.how{background:#fff;border-left:4px solid var(--r);padding:14px 18px;margin:0 0 30px;font-size:15px}
+.t{background:#fff;padding:18px 20px;margin:0 0 14px}
+.t h2{font:600 19px/1.2 inherit;color:var(--b);margin:0 0 4px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.t h2 span{font-weight:400;font-size:14px;color:var(--g)}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+td{padding:7px 0;border-top:1px solid #eee7da;vertical-align:top}
+td.p{width:90px;font-weight:600;color:var(--b);white-space:nowrap}
+td.s{color:var(--i)}
+.prop{font-size:12px;color:var(--g);font-style:italic}
+.free{font-size:15px;margin-top:8px;color:var(--i)}
+</style></head><body><div class="w">
+<h1>Grille de prix : à quelle taille correspond chaque prix ?</h1>
+<p class="lead">Les prix viennent de la carte de stand de Yara. Pour que le site suggère le bon prix tout seul, il faut savoir <b>à partir de quelle taille</b> on passe d'un prix au suivant.</p>
+<p class="note">Les tailles en gris sont <b>mes propositions</b>, pour avoir une base : commentez directement chaque ligne pour les corriger.</p>
+<div class="how">Comment le site mesure : la <b>hauteur</b> pour les pièces debout (vases, pichets, tasses), le <b>diamètre</b> pour les pièces rondes et plates (bols, assiettes), la <b>longueur</b> pour les porte-savons. Le prix suggéré reste modifiable dans « Corriger ».</div>
+
+<div class="t"><h2>Vases <span>gabarit : hauteur et diamètre ensemble</span></h2><table>
+<tr><td class="p">17 €</td><td class="s"><b>Mini</b> : jusqu'à 7 cm</td></tr>
+<tr><td class="p">19 €</td><td class="s"><b>Petit</b> : de 7 à 10 cm</td></tr>
+<tr><td class="p">35 €</td><td class="s"><b>Moyen</b> : au-dessus de 10 cm</td></tr></table>
+<p class="free">Le site calcule un « gabarit » en combinant hauteur et diamètre (une approximation de la quantité de terre), le range dans mini, petit ou moyen, et propose le prix correspondant. Yara garde le dernier mot dans « Corriger ».</p></div>
+
+<div class="t"><h2>Pichets <span>mesuré au diamètre</span></h2><table>
+<tr><td class="p">35 €</td><td class="s"><b>Petit</b> : environ 7 cm de diamètre (jusqu'à 7,5 cm)</td></tr>
+<tr><td class="p">38 €</td><td class="s"><b>Moyen</b> : environ 8 cm (de 7,5 à 9 cm)</td></tr>
+<tr><td class="p">45 €</td><td class="s"><b>Grand</b> : autour de 10 cm (au-dessus de 9 cm)</td></tr></table></div>
+
+<div class="t"><h2>Bols <span>mesuré au diamètre</span></h2><table>
+<tr><td class="p">19 €</td><td class="s"><b>Petit</b> : autour de 12 cm de diamètre</td></tr>
+<tr><td class="p">26 €</td><td class="s"><b>Moyen</b> : autour de 16 cm</td></tr>
+<tr><td class="p">37 €</td><td class="s"><b>Grand</b> : 18 cm et plus</td></tr></table></div>
+
+<div class="t"><h2>Tasses <span>gabarit : hauteur et diamètre</span></h2><table>
+<tr><td class="p">13 €</td><td class="s"><b>Tasse à expresso</b> : autour de 6 cm de diamètre et 7 cm de haut</td></tr>
+<tr><td class="p">20 €</td><td class="s"><b>Mug</b> : autour de 7 cm de diamètre et 9 cm de haut</td></tr></table></div>
+
+<div class="t"><h2>Assiettes <span>mesuré au diamètre</span></h2><table>
+<tr><td class="p">24 €</td><td class="s"><b>Petite</b> : autour de 15 cm de diamètre</td></tr>
+<tr><td class="p">28 €</td><td class="s"><b>Grande</b> : plus de 20 cm de diamètre</td></tr>
+<tr><td class="p">35 €</td><td class="s"><b>Extra</b> : catégorie non utilisée pour l'instant (pas de prix suggéré automatiquement)</td></tr></table></div>
+
+<div class="t"><h2>Porte-savons <span>prix unique</span></h2><table>
+<tr><td class="p">20 €</td><td class="s">Tous les porte-savons</td></tr></table></div>
+
+<div class="t"><h2>Prix unique, sans mesure</h2><table>
+<tr><td class="p">28 €</td><td class="s">Petites peintures</td></tr>
+<tr><td class="p">25 €</td><td class="s">Ex-votos</td></tr>
+<tr><td class="p">7 €</td><td class="s">Déco de Noël</td></tr>
+<tr><td class="p">4 €</td><td class="s">Porte-couteaux (l'unité)</td></tr></table></div>
+
+<div class="t"><h2>Selon la pièce</h2><table>
+<tr><td class="p">2 / 4 €</td><td class="s">Médaillons : 2 € en dessous de 3 cm, 4 € au-dessus</td></tr>
+<tr><td class="p">2 à 15 €</td><td class="s">Autres petits objets : pas de prix suggéré, Yara le saisit dans « Corriger » <span class="prop">(proposition)</span></td></tr></table></div>
+
+<p class="note">Type de pièce = premier mot du nom du dossier (« vase… », « bol… », « déco… »). Dites-moi aussi si un type manque.</p>
+</div></body></html>

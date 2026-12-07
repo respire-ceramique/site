@@ -438,6 +438,14 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 .ptabs .mtools button.b1 { background: var(--b); color: #fff; }
 .msuite { text-align: center; margin: 14px 0 0; }
 .mnote { font-size: 13px; color: var(--g); margin: 4px 0 0; }
+.msig { position: relative; display: flex; align-items: center; gap: 12px; margin: 2px 0 0; padding: 14px 16px 12px; border: 1px dashed var(--line); background: #fff; font-family: Helvetica, Arial, sans-serif; }
+.msig > img { flex: none; width: 52px; height: 52px; }
+.msig b { display: block; font-size: 15px; color: #2442ce; line-height: 20px; }
+.msig span { display: block; font-size: 13px; color: #1d2346; line-height: 20px; }
+.msig .msl { color: #2442ce; }
+.msig .msl i { font-style: normal; color: #ffbed6; font-size: 11px; margin: 0 8px; }
+.msig .msl img { vertical-align: -1px; }
+.msig small { position: absolute; top: -9px; right: 10px; background: var(--r); color: var(--i); font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 2px; }
 .mcode { max-width: 420px; }
 .mcode .row1 { display: flex; gap: 8px; margin-top: 12px; }
 .mcode input { flex: 1; font: inherit; font-size: 22px; letter-spacing: .4em; text-align: center; padding: 10px; border: 2px solid var(--line); background: #fff; color: var(--i); }
