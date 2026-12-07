@@ -231,15 +231,14 @@
     if (typeF !== "tout" && !counts[typeF]) typeF = "tout";
     var liste = parStatut.filter(function (p) { return typeF === "tout" || tp(p) === typeF; });
     var pluriel = function (t) { var w = t.charAt(0).toUpperCase() + t.slice(1); return /[sx]$/.test(w) ? w : w + "s"; };
-    var typesHtml = '<div class="types" role="group" aria-label="Filtrer par type">' + (types.length < 2 ? "" :
-      [["tout", "Tout", parStatut.length]].concat(types.map(function (t) { return [t, pluriel(t), counts[t]]; })).map(function (x) {
-        return '<button type="button" class="' + (typeF === x[0] ? "on" : "") + '" data-typef="' + e(x[0]) + '" aria-pressed="' + (typeF === x[0]) + '">' + e(x[1]) + "<sup>" + x[2] + "</sup></button>";
-      }).join("")) + "</div>";
-    var statutHtml = '<label class="fstatut' + (filtre !== "toutes" ? " on" : "") + '"><span class="sr">Statut</span><select id="fstatut">' + FILTRES.map(function (f) {
+    var typeHtml = types.length < 2 ? "" : '<label class="fstatut' + (typeF !== "tout" ? " on" : "") + '"><span class="sr">Type de pièce</span><select id="ftype">' +
+      [["tout", "Tous les types", parStatut.length]].concat(types.map(function (t) { return [t, pluriel(t), counts[t]]; })).map(function (x) {
+        return '<option value="' + e(x[0]) + '"' + (typeF === x[0] ? " selected" : "") + ">" + e(x[1]) + " (" + x[2] + ")</option>";
+      }).join("") + "</select></label>";
+    return '<div class="filtrebar"><div class="filters">' + FILTRES.map(function (f) {
       var n = f[0] === "toutes" ? D.enLigne.length : D.enLigne.filter(function (p) { return p.statut === f[0]; }).length;
-      return '<option value="' + f[0] + '"' + (filtre === f[0] ? " selected" : "") + ">" + f[1] + " (" + n + ")</option>";
-    }).join("") + "</select></label>";
-    return '<div class="filtrebar">' + typesHtml + statutHtml + "</div>" + piecesHtml(liste);
+      return '<button class="' + (filtre === f[0] ? "on" : "") + '" data-filtre="' + f[0] + '">' + f[1] + " (" + n + ")</button>";
+    }).join("") + "</div>" + typeHtml + "</div>" + piecesHtml(liste);
   }
   // Mes pièces : à valider, en ligne et dépôts en cours, en trois sous-onglets
   function vPieces() {
@@ -603,7 +602,7 @@
   document.addEventListener("change", function (ev) {
     var el = ev.target;
     if (el.id === "tfaites") { todoFaites = el.checked; draw(); return; }
-    if (el.id === "fstatut") { filtre = el.value; draw(); var f2 = $("fstatut"); if (f2) f2.focus(); return; }
+    if (el.id === "ftype") { typeF = el.value; draw(); var f2 = $("ftype"); if (f2) f2.focus(); return; }
     var tf = el.dataset.tf, t = tf && note($("panel").dataset.note);
     if (t) { t[tf] = tf === "echeance" ? el.value || null : tf === "titre" ? el.value.trim() || t.titre : el.value; saveNote(t); }
   });
@@ -654,7 +653,6 @@
     var gd = t.closest("[data-guide]"); if (gd) { guideCible = "?q=" + encodeURIComponent(query) + "#" + gd.dataset.guide; go("guide"); return; }
     var vw = t.closest("[data-view]"); if (vw) { ev.preventDefault(); go(vw.dataset.view); return; }
     var fl = t.closest("[data-filtre]"); if (fl) { filtre = fl.dataset.filtre; draw(); return; }
-    var tf = t.closest("[data-typef]"); if (tf) { typeF = tf.dataset.typef; draw(); return; }
     var cp = t.closest("[data-copy]");
     if (cp) {
       var v = cp.dataset.copy, ta = document.createElement("textarea"), okc = false;
