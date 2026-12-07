@@ -47,7 +47,11 @@ function adminData(t) {
   var pieces = all_('Pieces'), resas = all_('Reservations'), byId = {};
   pieces.forEach(function (p) { byId[p.id] = p; });
   var thumbs = {};
+  // Les pièces déjà sur le site ont leur vignette publique (le back-office la prend sur le site) :
+  // seules les pièces pas encore publiées demandent une miniature à Drive, l'étape lente de l'ouverture.
+  var SUR_SITE = { publiee: 1, reservee: 1, vendue: 1 };
   var thumb = function (p) {
+    if (SUR_SITE[p.statut]) return '';
     if (!(p.id in thumbs)) { var ph = json_(p.photos, []); thumbs[p.id] = ph.length ? dataUri_(ph[0]) : ''; }
     return thumbs[p.id];
   };
@@ -117,7 +121,8 @@ function adminData(t) {
     var p = byId[a.pieceId]; if (p && a.creeLe && date_(a.creeLe) >= semaine) activite.push({ t: date_(a.creeLe).getTime(), qui: 'Quelqu\'un', quoi: 'attend que ' + titrePhrase_(p) + ' se libère' });
   });
   activite.sort(function (a, b) { return b.t - a.t; });
-  var drive = ''; try { drive = DriveApp.getFolderById(prop_('INBOX_ID')).getParents().next().getUrl(); } catch (e) { /* hors Drive */ }
+  var drive = prop_('DRIVE_URL') || '';  // adresse du dossier Respire, cherchée une seule fois
+  if (!drive) { try { drive = DriveApp.getFolderById(prop_('INBOX_ID')).getParents().next().getUrl(); PropertiesService.getScriptProperties().setProperty('DRIVE_URL', drive); } catch (e) { /* hors Drive */ } }
   return { reservations: reservations, aValider: aValider, enLigne: enLigne, enCours: enCours, site: CFG.SITE_URL,
     stats: stats, activite: activite.slice(0, 6), maintenant: NOW, lastScan: Number(prop_('LAST_SCAN')) || null,
     liens: { drive: drive, mail: 'ms-outlook://', instagram: 'https://www.instagram.com/respire.ceramique/' },

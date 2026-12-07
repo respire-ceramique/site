@@ -253,6 +253,7 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <li><span class="n">2</span><span>Menu <b>⋮</b> en haut à droite, puis <b>« Installer l'appli »</b> (ou « Ajouter à l'écran d'accueil »).</span></li>
 <li><span class="n">3</span><span>L'icône <b>Atelier</b> apparaît sur ton écran d'accueil. Elle s'ouvre en plein écran, avec les onglets en bas : Aujourd'hui, Réservations, Mes pièces, Todo, et « Plus » pour les post-it et ce mode d'emploi.</span></li></ol>
 <div class="tip">L'icône <b>ne périme pas</b> : ton téléphone garde ta clé d'accès et la renouvelle tout seul à chaque ouverture. Il suffit de l'ouvrir au moins une fois tous les 6 mois. Sinon, rouvre simplement le lien d'un mail récent.</div>
+<p>À l'ouverture, l'atelier affiche <b>aussitôt</b> ce que tu as vu la dernière fois, puis se met à jour en quelques secondes : un fin liseré rose et bleu passe en haut de l'écran pendant ce temps.</p>
 <div class="warn">Ton téléphone donne accès à la gestion du site : garde-le verrouillé. En cas de perte, préviens Cyril : il coupe tous les accès en un clic.</div>
 {foot()}</section>""")
 

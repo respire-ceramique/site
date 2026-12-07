@@ -36,22 +36,48 @@
             function () { ko(new Error("Connexion impossible : vérifie ta connexion internet et réessaie.")); });
   }
   function splashOff() { var s = $("splash"); if (s) { s.classList.add("gone"); setTimeout(function () { s.remove(); }, 400); } }
+  // Ouverture rapide : on affiche tout de suite les dernières données gardées dans ce navigateur,
+  // puis on les remplace par les données fraîches du serveur (quelques secondes plus tard).
+  var CLE_D = "respire-atelier-donnees", frais = false, modifs = {};
+  function gardeD(d) { try { localStorage.setItem(CLE_D, JSON.stringify(d)); } catch (x) { /* plein ou navigation privée */ } }
+  function lisD() { try { return JSON.parse(localStorage.getItem(CLE_D) || "null"); } catch (x) { return null; } }
+  function redessine() {
+    if (!D) return;
+    var a = document.activeElement, id = a && a.id && $("m").contains(a) ? a.id : "";
+    if (id) drawFocus(id); else draw();
+  }
+  function catalogue() {
+    fetch("../data/pieces.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (l) {
+      (l || []).forEach(function (p) { if (p.photos && p.photos[0]) VIGN[p.id] = "../" + p.photos[0].vignette; });
+      redessine();
+    }, function () { /* sans catalogue : pas de vignette pour les pièces en ligne */ });
+  }
   function load() {
+    var cache = !D && lisD();
+    if (cache && T) { D = cache; D.notes = D.notes || []; draw(); splashOff(); veilleMaj(true); }
     run("adminData", [T], function (d) {
-      D = d; D.notes = D.notes || [];
+      d.notes = d.notes || [];
+      // tâches et post-it modifiés ici pendant le chargement : on garde la version locale
+      Object.keys(modifs).forEach(function (id) { d.notes = d.notes.filter(function (n) { return n.id !== id; }); if (modifs[id]) d.notes.push(modifs[id]); });
+      modifs = {}; D = d; frais = true;
       if (d.jeton) T = d.jeton;  // jeton renouvelé par le serveur : l'icône ne périme jamais
-      garde(T);
+      garde(T); gardeD(d);
       if (lienT) history.replaceState(null, "", location.pathname + location.hash.replace(/([#&])t=[^&]*&?/, "$1").replace(/[#&]$/, ""));
-      draw(); splashOff();
+      redessine(); splashOff(); veilleMaj(false);
     }, function (er) {
-      if (!lienT && /invalide|expiré/i.test(er.message)) garde("");
+      if (!lienT && /invalide|expiré/i.test(er.message)) { garde(""); try { localStorage.removeItem(CLE_D); } catch (x) { /* navigation privée */ } }
       if ($("splash")) { $("splash-msg").innerHTML = "L'atelier n'a pas pu s'ouvrir.<div class=err>" + e(er.message) + "</div>"; return; }
-      toast(er.message, true);
+      veilleMaj(false); toast(er.message, true);
     });
   }
+  function veilleMaj(on) { var v = $("veille"); if (v) v.classList.toggle("maj", on); document.body.classList.toggle("maj", on); }
+
   function stock(p) { return p.total < 2 ? "" : " · " + p.total + " ex. : " + p.dispo + " dispo, " + p.reserves + " réservé(s), " + p.vendus + " vendu(s)"; }
   function btn(op, id, label, cls, confirm) { return '<button class="' + (cls || "b2") + '" data-op="' + op + '" data-id="' + e(id) + '" data-label="' + e(label) + '"' + (confirm ? ' data-confirm="' + e(confirm) + '"' : "") + ">" + e(label) + "</button>"; }
-  function photo(p) { return p.photo ? '<img src="' + p.photo + '" alt="">' : '<img alt="">'; }
+  // Vignette : celle du site public pour les pièces en ligne (rapide), sinon la miniature envoyée par le serveur
+  var VIGN = {};
+  function src(p) { return p.photo || VIGN[p.id] || ""; }
+  function photo(p) { return src(p) ? '<img src="' + src(p) + '" alt="">' : '<img alt="">'; }
   // « vers 21 h 50 » (heure estimée) ; « d'une minute à l'autre » si l'estimation est déjà passée
   function heure(t) { var d = new Date(t); return d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2); }
   function vers(t, now) {
@@ -174,7 +200,7 @@
   function vValider() {
     var h = D.aValider.length ? D.aValider.map(function (p) {
       var chips = !p.prix && p.choix && p.choix.length ? '<div class="chips">' + p.choix.map(function (c) { return btn("price", p.id + "@" + c.prix, c.label + " · " + c.prix + " €", "chip", "publier à " + c.prix + " €"); }).join("") + "</div>" : "";
-      return '<article class="vcard">' + (p.photo ? '<img src="' + p.photo + '" alt="">' : '<img alt="">') + '<div class="vbody">' +
+      return '<article class="vcard">' + photo(p) + '<div class="vbody">' +
         '<div class="vtop"><h3>' + e(p.titre) + "</h3>" + (p.prix ? '<span class="prix">' + p.prix + " €</span>" : '<span class="tag t-proposee">' + (p.choix && p.choix.length ? "prix à choisir" : "prix à saisir") + "</span>") + "</div>" +
         '<div class="meta">' + e([p.dims, p.total > 1 ? p.total + " exemplaires" : ""].filter(Boolean).join(" · ")) + "</div>" +
         '<blockquote class="msg">' + e(p.description || "Pas encore de texte.") + "</blockquote>" +
@@ -187,7 +213,7 @@
     return liste.length ? '<div class="gal">' + liste.map(function (p) {
       var on = p.statut !== "vendue";
       var stockTxt = p.total > 1 ? p.dispo + " dispo sur " + p.total + (p.reserves ? " · " + p.reserves + " réservé" + (p.reserves > 1 ? "s" : "") : "") : "";
-      return '<article class="tile' + (on ? "" : " sold") + '"><div class="ph0">' + (p.photo ? '<img src="' + p.photo + '" alt="" loading="lazy">' : "") +
+      return '<article class="tile' + (on ? "" : " sold") + '"><div class="ph0">' + (src(p) ? '<img src="' + src(p) + '" alt="" loading="lazy">' : "") +
         '<span class="tag t-' + p.statut + '">' + LIB[p.statut] + "</span></div>" +
         '<div class="tb"><h3>' + e(p.titre) + '</h3><div class="meta">' + (p.prix ? "<b>" + p.prix + " €</b> · " : "") + e(p.dims) + "</div>" +
         (stockTxt ? '<div class="meta">' + e(stockTxt) + "</div>" : "") +
@@ -303,14 +329,14 @@
     });
   }
   function saveNote(n, sansDessin) {
-    n.majLe = Date.now();
+    n.majLe = Date.now(); modifs[n.id] = n;
     if (!note(n.id)) D.notes.push(n);
     envoi("noteSave", [T, n]);
     if (!sansDessin) draw();
   }
   function removeNote(id, label) {
     var old = note(id); if (!old) return;
-    D.notes = D.notes.filter(function (n) { return n.id !== id; });
+    D.notes = D.notes.filter(function (n) { return n.id !== id; }); modifs[id] = null;
     envoi("noteDelete", [T, id]); closePanel(); draw();
     toastUndo(label + " supprimé" + (label === "Tâche" ? "e" : ""), function () { D.notes.push(old); saveNote(old); });
   }
@@ -668,5 +694,5 @@
     run("adminAction", [T, b.dataset.op, b.dataset.id, { notify: !!(nt && nt.checked) }], function (m) { toast(m); load(); }, function (er) { toast(er.message, true); load(); });
   });
   if (!T) { $("splash-msg").innerHTML = "Ouvre le back-office depuis le lien « Ouvrir le back-office Respire », en bas d'un mail Respire."; }
-  else load();
+  else { load(); catalogue(); }
 })();
