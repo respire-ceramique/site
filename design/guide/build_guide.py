@@ -75,7 +75,7 @@ SIDE = """<svg viewBox="0 0 260 170" width="100%"><rect width="260" height="170"
 <text x="130" y="152" font-family="Avenir Next" font-size="10" fill="#fff" text-anchor="middle">vue de profil · carte debout, à côté de la pièce</text></svg>"""
 
 pages = []
-VERSION = "6 décembre 2026"
+VERSION = "7 décembre 2026"
 
 # 1 — Couverture
 pages.append(f"""<section class="pg" style="background:{CREME};display:flex;flex-direction:column;justify-content:space-between">
@@ -205,13 +205,13 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <p class="lead">Les mêmes boutons que dans les mails, rassemblés. En ouvrant, tu arrives sur « Aujourd'hui » : ce qui t'attend, le plus urgent d'abord.</p>
 <div class="shot"><img src="ecrans/backoffice.png">{badges([(1,2,25.8),(2,26,24),(3,26,37.7),(4,95,52.5),(5,33,89),(6,2,67)])}</div>
 <ol class="legend" style="margin-top:3mm">
-<li><span class="n">1</span><span><b>Le menu</b> : Aujourd'hui, Réservations, <b>Mes pièces</b> (trois onglets : à valider, en ligne, dépôts en cours), puis ta <b>Todo</b> et tes <b>Post-it</b>. Les pastilles comptent ce qui t'attend.</span></li>
+<li><span class="n">1</span><span><b>Le menu</b> : Aujourd'hui, Réservations, <b>Mails</b>, <b>Mes pièces</b> (trois onglets : à valider, en ligne, dépôts en cours), puis ta <b>Todo</b> et tes <b>Post-it</b>. Les pastilles comptent ce qui t'attend.</span></li>
 <li><span class="n">2</span><span><b>Ajouter une pièce</b> depuis Google Photos ou l'ordinateur, sans passer par Drive (page suivante).</span></li>
 <li><span class="n">3</span><span><b>À faire</b> : les réservations qui attendent depuis 7 jours, les nouvelles, puis les pièces à valider. <span class="btn bl">Répondre</span> écrit à l'acheteur, <span class="btn bl">Publier</span> met en ligne.</span></li>
 <li><span class="n">4</span><span><b>Le bouton ⋯</b> : copier l'adresse, « C'est vendu », « Annuler » (avec une case pour <b>prévenir l'acheteur par mail</b>).</span></li>
 <li><span class="n">5</span><span><b>Mesure impossible ?</b> Un clic sur la taille publie au prix de ta grille, après confirmation.</span></li>
 <li><span class="n">6</span><span><b>Mode d'emploi</b> (ce guide, toujours à jour). En haut du menu, la <b>recherche</b> trouve une pièce, un prénom, une tâche, un post-it… et les pages de ce mode d'emploi. Les petites flèches <b>«</b> replient le menu en une colonne d'icônes.</span></li></ol>
-<p>Plus bas : <b>Ma todo</b>, les <b>dépôts en cours</b> avec l'heure prévue (et <b>« Analyser maintenant »</b>), <b>la boutique</b> en chiffres et des <b>raccourcis</b> (Outlook, Drive, Instagram). Dans <b>Mes pièces › En ligne</b>, filtre par statut (en vente, réservées, vendues) et, avec le menu à droite, par type (Vases, Tasses…), puis <b>Corriger</b>, et dans le menu ⋯ <b>Vendu hors site</b> et <b>Retirer du site</b>. Dans <b>Mes pièces › À valider</b>, <b>« Réanalyser »</b> refait la mesure si tu as ajouté une photo.</p>
+<p>Dans la colonne de droite, la carte <b>Mails</b> montre les derniers reçus et combien ne sont pas lus. Plus bas : <b>Ma todo</b>, les <b>dépôts en cours</b> avec l'heure prévue (et <b>« Analyser maintenant »</b>), <b>la boutique</b> en chiffres et des <b>raccourcis</b> (Outlook, Drive, Instagram). Dans <b>Mes pièces › En ligne</b>, filtre par statut (en vente, réservées, vendues) et, avec le menu à droite, par type (Vases, Tasses…), puis <b>Corriger</b>, et dans le menu ⋯ <b>Vendu hors site</b> et <b>Retirer du site</b>. Dans <b>Mes pièces › À valider</b>, <b>« Réanalyser »</b> refait la mesure si tu as ajouté une photo.</p>
 <div class="tip"><b>Comment l'ouvrir ?</b> Par le lien <b>« Ouvrir le back-office Respire »</b>, en bas de chaque mail du site : il ouvre une page de ton site, à l'adresse <b>respire-ceramique.fr/gestion</b>. Mets-le en favori : il vaut 6 mois, et chaque mail en contient un neuf. Ce lien est <b>personnel</b> : ne le transfère pas.</div>
 {foot()}</section>""")
 
@@ -241,6 +241,18 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <p>Un titre, un texte ou une <b>liste à cocher</b> (« ☑ Liste »), une couleur. 📌 épingle un post-it en haut. Sous chaque post-it : changer la couleur, ✎ modifier, <b>→✓ en faire une tâche</b>, 🗑 supprimer. Supprimé par erreur ? « Annuler » apparaît quelques secondes en bas de l'écran.</p>
 {foot()}</section>""")
 
+# Mails
+pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Tes mails</h2>
+<p class="lead">La boîte yara@respire-ceramique.fr, la même que dans Outlook (les mails envoyés à contact@ y arrivent aussi).</p>
+<div style="display:grid;grid-template-columns:1.25fr 1fr;gap:6mm;align-items:start"><div class="shot"><img src="ecrans/backoffice-mails-liste.png"></div><div class="shot"><img src="ecrans/backoffice-mails-lire.png"></div></div>
+<h3>La première fois</h3>
+<p>Ouvre <b>Mails</b> dans le menu et tape le <b>code à 4 chiffres</b> que Cyril t'a donné. Il n'est demandé qu'une fois par appareil (une fois sur le Mac, une fois sur le téléphone). Après 8 codes faux, la boîte se bloque un quart d'heure.</p>
+<h3>Lire et répondre</h3>
+<p>Les mails <b>non lus</b> sont en gras, avec un point bleu. La pastille <b>Mails</b> du menu les compte. Ouvrir un mail le marque comme lu, <b>dans Outlook aussi</b> : c'est la même boîte. <b>« Marquer non lu »</b> le remet en gras pour y revenir plus tard. Un mail qui parle d'une de tes réservations porte une étiquette, et le bouton <b>« Réservation de Léa »</b> l'ouvre directement.</p>
+<p><span class="btn bl">Répondre</span> ouvre un cadre de réponse : le message d'origine est cité dessous, et ta réponse part de yara@respire-ceramique.fr. Elle est rangée dans <b>Envoyés</b>, ici comme dans Outlook. <b>Écrire</b> sert à un nouveau mail. La petite trombone 📎 signale une pièce jointe : clique dessus pour la télécharger.</p>
+<div class="tip"><b>Pour le reste</b> (dossiers, transférer, supprimer, signature…), garde Outlook : <b>« Ouvrir Outlook »</b> est là pour ça. <b>Actualiser</b> va chercher les mails arrivés depuis que tu as ouvert l'écran.</div>
+{foot()}</section>""")
+
 # Sur le téléphone
 pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Sur ton téléphone</h2>
 <p class="lead">Le back-office s'installe comme une appli, avec son icône sur l'écran d'accueil.</p>
@@ -251,7 +263,7 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <ol class="legend">
 <li><span class="n">1</span><span>Ouvre le lien <b>« Ouvrir le back-office »</b> d'un mail Respire, dans <b>Chrome</b>.</span></li>
 <li><span class="n">2</span><span>Menu <b>⋮</b> en haut à droite, puis <b>« Installer l'appli »</b> (ou « Ajouter à l'écran d'accueil »).</span></li>
-<li><span class="n">3</span><span>L'icône <b>Atelier</b> apparaît sur ton écran d'accueil. Elle s'ouvre en plein écran, avec les onglets en bas : Aujourd'hui, Réservations, Mes pièces, Todo, et « Plus » pour les post-it et ce mode d'emploi.</span></li></ol>
+<li><span class="n">3</span><span>L'icône <b>Atelier</b> apparaît sur ton écran d'accueil. Elle s'ouvre en plein écran, avec les onglets en bas : Aujourd'hui, Réservations, Mes pièces, Todo, et « Plus » pour les mails, les post-it et ce mode d'emploi. La pastille de « Plus » compte tes mails non lus.</span></li></ol>
 <div class="tip">L'icône <b>ne périme pas</b> : ton téléphone garde ta clé d'accès et la renouvelle tout seul à chaque ouverture. Il suffit de l'ouvrir au moins une fois tous les 6 mois. Sinon, rouvre simplement le lien d'un mail récent.</div>
 <p>À l'ouverture, l'atelier affiche <b>aussitôt</b> ce que tu as vu la dernière fois, puis se met à jour en quelques secondes : un fin liseré rose et bleu passe en haut de l'écran pendant ce temps.</p>
 <div class="warn">Ton téléphone donne accès à la gestion du site : garde-le verrouillé. En cas de perte, préviens Cyril : il coupe tous les accès en un clic.</div>

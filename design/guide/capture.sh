@@ -35,6 +35,16 @@ var f=d.getElementById('pf');f.nom.value='Vase bleu nuit';f.type.value='vase';f.
 d.getElementById('gphotos').click();},1500)}</script></body></html>
 EOF
 VTB=20000 shot backoffice-ajout 1100,1300 "http://localhost:8787/_g.html"
+# onglet Mails (code 1234 du simulateur), sans animation
+U=$(python3 -c "import json;print(json.load(open('$E/urls.json'))['admin'])")
+for mode in liste lire; do
+  if [ $mode = lire ]; then OUV="setTimeout(function(){d.querySelector('[data-mail=\"3\"]').click()},2500);"; else OUV=""; fi
+  cat > site/_g.html <<EOF
+<!DOCTYPE html><html><body style="margin:0"><iframe id="f" src="$U&v=mails" style="width:1100px;height:1000px;border:0"></iframe>
+<script>document.getElementById('f').onload=function(){var d=this.contentDocument;var st=d.createElement('style');st.textContent='*{transition:none!important;animation:none!important}';d.head.appendChild(st);setTimeout(function(){var c=d.getElementById('mcode');if(c){c.value='1234';d.getElementById('mcodef').querySelector('button').click();}$OUV},1500)}</script></body></html>
+EOF
+  VTB=12000 shot backoffice-mails-$mode 1100,1000 "http://localhost:8787/_g.html"
+done
 rm -f site/_g.html
 .venv/bin/python -I - <<'EOF'
 from PIL import Image, ImageChops
@@ -48,5 +58,7 @@ im=Image.open(E+'backoffice.png'); im.crop((0,0,im.width,min(im.height,1300))).s
 for n,h in [('backoffice-todo',1400),('backoffice-postit',1440)]:  # sans le menu, pour tenir côte à côte
     im=Image.open(E+n+'.png'); im.crop((540,0,im.width,min(im.height,h))).save(E+n+'.png')
 im=Image.open(E+'backoffice-ajout.png'); im.crop((1160,0,im.width,1850)).save(E+'backoffice-ajout.png')
+im=Image.open(E+'backoffice-mails-liste.png'); im.crop((540,0,im.width,1120)).save(E+'backoffice-mails-liste.png')
+im=Image.open(E+'backoffice-mails-lire.png'); im.crop((1160,0,im.width,800)).save(E+'backoffice-mails-lire.png')
 print('captures ok')
 EOF
