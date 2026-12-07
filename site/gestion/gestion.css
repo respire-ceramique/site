@@ -422,7 +422,11 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 .mrow:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
 .mde { font-weight: 500; color: var(--i); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
 .mde i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--b); }
-.mrow.neuf .mde, .mrow.neuf .msuj { color: var(--b); font-weight: 700; }
+.mrow.neuf { background: var(--r); border-radius: 2px; padding-left: 12px; padding-right: 12px; }
+.mrow.neuf:hover { background: #ffb0cc; }
+.mrow.neuf .mde, .mrow.neuf .msuj { color: var(--i); font-weight: 700; }
+.mrow.neuf + .mrow { border-top-color: transparent; }
+.mrow.neuf + .mrow.neuf { margin-top: 4px; }
 .mdate { font-size: 12px; color: var(--g); white-space: nowrap; }
 .mrep { margin-right: 6px; color: var(--g); }
 .msuj { grid-column: 1 / -1; font-size: 14px; color: var(--g); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

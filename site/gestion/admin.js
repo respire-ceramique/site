@@ -174,7 +174,7 @@
     var a = f ? (f.dossier === "envoyes" ? f.a[0] : f.repondreA) : "", sujet = f ? (/^(re|tr|fwd?)\s*:/i.test(f.sujet) ? f.sujet : "Re: " + f.sujet) : "";
     return '<form id="menvf" class="menv" onsubmit="return false"><label>À<input id="mena" type="email" value="' + e(a) + '" autocomplete="email" required></label>' +
       '<label>Objet<input id="menobj" value="' + e(sujet) + '" maxlength="300" required></label><label>Message<textarea id="mentxt" rows="9" required></textarea></label>' +
-      (f ? '<p class="mnote">Ton message d\'origine sera cité en dessous, comme dans Outlook.</p>' : "") +
+      '<p class="mnote">Ta signature (logo, site, Instagram) est ajoutée en bas' + (f ? ", puis le message d'origine, comme dans Outlook." : ".") + "</p>" +
       '<div class="save"><button type="button" data-close>Annuler</button><button type="submit" class="go" id="menbtn">Envoyer</button></div></form>';
   }
   function envoyerMail() {

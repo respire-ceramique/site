@@ -171,7 +171,7 @@ async function envoyer(env, deps, d) {
   if (!texte.trim() || texte.length > 100000) throw new ErreurHttp(400, "Message vide ou trop long.");
   return avecImap(env, deps, async (im) => {
     const dos = await im.dossiers();
-    let enReponseA = null, references = null, cite = "";
+    let enReponseA = null, references = null, citation = null;
     if (d.reponse && d.reponse.uid) {
       await im.ouvrir(d.reponse.dossier === "envoyes" ? dos.envoyes : "INBOX", true);
       const m = await analyser(corpsDe(await im.uidFetch(d.reponse.uid, "UID BODY.PEEK[]")) || new Uint8Array(0));
@@ -179,9 +179,9 @@ async function envoyer(env, deps, d) {
       references = m.references || null;
       const de = adresse(m.from), quand = m.date ? new Date(m.date).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "long", timeStyle: "short" }) : "";
       const orig = (m.text || texteVu(m.html)).slice(0, 20000).replace(/\r/g, "");
-      cite = "\n\nLe " + quand + ", " + (de.nom && de.nom !== de.email ? de.nom + " <" + de.email + ">" : de.email) + " a écrit :\n" + orig.split("\n").map((l) => "> " + l).join("\n");
+      citation = { tete: "Le " + quand + ", " + (de.nom && de.nom !== de.email ? de.nom + " <" + de.email + ">" : de.email) + " a écrit :", texte: orig };
     }
-    const mail = construire({ deNom: env.MAIL_NOM || "Respire", de: env.MAIL_USER, a, sujet, texte: texte + cite, enReponseA, references });
+    const mail = construire({ deNom: env.MAIL_NOM || "Respire", de: env.MAIL_USER, a, sujet, texte, citation, enReponseA, references });
     await envoyerSmtp(deps.connect({ hostname: env.SMTP_HOST, port: Number(env.SMTP_PORT || 465) }, { secureTransport: env.SMTP_TLS === "off" ? "off" : "on" }),
       { user: env.MAIL_USER, pass: env.MAIL_PASS, de: env.MAIL_USER, a, octets: mail.octets });
     // copie dans « Envoyés » (Outlook la verra) et mail d'origine marqué « répondu »

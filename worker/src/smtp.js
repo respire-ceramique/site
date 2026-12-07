@@ -18,7 +18,7 @@ export async function envoyerSmtp(sock, { user, pass, de, a, octets }) {
     await f.ecrire("MAIL FROM:<" + de + ">\r\n"); await attendre(f, 250);
     await f.ecrire("RCPT TO:<" + a + ">\r\n"); await attendre(f, 25);
     await f.ecrire("DATA\r\n"); await attendre(f, 354);
-    // points en début de ligne doublés (RFC 5321) ; le corps est en base64, l'en-tête n'en a pas
+    // points en début de ligne doublés (RFC 5321) 
     const txt = new TextDecoder().decode(octets).replace(/\r\n\./g, "\r\n..");
     await f.ecrire(txt + (txt.endsWith("\r\n") ? "" : "\r\n") + ".\r\n"); await attendre(f, 250);
     await f.ecrire("QUIT\r\n");

@@ -295,6 +295,7 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   const env1 = (await mp("/envoyer", { a: "lea@exemple.fr", sujet: "Re: Le vase bleu", texte: "Samedi c'est parfait.", reponse: { dossier: "boite", uid: 3 } }, ses)).j;
   const smtp = await call("simSmtp");
   assert(env1.ok && smtp.length === 1 && smtp[0].a === "lea@exemple.fr" && /In-Reply-To: <m5@exemple\.fr>/.test(smtp[0].raw), "réponse envoyée par SMTP, dans le fil");
+  assert(/multipart\/alternative/.test(smtp[0].raw) && /signature-logo\.png/.test(smtp[0].raw) && /Saint-Didier/.test(smtp[0].raw.replace(/=\r\n/g, "")) && /> Je passe samedi/.test(smtp[0].raw.replace(/=\r\n/g, "")), "mail signé (texte + HTML), message d'origine cité");
   const envs = (await mp("/liste", { dossier: "envoyes" }, ses)).j, l3 = (await mp("/liste", {}, ses)).j;
   assert(envs.messages[0].sujet === "Re: Le vase bleu" && l3.messages[0].repondu, "copie dans Envoyés, mail d'origine marqué répondu");
   assert((await mp("/ranger", { uid: 1, ou: "effacer" }, ses)).status === 400, "rangement inconnu refusé");
