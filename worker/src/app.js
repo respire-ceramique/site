@@ -63,6 +63,22 @@ function texteVu(html) {
 async function analyser(octets) { return PostalMime.parse(octets, { attachmentEncoding: "arraybuffer" }); }
 const pjsDe = (m) => (m.attachments || []).filter((a) => !(a.disposition === "inline" && a.contentId) || !a.mimeType || !/^image\//.test(a.mimeType));
 
+/** Images intégrées au mail (« cid: ») -> images data: affichables, dans la limite de 6 Mo en tout. */
+function avecImages(html, pieces) {
+  let reste = 6e6;
+  for (const p of pieces || []) {
+    if (!p.contentId || !/^image\//i.test(p.mimeType || "") || !p.content) continue;
+    const id = String(p.contentId).replace(/^<|>$/g, ""), taille = p.content.byteLength;
+    if (!id || taille > reste) continue;
+    const motif = new RegExp("cid:" + id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+    if (!motif.test(html)) continue;
+    reste -= taille;
+    const uri = "data:" + p.mimeType + ";base64," + b64(new Uint8Array(p.content));
+    html = html.replace(motif, () => uri);
+  }
+  return html;
+}
+
 /* ---------- Actions ---------- */
 
 async function session(env, deps, d) {
@@ -103,7 +119,7 @@ async function lire(env, deps, d) {
     await im.ouvrir(await nomDossier(im, d.dossier), true);
     const o = await im.uidFetch(d.uid, "UID FLAGS BODY[]");  // BODY[] (sans PEEK) : le serveur le marque lu, Outlook aussi
     const m = await analyser(corpsDe(o) || new Uint8Array(0)), de = adresse(m.from), rep = adresse(m.replyTo && m.replyTo[0]);
-    const html = m.html && m.html.length < 600000 ? m.html : null;
+    const html = m.html && m.html.length < 600000 ? avecImages(m.html, m.attachments) : null;
     return {
       uid: Number(o.UID), de: de.nom, email: de.email, a: (m.to || []).map((x) => adresse(x).email), cc: (m.cc || []).map((x) => adresse(x).email),
       sujet: m.subject || "(sans objet)", date: m.date || null, texte: (m.text || texteVu(m.html)).slice(0, 100000), html,
@@ -118,6 +134,20 @@ async function marquer(env, deps, d) {
     await im.ouvrir(await nomDossier(im, d.dossier), true);
     await im.drapeau(d.uid, !!d.lu, "\\Seen");
     return { uid: Number(d.uid), lu: !!d.lu, nonLus: await im.nonLus("INBOX") };
+  });
+}
+
+/** Archiver ou mettre à la corbeille (jamais d'effacement définitif). */
+async function ranger(env, deps, d) {
+  if (d.ou !== "archive" && d.ou !== "corbeille") throw new ErreurHttp(400, "Rangement inconnu.");
+  return avecImap(env, deps, async (im) => {
+    let dos = await im.dossiers();
+    if (!dos[d.ou]) { await im.creer(d.ou === "archive" ? "Archive" : "Trash"); dos = await im.dossiers(); }
+    const dest = dos[d.ou] || (d.ou === "archive" ? "Archive" : "Trash");
+    await im.ouvrir(d.dossier === "envoyes" ? dos.envoyes : "INBOX", true);
+    await im.uidFetch(d.uid, "UID");
+    await im.deplacer(d.uid, dest);
+    return { uid: Number(d.uid), ou: d.ou, nonLus: await im.nonLus("INBOX") };
   });
 }
 
@@ -161,7 +191,7 @@ async function envoyer(env, deps, d) {
   });
 }
 
-const ACTIONS = { "/session": [session, false], "/liste": [liste, true], "/lire": [lire, true], "/lu": [marquer, true], "/pj": [pieceJointe, true], "/envoyer": [envoyer, true] };
+const ACTIONS = { "/session": [session, false], "/liste": [liste, true], "/lire": [lire, true], "/lu": [marquer, true], "/pj": [pieceJointe, true], "/ranger": [ranger, true], "/envoyer": [envoyer, true] };
 
 export async function handle(req, env, deps, base = "") {
   const origine = req.headers.get("Origin") || "";

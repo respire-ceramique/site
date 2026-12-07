@@ -107,18 +107,43 @@ export class Imap {
     await this.f.fermer();
   }
 
-  /** Dossiers : { boite: "INBOX", envoyes: "<nom du dossier des envoyés>" } */
+  /** Dossiers : { boite, envoyes, corbeille, archive } (attributs spéciaux d'abord, sinon les noms courants ; null si absent). */
   async dossiers() {
+    if (this._dos) return this._dos;
     const l = await this.cmd('LIST "" "*"');
-    let envoyes = null, secours = null;
+    const spe = {}, noms = [];
     for (const t of l) {
       if (t[1] !== "LIST") continue;
       const attrs = (t[2] || []).map((x) => String(x).toLowerCase()), nom = t[4];
       if (typeof nom !== "string") continue;
-      if (attrs.includes("\\sent")) envoyes = nom;
-      else if (!secours && /(^|[./])(sent|envoy|&AMk-l&AOk-ments envoy)/i.test(nom)) secours = nom;
+      noms.push(nom);
+      for (const k of ["sent", "trash", "archive"]) if (attrs.includes("\\" + k) && !spe[k]) spe[k] = nom;
     }
-    return { boite: "INBOX", envoyes: envoyes || secours || "Sent" };
+    const parNom = (re) => noms.find((n) => re.test(n.split(/[./]/).pop())) || null;
+    this._dos = {
+      boite: "INBOX",
+      envoyes: spe.sent || parNom(/^(sent|sent items|sent messages|envoy|&AMk-l&AOk-ments envoy)/i) || "Sent",
+      corbeille: spe.trash || parNom(/^(trash|deleted items|deleted messages|corbeille|&AMk-l&AOk-ments supprim)/i),
+      archive: spe.archive || parNom(/^(archive|archives)$/i),
+    };
+    return this._dos;
+  }
+  async capacites() {
+    if (!this._cap) {
+      const l = await this.cmd("CAPABILITY");
+      this._cap = new Set();
+      for (const t of l) if (t[1] === "CAPABILITY") t.slice(2).forEach((x) => this._cap.add(String(x).toUpperCase()));
+    }
+    return this._cap;
+  }
+  async creer(nom) { await this.cmd("CREATE " + q(nom)); this._dos = null; }
+  /** Déplace un mail du dossier ouvert (en écriture) vers `dest` : MOVE si possible, sinon copie + effacement. */
+  async deplacer(uid, dest) {
+    const u = Number(uid), cap = await this.capacites();
+    if (cap.has("MOVE")) return void (await this.cmd("UID MOVE " + u + " " + q(dest)));
+    await this.cmd("UID COPY " + u + " " + q(dest));
+    await this.drapeau(u, true, "\\Deleted");
+    await this.cmd(cap.has("UIDPLUS") ? "UID EXPUNGE " + u : "EXPUNGE");
   }
   /** Ouvre un dossier ; renvoie le nombre de messages. */
   async ouvrir(nom, ecriture) {

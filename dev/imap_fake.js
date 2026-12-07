@@ -20,7 +20,7 @@ const mois = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oc
 function internal(d) { const p = (n) => String(n).padStart(2, "0"); return `${p(d.getUTCDate())}-${mois[d.getUTCMonth()]}-${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())} +0000`; }
 
 function creerBoite() {
-  const b = { INBOX: { next: 1, msgs: [] }, Sent: { next: 1, msgs: [] } };
+  const b = { INBOX: { next: 1, msgs: [] }, Sent: { next: 1, msgs: [], attr: "\\Sent" }, Corbeille: { next: 1, msgs: [], attr: "\\Trash" } };
   b.ajouter = (dossier, raw, flags, date) => { const f = b[dossier]; f.msgs.push({ uid: f.next++, flags: new Set(flags || []), raw: Buffer.from(raw), date: date || new Date() }); };
   return b;
 }
@@ -63,7 +63,14 @@ function serveurImap(port, boite, user, pass) {
         return u === user && p === pass ? ok("connecte") : no("[AUTHENTICATIONFAILED] identifiants invalides");
       }
       if (cmd === "LOGOUT") { w("* BYE au revoir\r\n"); ok(); return sock.end(); }
-      if (cmd === "LIST") { w('* LIST (\\HasNoChildren) "/" "INBOX"\r\n* LIST (\\HasNoChildren \\Sent) "/" "Sent"\r\n'); return ok(); }
+      if (cmd === "LIST") { for (const [n, f] of Object.entries(B())) if (f && f.msgs) w(`* LIST (\\HasNoChildren${f.attr ? " " + f.attr : ""}) "/" "${n}"\r\n`); return ok(); }
+      if (cmd === "CAPABILITY") { w("* CAPABILITY IMAP4rev1 MOVE UIDPLUS\r\n"); return ok(); }
+      if (cmd === "CREATE") { const n = args.replace(/"/g, ""); if (B()[n]) return no("existe deja"); B()[n] = { next: 1, msgs: [] }; return ok(); }
+      if (cmd === "MOVE" && uid) {
+        const mm = args.match(/^(\d+)\s+"?([^"]+)"?$/), f = mm && dossier(mm[2]), x = sel && mm ? sel.msgs.findIndex((y) => String(y.uid) === mm[1]) : -1;
+        if (!f || x < 0) return no("deplacement impossible");
+        const [m] = sel.msgs.splice(x, 1); f.msgs.push({ ...m, uid: f.next++ }); w(`* ${x + 1} EXPUNGE\r\n`); return ok();
+      }
       if (cmd === "STATUS") {
         const n = (args.match(/^"?([^"\s]+)"?/) || [])[1], f = dossier(n);
         if (!f) return no("dossier inconnu");
@@ -146,7 +153,8 @@ function demo(now) {
   const texte = (t) => ["Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: 8bit", "", t];
   b.ajouter("INBOX", mail({ id: "m3", de: "Paul <paul@exemple.fr>", sujet: "Commande de bols", date: il(50), corps: texte("Bonjour Yara,\r\n\r\nFaites-vous des bols sur commande ? Il m'en faudrait 6, plutôt dans les bleus.\r\n\r\nPaul") }), ["\\Seen", "\\Answered"], il(50));
   b.ajouter("INBOX", mail({ id: "m4", de: "=?UTF-8?B?TWFyY2jDqSBkZXMgY3LDqWF0ZXVycw==?= <contact@marche-createurs.fr>", a: "contact@respire-ceramique.fr", sujet: "=?UTF-8?B?U3RhbmQgYXUgbWFyY2jDqSBkZSBOb8OrbA==?=", date: il(30),
-    corps: ['Content-Type: multipart/mixed; boundary="xx"', "", "--xx", "Content-Type: text/html; charset=utf-8", "", "<p>Bonjour,</p><p>Il reste <b>deux stands</b> pour le march&eacute; du 20 d&eacute;cembre. Le dossier est en pi&egrave;ce jointe.</p>",
+    corps: ['Content-Type: multipart/mixed; boundary="xx"', "", "--xx", "Content-Type: text/html; charset=utf-8", "", "<p>Bonjour,</p><p>Il reste <b>deux stands</b> pour le march&eacute; du 20 d&eacute;cembre. Le dossier est en pi&egrave;ce jointe.</p><p><img src=\"cid:plan-stand@exemple\" alt=\"plan\"></p>",
+      "--xx", "Content-Type: image/png", "Content-ID: <plan-stand@exemple>", "Content-Disposition: inline", "Content-Transfer-Encoding: base64", "", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
       "--xx", 'Content-Type: application/pdf; name="dossier-stand.pdf"', 'Content-Disposition: attachment; filename="dossier-stand.pdf"', "Content-Transfer-Encoding: base64", "", Buffer.from("%PDF-1.4 faux dossier").toString("base64"), "--xx--"] }), [], il(30));
   b.ajouter("INBOX", mail({ id: "m5", de: "Léa Martin <lea@exemple.fr>", sujet: "Le vase bleu", date: il(2), corps: texte("Bonjour Yara,\r\n\r\nJe passe samedi vers 10 h pour le vase, ça vous va ?\r\n\r\nLéa") }), [], il(2));
   b.ajouter("Sent", mail({ id: "s1", de: "Yara <yara@respire-ceramique.fr>", a: "Paul <paul@exemple.fr>", sujet: "Re: Commande de bols", date: il(45), corps: texte("Oui, avec plaisir ! Je vous envoie des photos des bleus.") }), ["\\Seen"], il(45));

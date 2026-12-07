@@ -166,8 +166,8 @@
       '<div class="mh"><b>' + e(f.de || f.email) + "</b>" + (f.de && f.de !== f.email ? "<span>" + e(f.email) + "</span>" : "") + "<time>" + quandMail(f.date, true) + "</time></div>" +
       '<div class="ma">À ' + e(f.a.join(", ")) + (f.cc.length ? " · Cc " + e(f.cc.join(", ")) : "") + "</div>" + corps +
       (f.pj.length ? '<div class="mpjs">' + f.pj.map(function (p) { return '<button type="button" data-mpj="' + p.i + '">' + svg("pj") + e(p.nom) + " <small>" + Math.max(1, Math.round(p.taille / 1024)) + " Ko</small></button>"; }).join("") + "</div>" : "") +
-      (ecrire ? formMail(f) : '<div class="save mact"><button type="button" class="go" data-mact="repondre">Répondre</button>' + (f.dossier === "boite" ? '<button type="button" data-mact="nonlu">Marquer non lu</button>' : "") +
-        (r ? '<button type="button" data-view="resa">Réservation de ' + e(r.prenom) + "</button>" : "") + '<a href="' + e(L.mail) + '">Ouvrir Outlook</a></div>'));
+      (ecrire ? formMail(f) : '<div class="save mact"><button type="button" class="go" data-mact="repondre">Répondre</button>' + (f.dossier === "boite" ? '<button type="button" data-mact="nonlu">Marquer non lu</button><button type="button" data-mact="archive">Archiver</button>' : "") +
+        '<button type="button" data-mact="corbeille">Supprimer</button>' + (r ? '<button type="button" data-view="resa">Réservation de ' + e(r.prenom) + "</button>" : "") + '<a href="' + e(L.mail) + '">Ouvrir Outlook</a></div>'));
     $("panel").dataset.mcle = f.dossier + ":" + f.uid;
   }
   function formMail(f) {
@@ -287,8 +287,8 @@
     var L = D.liens || {};
     return hello(JOURS[now.getDay()] + " " + now.getDate() + " " + MOIS[now.getMonth()], sous) +
       '<div class="cards"><div class="col">' +
-      '<section class="card"><div class="card-h"><h2>À faire<span class="sub">les plus urgentes d\'abord</span></h2></div>' + todo + "</section>" + carteTodo() + '</div><div class="col">' + carteMails() +
-      '<section class="card"><div class="card-h"><h2>Dépôts en cours<span class="sub">ce qui arrive</span></h2><button class="lnk" data-view="depots">Tout voir ›</button></div>' + dep + "</section>" +
+      '<section class="card"><div class="card-h"><h2>À faire<span class="sub">les plus urgentes d\'abord</span></h2></div>' + todo + "</section>" + carteTodo() +
+      '<section class="card"><div class="card-h"><h2>Dépôts en cours<span class="sub">ce qui arrive</span></h2><button class="lnk" data-view="depots">Tout voir ›</button></div>' + dep + "</section>" + '</div><div class="col">' + carteMails() +
       '<section class="card"><div class="card-h"><h2>La boutique</h2><button class="lnk" data-view="enligne">Mes pièces ›</button></div>' +
       '<div class="stats"><button type="button" data-stat="publiee"><b>' + D.stats.enVente + "</b><span>en vente</span></button>" +
       '<button type="button" data-stat="resa"><b>' + D.stats.reservees + "</b><span>réservation" + (D.stats.reservees > 1 ? "s" : "") + " en cours</span></button>" +
@@ -802,6 +802,14 @@
           var x = LISTES.boite && LISTES.boite.messages.filter(function (y) { return y.uid === mc.uid; })[0]; if (x) x.lu = false;
           if (LISTES.boite) LISTES.boite.nonLus = r.nonLus; closePanel(); draw(); toast("Marqué non lu (dans Outlook aussi).");
         });
+      }
+      else if ((act === "archive" || act === "corbeille") && mailCourant) {
+        var mr = mailCourant; ma.disabled = true;
+        mailApi("/ranger", { dossier: mr.dossier, uid: mr.uid, ou: act }, function (r) {
+          var l = LISTES[mr.dossier]; if (l) { l.messages = l.messages.filter(function (y) { return y.uid !== mr.uid; }); if (l.total) l.total--; }
+          if (LISTES.boite) LISTES.boite.nonLus = r.nonLus; mailCourant = null; closePanel(); draw();
+          toast(act === "archive" ? "Archivé (dans Outlook aussi : dossier Archive)." : "Mis à la corbeille (récupérable dans Outlook, dossier Éléments supprimés).");
+        }, function (er) { ma.disabled = false; toast(er.message, true); });
       }
       return;
     }
