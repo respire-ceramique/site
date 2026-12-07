@@ -37,6 +37,7 @@ for n in ['mail-validation','mail-reservation','mail-rappel','corriger','publier
     bb=ImageChops.difference(im,bg).getbbox()
     if bb: im=im.crop((0,0,im.width,min(im.height,bb[3]+40)))
     im.save(E+n+'.png')
+im=Image.open(E+'backoffice.png'); im.crop((0,0,im.width,min(im.height,1300))).save(E+'backoffice.png')
 im=Image.open(E+'backoffice-ajout.png'); im.crop((1160,0,im.width,1850)).save(E+'backoffice-ajout.png')
 print('captures ok')
 EOF

@@ -74,10 +74,12 @@ function actionInfo(op, id, sig) {
   if (!OPS[op]) throw new Error('Action inconnue.');
   checkSig_(op, id, sig);
   var o = { op: op, label: OPS[op].label, titre: op === 'publish' ? 'Publier ?' : (op === 'sold' ? 'Vendue ?' : 'Annuler la réservation ?') };
-  if (op === 'publish') {
-    var p = get_('Pieces', id);
+  if (op === 'publish' || op === 'price') {
+    var at = op === 'price' ? splitPrice_(id) : null;
+    var p = get_('Pieces', at ? at.id : id);
     if (!p) throw new Error('Pièce inconnue.');
-    o.piece = title_(p); o.details = [dimsText_(p), p.prix ? p.prix + ' €' : ''].filter(String).join(' · ');
+    if (at) { o.titre = 'Publier à ' + at.prix + ' € ?'; o.label = 'Publier à ' + at.prix + ' €'; }
+    o.piece = title_(p); o.details = [dimsText_(p), at ? at.prix + ' €' : (p.prix ? p.prix + ' €' : '')].filter(String).join(' · ');
     o.texte = p.description || ''; o.photo = json_(p.photos, []).length ? dataUri_(json_(p.photos, [])[0]) : '';
   } else {
     var r = get_('Reservations', id);
@@ -99,6 +101,8 @@ function correctData(id, sig) {
 
 var OPS = {
   publish: { label: 'Publier cette pièce', color: '#2f7d4a', run: function (id) { return publish_(id); } },
+  // publier à un autre prix de la grille, depuis le mail « à valider » : id = « pièce@prix », le prix est donc signé
+  price: { label: 'Publier', color: '#2f7d4a', run: function (id) { return publishAtPrice_(id); } },
   cancel: { label: 'Annuler la réservation', color: '#a33b3b', run: function (id, o) { return cancel_(id, o && o.notify); } },
   sold: { label: 'Confirmer : vendue', color: '#2f7d4a', run: function (id) { return sold_(id); } }
 };
@@ -189,4 +193,23 @@ function correctPage_(id, sig) {
     '.withFailureHandler(function(e){var el=document.getElementById("msg");el.className="msg err";el.textContent=e.message;btns.forEach(function(x){x.disabled=false})})' +
     '.saveCorrection(' + JSON.stringify(id) + ',' + JSON.stringify(sig) + ',d,b.getAttribute("data-pub")==="1")}});</script>';
   return page_('Corriger : ' + title_(p), body);
+}
+
+function splitPrice_(token) {
+  var k = String(token).lastIndexOf('@');
+  var prix = Number(String(token).slice(k + 1));
+  if (k < 1 || !(prix > 0 && prix < 10000)) throw new Error('Prix invalide.');
+  return { id: String(token).slice(0, k), prix: prix };
+}
+/** Bouton « Publier à 17 € » du mail « à valider » : le prix choisi, puis la publication. */
+function publishAtPrice_(token) {
+  var at = splitPrice_(token);
+  withLock_(function () {
+    var p = get_('Pieces', at.id);
+    if (!p) throw new Error('Pièce inconnue.');
+    if (p.statut !== 'proposee') return;
+    var a = json_(p.analyse, {}); a.prix_explication = 'choisi dans le mail';
+    update_('Pieces', p, { prix: at.prix, analyse: a });
+  });
+  return publish_(at.id);
 }

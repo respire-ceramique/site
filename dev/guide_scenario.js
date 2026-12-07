@@ -31,7 +31,7 @@ const mailFile = (m, name) => {
   const tasse = ids.find((k) => k.startsWith("tasse"));
   await post("/exec", { action: "reserve", pieceId: tasse, prenom: "Léa", contact: "lea@exemple.fr", message: "Bonjour ! Je peux passer la chercher samedi matin ?" });
   await post("/exec", { action: "notify", pieceId: tasse, email: "marc@exemple.fr" });
-  const resa = st().outbox.find((m) => /Réservation de Léa : Tasse/.test(m.subject));
+  const resa = st().outbox.find((m) => /Léa a eu un coup de cœur pour .*Tasse/i.test(m.subject));
   mailFile(resa, "mail-reservation");
   urls.vendue = links(resa).find((l) => /op=sold/.test(l));
   urls.annuler = links(resa).find((l) => /op=cancel/.test(l));

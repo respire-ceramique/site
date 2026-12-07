@@ -7,23 +7,32 @@
 <meta name="referrer" content="no-referrer">
 <title>Respire · back-office</title>
 <link rel="icon" href="../assets/img/favicon.png">
-<link rel="stylesheet" href="gestion.css?v=1">
+<link rel="stylesheet" href="gestion.css?v=4">
 </head>
-<body>
-<header>
-  <img src="../assets/img/logo-respire.jpg" alt="">
-  <h1>Back-office</h1>
-  <button class="add" id="add">+ Ajouter une pièce</button>
-  <a href="../guide.pdf" target="_blank">Mode d'emploi</a>
-  <a href="../" target="_blank">Voir le site</a>
-</header>
-<nav id="tabs"></nav>
-<main id="m"><p class="empty">Chargement…</p></main>
+<body class="bo">
+<div class="splash" id="splash" role="status" aria-live="polite">
+  <div class="splash-in">
+    <img src="../assets/img/logo-respire.jpg" alt="Respire" width="132" height="132">
+    <p id="splash-msg">Ouverture de l'atelier…</p>
+  </div>
+</div>
+
+<div class="shell">
+<nav class="side" id="side" aria-label="Menu du back-office">
+  <a class="brand" href="#" data-view="jour"><img src="../assets/img/logo-respire.jpg" alt="" width="48" height="48"><span><small>ATELIER</small>Respire</span></a>
+  <div class="nav" id="nav"></div>
+  <div class="side-foot">
+    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Chercher une pièce, un prénom…" aria-label="Chercher une pièce ou un prénom"></label>
+    <div class="veille" id="veille"></div>
+  </div>
+</nav>
+<main class="main" id="m"></main>
+</div>
+
 <div class="veil" id="veil"></div>
 <aside class="panel" id="panel" aria-hidden="true"></aside>
 <div class="toast" id="toast"></div>
-
 <script src="../assets/config.js"></script>
-<script src="admin.js?v=2"></script>
+<script src="admin.js?v=4"></script>
 </body>
 </html>

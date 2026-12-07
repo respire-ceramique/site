@@ -25,11 +25,13 @@ function adminFooter_() {
 
 /** À lancer depuis l'éditeur : envoie à Yara un lien vers son back-office. */
 function sendAdminLink() {
-  send_(adminEmail_(), 'Respire · ton back-office', layout_(
-    '<h2 style="margin:0 0 12px">Ton back-office Respire</h2>' +
-    '<p>Toutes les réservations, les pièces à valider et le stock sur une seule page. Les mêmes actions que dans les mails (Publier, Vendue, Annuler…), en plus pratique quand il y a beaucoup à faire.</p>' +
-    button_('Ouvrir le back-office', adminUrl_(), '#2442ce') +
-    '<p style="color:#888;font-size:13px">Ce lien est personnel : ne le transfère pas. Un lien à jour figure aussi en bas de chaque mail Respire.</p>'));
+  send_(adminEmail_(), 'Respire · ton back-office', mShell_({
+    preheader: 'Réservations, pièces à valider, dépôts : tout sur une seule page.',
+    label: 'Ton back-office', fond: 'bleu', titre: 'Ton back-office Respire',
+    intro: 'Toutes les réservations, les pièces à valider et le stock sur une seule page, avec le mode d\'emploi intégré.',
+    corps: '<div style="text-align:center;padding:18px 0 0">' + mBtn_('Ouvrir le back-office', adminUrl_()) + '</div>' +
+      '<p style="text-align:center;color:' + M_.gris + ';font-size:13px;margin:14px 0 0">Ce lien est personnel : ne le transfère pas. Un lien à jour figure aussi en bas de chaque mail Respire.</p>'
+  }));
   return 'Lien envoyé à ' + adminEmail_();
 }
 
@@ -96,7 +98,29 @@ function adminData(t) {
     }
     return o;
   });
-  return { reservations: reservations, aValider: aValider, enLigne: enLigne, enCours: enCours, site: CFG.SITE_URL };
+  // Accueil : chiffres de la boutique et dernières nouvelles (7 derniers jours)
+  var debutMois = new Date(NOW); debutMois.setDate(1); debutMois.setHours(0, 0, 0, 0);
+  var stats = { enVente: enLigne.filter(function (p) { return p.statut === 'publiee'; }).length,
+    reservees: reservations.length,
+    vendusMois: resas.filter(function (r) { return r.statut === 'vendue' && r.closLe && date_(r.closLe) >= debutMois; }).length +
+      pieces.filter(function (p) { return p.statut === 'vendue' && p.majLe && date_(p.majLe) >= debutMois && !resas.some(function (r) { return r.pieceId === p.id && r.statut === 'vendue'; }); }).length };
+  var semaine = NOW - 7 * 86400000, activite = [];
+  resas.forEach(function (r) {
+    var p = byId[r.pieceId]; if (!p) return;
+    if (r.creeLe && date_(r.creeLe) >= semaine) activite.push({ t: date_(r.creeLe).getTime(), qui: r.prenom, quoi: 'a eu un coup de cœur pour ' + titrePhrase_(p) });
+    if (r.statut === 'vendue' && r.closLe && date_(r.closLe) >= semaine) activite.push({ t: date_(r.closLe).getTime(), qui: title_(p), quoi: 'vendue à ' + r.prenom });
+  });
+  pieces.forEach(function (p) {
+    if (p.publieLe && date_(p.publieLe) >= semaine && ['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0) activite.push({ t: date_(p.publieLe).getTime(), qui: title_(p), quoi: 'mise en ligne' });
+  });
+  all_('Alertes').forEach(function (a) {
+    var p = byId[a.pieceId]; if (p && a.creeLe && date_(a.creeLe) >= semaine) activite.push({ t: date_(a.creeLe).getTime(), qui: 'Quelqu\'un', quoi: 'attend que ' + titrePhrase_(p) + ' se libère' });
+  });
+  activite.sort(function (a, b) { return b.t - a.t; });
+  var drive = ''; try { drive = DriveApp.getFolderById(prop_('INBOX_ID')).getParents().next().getUrl(); } catch (e) { /* hors Drive */ }
+  return { reservations: reservations, aValider: aValider, enLigne: enLigne, enCours: enCours, site: CFG.SITE_URL,
+    stats: stats, activite: activite.slice(0, 6), maintenant: NOW, lastScan: Number(prop_('LAST_SCAN')) || null,
+    liens: { drive: drive, mail: 'https://webmail.amen.fr', instagram: 'https://www.instagram.com/respire.ceramique/' } };
 }
 
 /** Actions du back-office : les mêmes fonctions que les boutons des mails. */
@@ -110,6 +134,7 @@ function adminAction(t, op, id, opts) {
     case 'retire': return retire_(id);
     case 'analyse': return analyseNow_(id);
     case 'reanalyse': return reanalyse_(id);
+    case 'price': return publishAtPrice_(id);
   }
   throw new Error('Action inconnue.');
 }
