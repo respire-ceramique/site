@@ -1,0 +1,21 @@
+name = "respire-mail"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+IMAP_HOST = "mail-fr.securemail.pro"
+IMAP_PORT = "993"
+SMTP_HOST = "smtp-fr.securemail.pro"
+SMTP_PORT = "465"
+MAIL_USER = "yara@respire-ceramique.fr"
+MAIL_NOM = "Yara · Respire"
+ORIGINES = "https://respire-ceramique.fr,https://www.respire-ceramique.fr"
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx5sY3tkEifk12lhe20Ggt-56_XnTZKuY0uX73SysPTlxPI9wpe9SapVWY0AAiyYSI/exec"
+
+# Secrets (wrangler secret put) : MAIL_PASS (mot de passe de la boîte), MAIL_CODE (code à 4 chiffres), SESSION_KEY (clé aléatoire)
+# KV « ESSAIS » : compteur d'essais de code
+[[kv_namespaces]]
+binding = "ESSAIS"
+id = "05476c5a85364195ba12b6da5ccd599b"

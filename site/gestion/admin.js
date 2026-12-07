@@ -17,7 +17,9 @@
     depots: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>', guide: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/>',
     todo: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>', postit: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/>',
     plus: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
-    site: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'
+    site: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
+    mails: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>',
+    pj: '<path d="M20 12.5 12.5 20a5 5 0 0 1-7-7L13 5.5a3.3 3.3 0 0 1 4.7 4.7l-7.5 7.5a1.7 1.7 0 0 1-2.4-2.4l6.8-6.8"/>'
   };
   // Menu latéral repliable (petites flèches), réglage gardé dans ce navigateur
   function mini(on) { document.body.classList.toggle("side-mini", on); var b = $("side-toggle"); if (b) { b.setAttribute("aria-label", on ? "Déplier le menu" : "Replier le menu"); b.title = b.getAttribute("aria-label"); } try { localStorage.setItem("respire-menu-mini", on ? "1" : ""); } catch (x) { /* navigation privée */ } }
@@ -64,11 +66,125 @@
       garde(T); gardeD(d);
       if (lienT) history.replaceState(null, "", location.pathname + location.hash.replace(/([#&])t=[^&]*&?/, "$1").replace(/[#&]$/, ""));
       redessine(); splashOff(); veilleMaj(false);
+      chargerMails("boite");
     }, function (er) {
-      if (!lienT && /invalide|expiré/i.test(er.message)) { garde(""); try { localStorage.removeItem(CLE_D); } catch (x) { /* navigation privée */ } }
+      if (!lienT && /invalide|expiré/i.test(er.message)) { garde(""); try { localStorage.removeItem(CLE_D); } catch (x) { /* navigation privée */ } oublieSession(); }
       if ($("splash")) { $("splash-msg").innerHTML = "L'atelier n'a pas pu s'ouvrir.<div class=err>" + e(er.message) + "</div>"; return; }
       veilleMaj(false); toast(er.message, true);
     });
+  }
+  /* ---------- Mails : la vraie boîte Respire (Amen), par le service mail (IMAP/SMTP) ----------
+     Lu / non lu, envoyés : tout est sur le serveur de mail, donc identique à Outlook. Code à 4 chiffres une fois par appareil. */
+  var CLE_MS = "respire-mail-session", CLE_M = "respire-atelier-boite", MS = "", LISTES = { boite: null, envoyes: null }, mailsDossier = "boite", mailsErr = "", mailCourant = null;
+  try { MS = localStorage.getItem(CLE_MS) || ""; var cm = JSON.parse(localStorage.getItem(CLE_M) || "null"); if (cm && Array.isArray(cm.messages)) LISTES.boite = cm; localStorage.removeItem("respire-atelier-mails"); } catch (x) { /* navigation privée */ }
+  var MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+  function mailBranche() { return !!(window.RESPIRE && window.RESPIRE.mail); }
+  function oublieSession() { MS = ""; try { localStorage.removeItem(CLE_MS); localStorage.removeItem(CLE_M); } catch (x) { /* navigation privée */ } LISTES = { boite: null, envoyes: null }; }
+  function mailApi(chemin, data, ok, ko, brut) {
+    ko = ko || function (er) { toast(er.message, true); };
+    if (!mailBranche()) return ko(new Error("La boîte mail n'est pas encore branchée."));
+    fetch(window.RESPIRE.mail + chemin, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + MS }, body: JSON.stringify(data || {}) })
+      .then(function (r) { return brut && r.ok ? r.blob().then(function (bl) { return { bl: bl }; }) : r.json(); })
+      .then(function (j) {
+        if (j.bl) return ok(j.bl);
+        if (j.ok) return ok(j);
+        if (j.session === false) { oublieSession(); redessine(); }
+        ko(new Error(j.error || "Erreur du service mail."));
+      }, function () { ko(new Error("Le service mail ne répond pas : vérifie ta connexion et réessaie.")); });
+  }
+  function nonLus() { return LISTES.boite ? LISTES.boite.nonLus || 0 : 0; }
+  function chargerMails(dossier, plus) {
+    if (!MS || !mailBranche()) return;
+    dossier = dossier || "boite";
+    var l = LISTES[dossier];
+    mailApi("/liste", { dossier: dossier, decalage: plus && l ? l.messages.length : 0 }, function (r) {
+      mailsErr = "";
+      if (plus && l) { l.messages = l.messages.concat(r.messages); l.suite = r.suite ? r.suite : 0; l.nonLus = r.nonLus; } else LISTES[dossier] = r;
+      if (LISTES.boite) LISTES.boite.nonLus = r.nonLus;
+      if (dossier === "boite") { try { localStorage.setItem(CLE_M, JSON.stringify({ nonLus: r.nonLus, messages: LISTES.boite.messages.slice(0, 30), suite: LISTES.boite.suite })); } catch (x) { /* plein */ } }
+      redessine();
+    }, function (er) { mailsErr = er.message; redessine(); });
+  }
+  function quandMail(iso, long) {
+    if (!iso) return "";
+    var d = new Date(iso), hm = d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2);
+    var j = Math.round((new Date(new Date().toDateString()) - new Date(d.toDateString())) / 86400000);
+    if (j <= 0) return hm;
+    if (j === 1) return "hier" + (long ? " à " + hm : "");
+    return d.getDate() + " " + MOIS_C[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? " " + d.getFullYear() : "") + (long ? " à " + hm : "");
+  }
+  function resaDe(email) {
+    email = String(email || "").toLowerCase();
+    return email ? D.reservations.filter(function (r) { return String(r.contact).trim().toLowerCase() === email; })[0] || null : null;
+  }
+  function mailLigne(m, dossier) {
+    var neuf = dossier === "boite" && !m.lu, r = dossier === "boite" ? resaDe(m.email) : resaDe(m.aEmail);
+    return '<button type="button" class="mrow' + (neuf ? " neuf" : "") + '" data-mail="' + m.uid + '" data-dossier="' + dossier + '"><span class="mde">' + (neuf ? '<i title="Non lu"></i>' : "") +
+      e(dossier === "envoyes" ? "À " + (m.a || m.aEmail) : m.de || m.email) + "</span>" +
+      '<span class="mdate">' + (m.repondu ? '<span class="mrep" title="Répondu">↩</span>' : "") + quandMail(m.date) + "</span>" +
+      '<span class="msuj">' + (m.pj ? svg("pj") : "") + e(m.sujet) + (r ? ' <span class="pill">réservation · ' + e(r.prenom) + "</span>" : "") + "</span></button>";
+  }
+  function carteMails() {
+    if (!MS || !LISTES.boite || !LISTES.boite.messages.length) return "";
+    var n = nonLus();
+    return '<section class="card cmails"><div class="card-h"><h2>Mails<span class="sub">' + (n ? n + " non lu" + (n > 1 ? "s" : "") : "tout est lu") + '</span></h2><button class="lnk" data-view="mails">Tout voir ›</button></div>' +
+      LISTES.boite.messages.slice(0, 3).map(function (m) { return mailLigne(m, "boite"); }).join("") + "</section>";
+  }
+  function vMails() {
+    var L = D.liens || {}, tete = hello("Mails", "La boîte Respire, la même que dans Outlook.");
+    if (!mailBranche()) return tete + '<section class="card"><p class="empty">La boîte mail n\'est pas encore branchée sur l\'atelier.</p><p><a class="b2" href="' + e(L.mail) + '">Ouvrir Outlook</a></p></section>';
+    if (!MS) return tete + '<form id="mcodef" class="card mcode" onsubmit="return false"><h2>Code de la boîte mail</h2><p>Demandé une seule fois sur cet appareil, pour protéger tes mails.</p>' +
+      '<div class="row1"><input id="mcode" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Code à 4 chiffres" placeholder="••••"><button type="submit" class="b1">Ouvrir</button></div></form>';
+    var l = LISTES[mailsDossier], n = nonLus();
+    var onglets = '<div class="ptabs mtabs" role="tablist">' + [["boite", "Reçus", n], ["envoyes", "Envoyés", 0]].map(function (x) {
+      return '<button type="button" role="tab" data-mdos="' + x[0] + '" class="' + (mailsDossier === x[0] ? "on" : "") + '" aria-selected="' + (mailsDossier === x[0]) + '">' + x[1] + (x[2] ? '<b class="hot">' + x[2] + "</b>" : "") + "</button>";
+    }).join("") + '<span class="mtools"><button type="button" class="b2" data-mact="actualiser">Actualiser</button><button type="button" class="b1" data-mact="ecrire">Écrire</button></span></div>';
+    var err = mailsErr ? '<p class="warn2">' + e(mailsErr) + "</p>" : "";
+    if (!l) return tete + onglets + '<section class="card">' + err + '<p class="empty">' + (mailsErr ? "" : "Chargement des mails…") + "</p></section>";
+    return tete + onglets + '<section class="card mails">' + err + (l.messages.length ? l.messages.map(function (m) { return mailLigne(m, mailsDossier); }).join("") : '<p class="empty">Aucun mail.</p>') + "</section>" +
+      (l.suite ? '<p class="msuite"><button type="button" class="b2" data-mact="plus">Mails plus anciens</button></p>' : "");
+  }
+  function htmlSur(h) {
+    return '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src https: data:; style-src \'unsafe-inline\'; font-src https: data:">' +
+      '<base target="_blank"><style>body{font:14px/1.5 -apple-system,Helvetica,Arial,sans-serif;color:#222;margin:12px;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}</style>' + h;
+  }
+  function ouvrirMail(uid, dossier) {
+    openPanel('<header><h2>Mail</h2><button class="x" data-close aria-label="Fermer">×</button></header><p class="empty">Chargement…</p>');
+    var cle = dossier + ":" + uid; $("panel").dataset.mcle = cle;
+    mailApi("/lire", { dossier: dossier, uid: uid }, function (f) {
+      if ($("panel").dataset.mcle !== cle || !document.body.classList.contains("open")) return;
+      f.dossier = dossier; mailCourant = f;
+      var l = LISTES[dossier], m = l && l.messages.filter(function (x) { return x.uid === uid; })[0];
+      if (m && !m.lu) { m.lu = true; if (dossier === "boite" && LISTES.boite) LISTES.boite.nonLus = Math.max(0, nonLus() - 1); draw(); }
+      dessineMail(f, false);
+    }, function (er) { closePanel(); toast(er.message, true); });
+  }
+  function dessineMail(f, ecrire) {
+    var r = resaDe(f.dossier === "envoyes" ? f.a[0] : f.email), L = D.liens || {};
+    var corps = f.html ? '<iframe class="mhtml" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Contenu du mail" srcdoc="' + e(htmlSur(f.html)) + '"></iframe>' : '<div class="mtxt">' + e(f.texte || "(message vide)") + "</div>";
+    openPanel('<header><h2>' + e(f.sujet) + '</h2><button class="x" data-close aria-label="Fermer">×</button></header>' +
+      '<div class="mh"><b>' + e(f.de || f.email) + "</b>" + (f.de && f.de !== f.email ? "<span>" + e(f.email) + "</span>" : "") + "<time>" + quandMail(f.date, true) + "</time></div>" +
+      '<div class="ma">À ' + e(f.a.join(", ")) + (f.cc.length ? " · Cc " + e(f.cc.join(", ")) : "") + "</div>" + corps +
+      (f.pj.length ? '<div class="mpjs">' + f.pj.map(function (p) { return '<button type="button" data-mpj="' + p.i + '">' + svg("pj") + e(p.nom) + " <small>" + Math.max(1, Math.round(p.taille / 1024)) + " Ko</small></button>"; }).join("") + "</div>" : "") +
+      (ecrire ? formMail(f) : '<div class="save mact"><button type="button" class="go" data-mact="repondre">Répondre</button>' + (f.dossier === "boite" ? '<button type="button" data-mact="nonlu">Marquer non lu</button>' : "") +
+        (r ? '<button type="button" data-view="resa">Réservation de ' + e(r.prenom) + "</button>" : "") + '<a href="' + e(L.mail) + '">Ouvrir Outlook</a></div>'));
+    $("panel").dataset.mcle = f.dossier + ":" + f.uid;
+  }
+  function formMail(f) {
+    var a = f ? (f.dossier === "envoyes" ? f.a[0] : f.repondreA) : "", sujet = f ? (/^(re|tr|fwd?)\s*:/i.test(f.sujet) ? f.sujet : "Re: " + f.sujet) : "";
+    return '<form id="menvf" class="menv" onsubmit="return false"><label>À<input id="mena" type="email" value="' + e(a) + '" autocomplete="email" required></label>' +
+      '<label>Objet<input id="menobj" value="' + e(sujet) + '" maxlength="300" required></label><label>Message<textarea id="mentxt" rows="9" required></textarea></label>' +
+      (f ? '<p class="mnote">Ton message d\'origine sera cité en dessous, comme dans Outlook.</p>' : "") +
+      '<div class="save"><button type="button" data-close>Annuler</button><button type="submit" class="go" id="menbtn">Envoyer</button></div></form>';
+  }
+  function envoyerMail() {
+    var a = $("mena").value.trim(), sujet = $("menobj").value.trim(), texte = $("mentxt").value, f = mailCourant && $("panel").dataset.mcle === "rep" ? mailCourant : null;
+    if (!a || !sujet || !texte.trim()) { toast("Il manque le destinataire, l'objet ou le message.", true); return; }
+    $("menbtn").disabled = true; $("menbtn").textContent = "Envoi…";
+    mailApi("/envoyer", { a: a, sujet: sujet, texte: texte, reponse: f ? { dossier: f.dossier, uid: f.uid } : null }, function () {
+      closePanel(); toast("Mail envoyé à " + a + ".");
+      LISTES.envoyes = null; chargerMails("boite"); if (mailsDossier === "envoyes") chargerMails("envoyes");
+    }, function (er) { $("menbtn").disabled = false; $("menbtn").textContent = "Envoyer"; toast(er.message, true); });
   }
   function veilleMaj(on) { var v = $("veille"); if (v) v.classList.toggle("maj", on); document.body.classList.toggle("maj", on); }
 
@@ -112,7 +228,7 @@
   /* ---------- Menu ---------- */
   function drawNav() {
     var items = [
-      ["jour", "Aujourd'hui", ""], ["resa", "Réservations", D.reservations.length, true],
+      ["jour", "Aujourd'hui", ""], ["resa", "Réservations", D.reservations.length, true], ["mails", "Mails", nonLus(), true],
       ["pieces", "Mes pièces", D.aValider.length, true], null, ["todo", "Todo", todoCompte().retard || todoCompte().ouvertes, todoCompte().retard > 0], ["postit", "Post-it", notes("postit").length], null, ["guide", "Mode d'emploi", ""]
     ];
     $("nav").innerHTML = items.map(function (x) {
@@ -121,11 +237,11 @@
         (x[2] ? '<span class="n' + (x[3] ? "" : " soft") + '">' + x[2] + "</span>" : "") + "</button>";
     }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener" title="Voir le site">' + svg("site") + '<span class="lbl">Voir le site</span></a>';
     // téléphone : barre d'onglets en bas, comme une appli ; le reste dans « Plus »
-    var tc = todoCompte(), plusVues = ["postit", "guide"];
+    var tc = todoCompte(), plusVues = ["mails", "postit", "guide"], nm = nonLus();
     var tabs = [["jour", "Aujourd'hui", 0], ["resa", "Réservations", D.reservations.length], ["pieces", "Mes pièces", D.aValider.length], ["todo", "Todo", tc.retard, true]];
     $("tabbar").innerHTML = tabs.map(function (x) {
       return '<button type="button" data-view="' + x[0] + '" class="' + (view === x[0] ? "on" : "") + '"' + (view === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[0]) + "<span>" + e(x[1]) + "</span>" + (x[2] ? '<b class="' + (x[3] ? "late" : "") + '">' + x[2] + "</b>" : "") + "</button>";
-    }).join("") + '<button type="button" data-plus class="' + (plusVues.indexOf(view) >= 0 ? "on" : "") + '">' + svg("plus") + "<span>Plus</span></button>";
+    }).join("") + '<button type="button" data-plus class="' + (plusVues.indexOf(view) >= 0 ? "on" : "") + '">' + svg("plus") + "<span>Plus</span>" + (nm ? "<b>" + nm + "</b>" : "") + "</button>";
     $("veille").innerHTML = D.lastScan ? "<i></i>Dépôts surveillés · " + depuis(D.lastScan, D.maintenant) : "";
   }
   function hello(titre, sous) {
@@ -171,7 +287,7 @@
     var L = D.liens || {};
     return hello(JOURS[now.getDay()] + " " + now.getDate() + " " + MOIS[now.getMonth()], sous) +
       '<div class="cards"><div class="col">' +
-      '<section class="card"><div class="card-h"><h2>À faire<span class="sub">les plus urgentes d\'abord</span></h2></div>' + todo + "</section>" + carteTodo() + '</div><div class="col">' +
+      '<section class="card"><div class="card-h"><h2>À faire<span class="sub">les plus urgentes d\'abord</span></h2></div>' + todo + "</section>" + carteTodo() + '</div><div class="col">' + carteMails() +
       '<section class="card"><div class="card-h"><h2>Dépôts en cours<span class="sub">ce qui arrive</span></h2><button class="lnk" data-view="depots">Tout voir ›</button></div>' + dep + "</section>" +
       '<section class="card"><div class="card-h"><h2>La boutique</h2><button class="lnk" data-view="enligne">Mes pièces ›</button></div>' +
       '<div class="stats"><button type="button" data-stat="publiee"><b>' + D.stats.enVente + "</b><span>en vente</span></button>" +
@@ -264,9 +380,12 @@
     var rs = D.reservations.filter(function (r) { return norm(r.prenom + " " + r.contact + " " + r.piece.titre).indexOf(q) >= 0; });
     var ts = (D.notes || []).filter(function (n) { return norm(n.titre + " " + n.texte + " " + (n.items || []).map(function (i) { return i.t; }).join(" ")).indexOf(q) >= 0; });
     var gs = (GUIDE || []).filter(function (g) { return norm(g.titre + " " + g.texte).indexOf(q) >= 0; });
-    var n = pcs.length + rs.length + ts.length + gs.length;
+    var ms = [];
+    ["boite", "envoyes"].forEach(function (k) { (LISTES[k] ? LISTES[k].messages : []).forEach(function (m) { if (norm(m.de + " " + m.email + " " + (m.a || "") + " " + (m.aEmail || "") + " " + m.sujet).indexOf(q) >= 0) ms.push([m, k]); }); });
+    var n = pcs.length + rs.length + ts.length + gs.length + ms.length;
     return hello("Recherche", "« " + e(query) + " » · " + (GUIDE ? n + " résultat" + (n > 1 ? "s" : "") : "recherche en cours…")) +
       (rs.length ? '<section class="card" style="margin-bottom:18px"><div class="lab" style="margin-top:0">Réservations</div>' + rs.map(resaLine).join("") + "</section>" : "") +
+      (ms.length ? '<section class="card mails" style="margin-bottom:18px"><div class="lab" style="margin-top:0">Mails</div>' + ms.map(function (x) { return mailLigne(x[0], x[1]); }).join("") + "</section>" : "") +
       (ts.length ? '<section class="card" style="margin-bottom:18px"><div class="lab" style="margin-top:0">Todo et Post-it</div>' + ts.map(function (t) {
         return '<button type="button" class="hit" data-view="' + (t.genre === "postit" ? "postit" : "todo") + '"><b>' + (t.genre === "postit" ? "Post-it" : t.fait ? "Tâche faite" : "Tâche") + "</b><span>" + (extrait(t.titre, q) || extrait(t.texte + " " + (t.items || []).map(function (i) { return i.t; }).join(" "), q) || e(t.titre)) + "</span></button>";
       }).join("") + "</section>" : "") +
@@ -279,11 +398,16 @@
   function draw() {
     if (view === "valider" || view === "depots" || view === "enligne") { piecesTab = view; view = "pieces"; }
     drawNav();
-    var V = { jour: vJour, resa: vResa, pieces: vPieces, guide: vGuide, recherche: vRecherche, todo: vTodo, postit: vPostit };
-    $("m").innerHTML = (V[view] || vJour)();
-    document.title = "Respire · " + ({ jour: "aujourd'hui", resa: "réservations", valider: "à valider", pieces: "mes pièces", depots: "dépôts", guide: "mode d'emploi", recherche: "recherche", todo: "todo", postit: "post-it" }[view] || "back-office");
+    var V = { mails: vMails, jour: vJour, resa: vResa, pieces: vPieces, guide: vGuide, recherche: vRecherche, todo: vTodo, postit: vPostit };
+    var html;
+    try { html = (V[view] || vJour)(); } catch (er) {  // un écran en panne ne bloque pas tout l'atelier
+      if (window.console) console.error(er);
+      html = hello("Oups", "") + '<section class="card"><p class="empty">Cet écran n\'a pas pu s\'afficher (' + e(er.message) + '). Les autres onglets marchent.</p></section>';
+    }
+    $("m").innerHTML = html;
+    document.title = "Respire · " + ({ jour: "aujourd'hui", resa: "réservations", valider: "à valider", pieces: "mes pièces", depots: "dépôts", guide: "mode d'emploi", recherche: "recherche", todo: "todo", postit: "post-it", mails: "mails" }[view] || "back-office");
   }
-  function go(v) { view = v; if (v !== "guide") guideCible = ""; if (v !== "recherche") { query = ""; $("q").value = ""; } closePanel(); draw(); window.scrollTo(0, 0); }
+  function go(v) { if (v === "mails" && D) chargerMails(mailsDossier); view = v; if (v !== "guide") guideCible = ""; if (v !== "recherche") { query = ""; $("q").value = ""; } closePanel(); draw(); window.scrollTo(0, 0); }
 
   /* ---------- Todo et Post-it (repris de l'appli Pilotage, enregistrés dans le registre) ---------- */
   var TSTAT = ["À faire", "En cours", "Terminé"], PRIO = ["Haute", "Moyenne", "Basse"];
@@ -598,6 +722,12 @@
       newTask(q); toast("Tâche ajoutée."); inp.value = ""; drawFocus(f.dataset.quick); return;
     }
     if (f.id === "pnewf") { ev.preventDefault(); nouveauPostit(); }
+    if (f.id === "menvf") { ev.preventDefault(); envoyerMail(); }
+    if (f.id === "mcodef") {
+      ev.preventDefault(); var code = $("mcode").value.trim(), bt = f.querySelector("button"); if (!code) return; bt.disabled = true;
+      mailApi("/session", { t: T, code: code }, function (r) { MS = r.session; try { localStorage.setItem(CLE_MS, MS); } catch (x) { /* navigation privée */ } mailsErr = ""; draw(); chargerMails("boite"); },
+        function (er) { bt.disabled = false; $("mcode").value = ""; $("mcode").focus(); toast(er.message, true); });
+    }
   });
   document.addEventListener("change", function (ev) {
     var el = ev.target;
@@ -631,7 +761,7 @@
     if (t.id === "veil" || t.closest("[data-close]")) { closePanel(); return; }
     if (t.closest("[data-plus]")) {
       openPanel('<header><h2>Plus</h2><button class="x" data-close aria-label="Fermer">×</button></header><div class="plusmenu">' +
-        [["postit", "Post-it", notes("postit").length], ["guide", "Mode d'emploi", ""]].map(function (x) {
+        [["mails", "Mails", nonLus()], ["postit", "Post-it", notes("postit").length], ["guide", "Mode d'emploi", ""]].map(function (x) {
           return '<button type="button" data-view="' + x[0] + '">' + svg(x[0]) + e(x[1]) + (x[2] ? "<b>" + x[2] + "</b>" : "") + "</button>";
         }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener">' + svg("site") + "Voir le site</a></div>");
       document.body.classList.add("sheet-open"); return;
@@ -651,6 +781,30 @@
     var pa = t.closest("[data-pact]"); if (pa) { postitAction(pa); return; }
     var row = t.closest("[data-task]"); if (row && !t.closest("button")) { var rt = note(row.dataset.task); if (rt) panelTask(rt); return; }
     var gd = t.closest("[data-guide]"); if (gd) { guideCible = "?q=" + encodeURIComponent(query) + "#" + gd.dataset.guide; go("guide"); return; }
+    var ml = t.closest("[data-mail]"); if (ml) { ouvrirMail(Number(ml.dataset.mail), ml.dataset.dossier); return; }
+    var md = t.closest("[data-mdos]"); if (md) { mailsDossier = md.dataset.mdos; draw(); if (!LISTES[mailsDossier]) chargerMails(mailsDossier); return; }
+    var mpj = t.closest("[data-mpj]"); if (mpj && mailCourant) {
+      var pj = mailCourant.pj[Number(mpj.dataset.mpj)]; mpj.disabled = true;
+      mailApi("/pj", { dossier: mailCourant.dossier, uid: mailCourant.uid, i: pj.i }, function (bl) {
+        mpj.disabled = false; var u = URL.createObjectURL(bl), lien = document.createElement("a"); lien.href = u; lien.download = pj.nom; document.body.appendChild(lien); lien.click(); lien.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+      }, function (er) { mpj.disabled = false; toast(er.message, true); }, true);
+      return;
+    }
+    var ma = t.closest("[data-mact]"); if (ma) {
+      var act = ma.dataset.mact;
+      if (act === "actualiser") { chargerMails(mailsDossier); toast("Mise à jour des mails…"); }
+      else if (act === "plus") chargerMails(mailsDossier, true);
+      else if (act === "ecrire") { mailCourant = null; openPanel('<header><h2>Nouveau mail</h2><button class="x" data-close aria-label="Fermer">×</button></header>' + formMail(null)); $("panel").dataset.mcle = "nouveau"; $("mena").focus(); }
+      else if (act === "repondre" && mailCourant) { dessineMail(mailCourant, true); $("panel").dataset.mcle = "rep"; $("mentxt").focus(); }
+      else if (act === "nonlu" && mailCourant) {
+        var mc = mailCourant;
+        mailApi("/lu", { dossier: mc.dossier, uid: mc.uid, lu: false }, function (r) {
+          var x = LISTES.boite && LISTES.boite.messages.filter(function (y) { return y.uid === mc.uid; })[0]; if (x) x.lu = false;
+          if (LISTES.boite) LISTES.boite.nonLus = r.nonLus; closePanel(); draw(); toast("Marqué non lu (dans Outlook aussi).");
+        });
+      }
+      return;
+    }
     var vw = t.closest("[data-view]"); if (vw) { ev.preventDefault(); go(vw.dataset.view); return; }
     var fl = t.closest("[data-filtre]"); if (fl) { filtre = fl.dataset.filtre; draw(); return; }
     var cp = t.closest("[data-copy]");

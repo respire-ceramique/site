@@ -63,6 +63,7 @@ var RPC = {
   adminCreate: function (t, d) { return adminCreate(t, d); },
   noteSave: function (t, d) { return noteSave(t, d); },
   noteDelete: function (t, id) { return noteDelete(t, id); },
+  adminVerif: function (t) { checkAdmin_(t); return true; },
   adminPhotosStart: function (t) { return adminPhotosStart(t); },
   adminPhotosPoll: function (t, id) { return adminPhotosPoll(t, id); },
   actionInfo: function (op, id, sig) { return actionInfo(op, id, sig); },

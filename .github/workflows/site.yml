@@ -47,7 +47,7 @@ jobs:
         env:
           API_URL: ${{ secrets.RESPIRE_WEBAPP_URL }}
         run: |
-          printf 'window.RESPIRE = { api: "%s" };\n' "$API_URL" > site/assets/config.js
+          printf 'window.RESPIRE = { api: "%s", mail: "https://respire-mail.respire-ceramique.workers.dev" };\n' "$API_URL" > site/assets/config.js
       - name: Enregistrer les changements du catalogue
         run: |
           git config user.name "respire-bot"

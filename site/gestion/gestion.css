@@ -414,3 +414,44 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 .fstatut select:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 760px) { .filtrebar { flex-wrap: wrap; gap: 8px; } .filtrebar .filters { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .filtrebar .filters button { white-space: nowrap; padding: 10px 12px; font-size: 13px; } .fstatut select { font-size: 13px; padding: 10px 28px 10px 10px; } }
+
+/* Mails : la boîte Respire (IMAP) */
+.mrow { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; padding: 12px 6px; border-top: 1px solid var(--line); }
+.card-h + .mrow, .mails > .mrow:first-child, .mails > .lab + .mrow, .mails > .warn2 + .mrow { border-top: 0; }
+.mrow:hover { background: #faf7f1; }
+.mrow:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
+.mde { font-weight: 500; color: var(--i); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.mde i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--b); }
+.mrow.neuf .mde, .mrow.neuf .msuj { color: var(--b); font-weight: 700; }
+.mdate { font-size: 12px; color: var(--g); white-space: nowrap; }
+.mrep { margin-right: 6px; color: var(--g); }
+.msuj { grid-column: 1 / -1; font-size: 14px; color: var(--g); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msuj svg, .mpjs svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; vertical-align: -2px; margin-right: 4px; }
+.msuj .pill { font-size: 11px; margin-left: 6px; }
+.mtabs { align-items: center; }
+.mtools { margin-left: auto; display: flex; gap: 8px; padding-left: 12px; }
+.ptabs .mtools button { font-family: inherit; font-size: 13px; font-weight: 700; padding: 8px 12px; margin: 0; border: 2px solid var(--b); border-bottom: 2px solid var(--b); color: var(--b); background: #fff; }
+.ptabs .mtools button.b1 { background: var(--b); color: #fff; }
+.msuite { text-align: center; margin: 14px 0 0; }
+.mnote { font-size: 13px; color: var(--g); margin: 4px 0 0; }
+.mcode { max-width: 420px; }
+.mcode .row1 { display: flex; gap: 8px; margin-top: 12px; }
+.mcode input { flex: 1; font: inherit; font-size: 22px; letter-spacing: .4em; text-align: center; padding: 10px; border: 2px solid var(--line); background: #fff; color: var(--i); }
+.mcode input:focus { outline: none; border-color: var(--b); }
+#panel .mh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 14px; }
+#panel .mh span, #panel .ma { color: var(--g); font-size: 12px; }
+#panel .mh time { margin-left: auto; color: var(--g); font-size: 12px; }
+#panel .ma { margin: 4px 0 12px; }
+.mtxt { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; color: var(--i); background: #fff; border: 1px solid var(--line); padding: 14px 16px; }
+.mhtml { width: 100%; height: 58vh; border: 1px solid var(--line); background: #fff; display: block; }
+.mpjs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.mpjs button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: #fff; color: var(--b); padding: 7px 10px; cursor: pointer; }
+.mpjs small { color: var(--g); }
+.mact { display: flex; flex-wrap: wrap; gap: 8px; }
+.menv { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.menv label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--g); }
+.menv input, .menv textarea { font: inherit; font-size: 14px; font-weight: 400; color: var(--i); border: 1px solid var(--line); background: #fff; padding: 9px 10px; }
+.menv textarea { resize: vertical; min-height: 160px; }
+.save a { font-family: inherit; font-size: 14px; font-weight: 600; border: 2px solid var(--b); background: #fff; color: var(--b); padding: 10px 14px; text-decoration: none; }
+.save a.go { background: var(--b); color: #fff; }
+@media (max-width: 760px) { .mtools { padding-left: 6px; } .ptabs .mtools button { padding: 7px 9px; } .mhtml { height: 50vh; } }

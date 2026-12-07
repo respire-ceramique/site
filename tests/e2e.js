@@ -274,5 +274,33 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert(dv.ok && dv.result.jeton && dv.result.jeton !== vieux && (await rpc("adminData", [dv.result.jeton])).ok, "jeton renouvelé et valable");
   ok("todo et post-it : enregistrés, jeton obligatoire, champs contrôlés, suppression ; jeton renouvelé");
 
+  // Boîte mail (vrai service worker/src contre de faux IMAP/SMTP) : clé + code, essais limités, lu/non lu, pièce jointe, envoi
+  await call("simMailReset");
+  const mp = async (ch, d, ses) => { const r = await fetch(B + "/mail" + ch, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, ses ? { Authorization: "Bearer " + ses } : {}), body: JSON.stringify(d || {}) }); return { status: r.status, j: /json/.test(r.headers.get("content-type") || "") ? await r.json() : null, r }; };
+  assert((await mp("/liste", {})).status === 401, "mails refusés sans session");
+  assert((await mp("/session", { t: "faux", code: "1234" })).status === 403, "session refusée sans clé du back-office valide");
+  assert(/Code incorrect/.test((await mp("/session", { t: T2, code: "0000" })).j.error), "mauvais code refusé");
+  const ses = (await mp("/session", { t: T2, code: "1234" })).j.session;
+  assert(ses && ses.split(".").length === 2, "session ouverte avec la clé et le bon code");
+  const l1 = (await mp("/liste", {}, ses)).j;
+  assert(l1.ok && l1.messages.length === 3 && l1.nonLus === 2 && l1.messages[0].email === "lea@exemple.fr" && l1.messages[1].pj, "liste de la boîte, non lus du serveur");
+  const lu2 = (await mp("/lire", { uid: 2 }, ses)).j;
+  assert(lu2.ok && /deux stands/.test(lu2.html) && /marché du 20 décembre/.test(lu2.texte) && lu2.pj[0].nom === "dossier-stand.pdf", "mail HTML lu, texte et pièce jointe");
+  assert((await mp("/liste", {}, ses)).j.nonLus === 1, "ouvrir un mail le marque lu sur le serveur (donc dans Outlook)");
+  assert((await mp("/lu", { uid: 2, lu: false }, ses)).j.nonLus === 2, "« marquer non lu » repasse sur le serveur");
+  const pjr = await mp("/pj", { uid: 2, i: 0 }, ses);
+  assert(pjr.status === 200 && /dossier-stand\.pdf/.test(pjr.r.headers.get("content-disposition")) && /%PDF/.test(await pjr.r.text()), "pièce jointe téléchargée");
+  assert((await mp("/envoyer", { a: "pas-une-adresse", sujet: "x", texte: "y" }, ses)).status === 400, "adresse invalide refusée");
+  const env1 = (await mp("/envoyer", { a: "lea@exemple.fr", sujet: "Re: Le vase bleu", texte: "Samedi c'est parfait.", reponse: { dossier: "boite", uid: 3 } }, ses)).j;
+  const smtp = await call("simSmtp");
+  assert(env1.ok && smtp.length === 1 && smtp[0].a === "lea@exemple.fr" && /In-Reply-To: <m5@exemple\.fr>/.test(smtp[0].raw), "réponse envoyée par SMTP, dans le fil");
+  const envs = (await mp("/liste", { dossier: "envoyes" }, ses)).j, l3 = (await mp("/liste", {}, ses)).j;
+  assert(envs.messages[0].sujet === "Re: Le vase bleu" && l3.messages[0].repondu, "copie dans Envoyés, mail d'origine marqué répondu");
+  assert((await mp("/liste", {}, ses.split(".")[0] + ".signaturefausse")).status === 401, "session falsifiée refusée");
+  for (let i = 0; i < 8; i++) await mp("/session", { t: T2, code: "9999" });
+  assert(/Trop d'essais/.test((await mp("/session", { t: T2, code: "1234" })).j.error), "trop d'essais : même le bon code attend un quart d'heure");
+  await call("simMailReset");
+  ok("boîte mail : clé + code, essais limités, lu/non lu synchronisés, pièce jointe, réponse dans le fil");
+
   console.log(`\n${n} vérifications réussies.`);
 })().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });

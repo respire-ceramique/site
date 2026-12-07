@@ -389,6 +389,7 @@ function adminPage() {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, BASE);
   try {
+    if (url.pathname.startsWith("/mail/")) return await routeMail(req, res, url);
     if (url.pathname === "/exec" && req.method === "GET") {
       const out = sandbox.doGet({ parameter: Object.fromEntries(url.searchParams) }); save(); return send(res, out);
     }
@@ -421,7 +422,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname.startsWith("/mailimg/")) return serveFile(res, path.join(STATE_DIR, "mailimg", path.basename(url.pathname)));
     if (url.pathname === "/assets/config.js") {
-      res.writeHead(200, { "Content-Type": "text/javascript" }); return res.end(`window.RESPIRE={api:${JSON.stringify(BASE + "/exec")}};`);
+      res.writeHead(200, { "Content-Type": "text/javascript" }); return res.end(`window.RESPIRE={api:${JSON.stringify(BASE + "/exec")},mail:${JSON.stringify(BASE + "/mail")}};`);
     }
     // Site : données et photos produites par sync.py (simulé), le reste depuis site/
     const rel = decodeURIComponent(url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname);
@@ -437,6 +438,29 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+/* ---------- Boîte mail simulée : le vrai service (worker/src/app.js) contre de faux IMAP/SMTP ---------- */
+const fauxMail = require("./imap_fake.js");
+const IMAP_PORT = PORT + 206, SMTP_PORT = PORT + 212, SMTP_RECUS = [];
+let BOITE = fauxMail.demo(Date.now()), mailApp = null;
+const MAIL_ENV = { IMAP_HOST: "127.0.0.1", IMAP_PORT: String(IMAP_PORT), IMAP_TLS: "off", SMTP_HOST: "127.0.0.1", SMTP_PORT: String(SMTP_PORT), SMTP_TLS: "off",
+  MAIL_USER: "yara@respire-ceramique.fr", MAIL_PASS: "mdp-simulation", MAIL_NOM: "Yara · Respire", MAIL_CODE: "1234", SESSION_KEY: "cle-session-simulation", ORIGINES: BASE };
+const kvMem = new Map();
+const MAIL_DEPS = {
+  connect: ({ hostname, port }) => { const { Readable, Writable } = require("stream"); const s = require("net").connect(port, hostname); s.on("error", () => {}); return { readable: Readable.toWeb(s), writable: Writable.toWeb(s), close: () => { s.end(); return Promise.resolve(); } }; },
+  kv: { get: async (k) => { const v = kvMem.get(k); return v && v.exp > Date.now() ? v.v : null; }, put: async (k, v, o) => { kvMem.set(k, { v, exp: Date.now() + ((o && o.expirationTtl) || 86400) * 1000 }); }, delete: async (k) => { kvMem.delete(k); } },
+  verifAdmin: async (t) => { try { sandbox.checkAdmin_(t); return true; } catch (e) { return false; } },
+};
+// tests : boîte de démo remise à zéro, mails partis par le faux SMTP
+sandbox.simMailReset = () => { BOITE = fauxMail.demo(Date.now()); SMTP_RECUS.length = 0; kvMem.clear(); return true; };
+sandbox.simSmtp = () => SMTP_RECUS;
+async function routeMail(req, res, url) {
+  if (!mailApp) mailApp = await import(require("url").pathToFileURL(path.join(ROOT, "worker/src/app.js")).href);
+  const b = req.method === "POST" ? await body(req) : undefined;
+  const r = await mailApp.handle(new Request(BASE + url.pathname, { method: req.method, headers: Object.entries(req.headers).filter(([, v]) => typeof v === "string"), body: b }), MAIL_ENV, MAIL_DEPS, "/mail");
+  const h = {}; r.headers.forEach((v, k) => { h[k] = v; });
+  res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer()));
+}
+
 load();
 if (!S.props.SHEET_ID) reset();
 // Commandes en ligne (tests automatiques) : node dev/sim.js --reset | --scan | --daily N
@@ -447,5 +471,9 @@ if (cli.length) {
   const i = cli.indexOf("--daily"); if (i >= 0) daily(Number(cli[i + 1] || 7));
   save();
 }
-if (!cli.includes("--no-server")) server.listen(PORT, () => console.log(`Site : ${BASE}/   Coulisses : ${BASE}/admin`));
+if (!cli.includes("--no-server")) {
+  server.listen(PORT, () => console.log(`Site : ${BASE}/   Coulisses : ${BASE}/admin`));
+  fauxMail.serveurImap(IMAP_PORT, () => BOITE, MAIL_ENV.MAIL_USER, MAIL_ENV.MAIL_PASS);
+  fauxMail.serveurSmtp(SMTP_PORT, MAIL_ENV.MAIL_USER, MAIL_ENV.MAIL_PASS, (m) => { SMTP_RECUS.push(m); log("mail SMTP -> " + m.a); });
+}
 module.exports = { sandbox, scan, daily, reset, state: () => S };
