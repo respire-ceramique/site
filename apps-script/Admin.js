@@ -120,7 +120,53 @@ function adminData(t) {
   var drive = ''; try { drive = DriveApp.getFolderById(prop_('INBOX_ID')).getParents().next().getUrl(); } catch (e) { /* hors Drive */ }
   return { reservations: reservations, aValider: aValider, enLigne: enLigne, enCours: enCours, site: CFG.SITE_URL,
     stats: stats, activite: activite.slice(0, 6), maintenant: NOW, lastScan: Number(prop_('LAST_SCAN')) || null,
-    liens: { drive: drive, mail: 'https://webmail.amen.fr', instagram: 'https://www.instagram.com/respire.ceramique/' } };
+    liens: { drive: drive, mail: 'ms-outlook://', instagram: 'https://www.instagram.com/respire.ceramique/' },
+    notes: all_('Notes').map(noteOut_),
+    // jeton de plus d'un mois : on en donne un neuf (l'icône d'écran d'accueil reste valable tant qu'elle sert)
+    jeton: Number(String(t).split('.')[0]) - Date.now() < (ADMIN_DAYS - 30) * 86400000 ? adminToken_() : null };
+}
+
+/* ---------- Todo et Post-it (onglets du back-office) ---------- */
+var NOTE_STATUTS_ = ['À faire', 'En cours', 'Terminé'], NOTE_PRIOS_ = ['Haute', 'Moyenne', 'Basse'], NOTE_COULEURS_ = ['', 'y', 'c', 't', 'g', 'b'];
+function noteOut_(n) {
+  return { id: n.id, genre: n.genre, titre: String(n.titre || ''), texte: String(n.texte || ''), items: json_(n.items, null),
+    couleur: String(n.couleur || ''), epingle: n.epingle === true || n.epingle === 'TRUE' || n.epingle === 'true',
+    statut: n.statut || 'À faire', priorite: n.priorite || null, echeance: n.echeance ? String(n.echeance).slice(0, 10) : null,
+    creeLe: date_(n.creeLe) ? date_(n.creeLe).getTime() : null, majLe: date_(n.majLe) ? date_(n.majLe).getTime() : null,
+    faitLe: date_(n.faitLe) ? date_(n.faitLe).getTime() : null };
+}
+/** Crée ou met à jour une tâche ou un post-it (champs contrôlés, textes bornés). */
+function noteSave(t, d) {
+  checkAdmin_(t);
+  if (!d || !/^[a-z0-9]{6,40}$/i.test(String(d.id || ''))) throw new Error('Note invalide.');
+  if (d.genre !== 'todo' && d.genre !== 'postit') throw new Error('Note invalide.');
+  var cut = function (v, n) { return String(v == null ? '' : v).slice(0, n); };
+  var items = Array.isArray(d.items) ? d.items.slice(0, 100).map(function (i) { return { t: cut(i && i.t, 300), done: !!(i && i.done) }; }) : null;
+  var statut = NOTE_STATUTS_.indexOf(d.statut) >= 0 ? d.statut : 'À faire';
+  var rec = { genre: d.genre, titre: cut(d.titre, 300), texte: cut(d.texte, 5000), items: items ? JSON.stringify(items) : '',
+    couleur: NOTE_COULEURS_.indexOf(d.couleur) >= 0 ? d.couleur : '', epingle: !!d.epingle, statut: statut,
+    priorite: NOTE_PRIOS_.indexOf(d.priorite) >= 0 ? d.priorite : '', echeance: /^\d{4}-\d{2}-\d{2}$/.test(d.echeance || '') ? d.echeance : '',
+    majLe: now_() };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var o = get_('Notes', d.id);
+    if (o) {
+      if (statut === 'Terminé' && o.statut !== 'Terminé') rec.faitLe = now_();
+      if (statut !== 'Terminé') rec.faitLe = '';
+      update_('Notes', o, rec);
+    } else {
+      rec.id = d.id; rec.creeLe = d.creeLe ? new Date(Number(d.creeLe)) : now_(); rec.faitLe = statut === 'Terminé' ? now_() : '';
+      o = insert_('Notes', rec);
+    }
+    return noteOut_(o);
+  } finally { lock.releaseLock(); }
+}
+function noteDelete(t, id) {
+  checkAdmin_(t);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { var o = get_('Notes', String(id || '')); if (o) erase_('Notes', o); return true; } finally { lock.releaseLock(); }
 }
 
 /** Actions du back-office : les mêmes fonctions que les boutons des mails. */

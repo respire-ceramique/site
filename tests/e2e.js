@@ -254,5 +254,25 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert(mc && /commandes/.test(mc.html) && /mailto:zoe@exemple\.test/.test(mc.html), "mail à Yara avec le message et « Répondre »");
   ok("formulaire de contact : mail à Yara, message vide refusé, robot ignoré");
 
+  // Todo et Post-it : enregistrés dans le registre, jeton obligatoire, champs bornés, suppression
+  const T2 = await call("adminToken_");
+  const badNote = await rpc("noteSave", ["faux", { id: "abcdef123", genre: "todo", titre: "x" }]);
+  assert(!badNote.ok, "noteSave refusé sans jeton valide");
+  const s1 = await rpc("noteSave", [T2, { id: "todo0001aa", genre: "todo", titre: "Émailler les bols", statut: "En cours", priorite: "Haute", echeance: "2026-12-11", couleur: "<script>" }]);
+  assert(s1.ok && s1.result.statut === "En cours" && s1.result.priorite === "Haute" && s1.result.echeance === "2026-12-11", "tâche enregistrée");
+  const s2 = await rpc("noteSave", [T2, { id: "todo0001aa", genre: "todo", titre: "Émailler les bols", statut: "Terminé", priorite: "Nulle" }]);
+  assert(s2.ok && s2.result.faitLe && s2.result.priorite === null, "tâche terminée datée, priorité inconnue ignorée");
+  const p1 = await rpc("noteSave", [T2, { id: "post0001bb", genre: "postit", titre: "Courses", items: [{ t: "terre", done: true }, { t: "engobe" }], couleur: "y", epingle: true }]);
+  assert(p1.ok && p1.result.items.length === 2 && p1.result.items[0].done === true && p1.result.couleur === "y" && p1.result.epingle === true, "post-it liste enregistré");
+  assert(!(await rpc("noteSave", [T2, { id: "zz", genre: "todo" }])).ok && !(await rpc("noteSave", [T2, { id: "abcdef999", genre: "autre" }])).ok, "id ou genre invalide refusé");
+  let dn = (await rpc("adminData", [T2])).result;
+  assert(dn.notes.filter((x) => x.id === "todo0001aa" || x.id === "post0001bb").length === 2 && !dn.jeton, "notes renvoyées avec les données ; jeton récent non renouvelé");
+  assert((await rpc("noteDelete", [T2, "post0001bb"])).ok && !(await rpc("adminData", [T2])).result.notes.some((x) => x.id === "post0001bb"), "post-it supprimé");
+  // jeton de plus d'un mois : un neuf est renvoyé (icône d'écran d'accueil)
+  const exp = String(Date.now() + 100 * 86400000), vieux = exp + "." + (await call("sign_", "admin", "0:" + exp));
+  const dv = await rpc("adminData", [vieux]);
+  assert(dv.ok && dv.result.jeton && dv.result.jeton !== vieux && (await rpc("adminData", [dv.result.jeton])).ok, "jeton renouvelé et valable");
+  ok("todo et post-it : enregistrés, jeton obligatoire, champs contrôlés, suppression ; jeton renouvelé");
+
   console.log(`\n${n} vérifications réussies.`);
 })().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });

@@ -5,7 +5,10 @@ var SCHEMA = {
     'creeLe', 'analyseLe', 'publieLe', 'majLe', 'nom', 'consignes', 'quantite', 'vendus', 'videos'],
   Reservations: ['id', 'pieceId', 'prenom', 'contact', 'message', 'creeLe', 'statut',
     'derniereRelance', 'nbRelances', 'closLe'],
-  Alertes: ['id', 'pieceId', 'email', 'creeLe']
+  Alertes: ['id', 'pieceId', 'email', 'creeLe'],
+  // Todo et Post-it du back-office (genre : todo | postit)
+  Notes: ['id', 'genre', 'titre', 'texte', 'items', 'couleur', 'epingle', 'statut', 'priorite', 'echeance',
+    'creeLe', 'majLe', 'faitLe']
 };
 // Statuts d'une pièce : depot -> analyse -> proposee -> publiee <-> reservee -> vendue (visible, pastille « vendue ») -> retiree (ou retiree directement)
 

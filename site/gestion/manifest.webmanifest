@@ -1,0 +1,16 @@
+{
+  "name": "Respire · atelier",
+  "short_name": "Atelier",
+  "description": "Le back-office de Respire : réservations, pièces, todo et post-it.",
+  "lang": "fr",
+  "start_url": "/gestion/",
+  "scope": "/gestion/",
+  "display": "standalone",
+  "background_color": "#ffbed6",
+  "theme_color": "#2442ce",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -203,15 +203,15 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">4</spa
 # Back-office
 pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Ta journée en un coup d'œil</h2>
 <p class="lead">Les mêmes boutons que dans les mails, rassemblés. En ouvrant, tu arrives sur « Aujourd'hui » : ce qui t'attend, le plus urgent d'abord.</p>
-<div class="shot"><img src="ecrans/backoffice.png">{badges([(1,2,17.5),(2,26,24),(3,26,37.7),(4,95,52.5),(5,33,89),(6,2,55.4)])}</div>
+<div class="shot"><img src="ecrans/backoffice.png">{badges([(1,2,17.5),(2,26,24),(3,26,37.7),(4,95,52.5),(5,33,89),(6,2,59)])}</div>
 <ol class="legend" style="margin-top:3mm">
-<li><span class="n">1</span><span><b>Le menu</b> : Aujourd'hui, Réservations, À valider, Mes pièces, Dépôts. Les pastilles comptent ce qui t'attend.</span></li>
+<li><span class="n">1</span><span><b>Le menu</b> : Aujourd'hui, Réservations, <b>Mes pièces</b> (trois onglets : à valider, en ligne, dépôts en cours), puis ta <b>Todo</b> et tes <b>Post-it</b>. Les pastilles comptent ce qui t'attend.</span></li>
 <li><span class="n">2</span><span><b>Ajouter une pièce</b> depuis Google Photos ou l'ordinateur, sans passer par Drive (page suivante).</span></li>
 <li><span class="n">3</span><span><b>À faire</b> : les réservations qui attendent depuis 7 jours, les nouvelles, puis les pièces à valider. <span class="btn bl">Répondre</span> écrit à l'acheteur, <span class="btn bl">Publier</span> met en ligne.</span></li>
 <li><span class="n">4</span><span><b>Le bouton ⋯</b> : copier l'adresse, « C'est vendu », « Annuler » (avec une case pour <b>prévenir l'acheteur par mail</b>).</span></li>
 <li><span class="n">5</span><span><b>Mesure impossible ?</b> Un clic sur la taille publie au prix de ta grille, après confirmation.</span></li>
-<li><span class="n">6</span><span><b>Mode d'emploi</b> (ce guide, toujours à jour) et la <b>recherche</b> (une pièce, un prénom), en bas du menu.</span></li></ol>
-<p>Plus bas : les <b>dépôts en cours</b> avec l'heure prévue (et <b>« Analyser maintenant »</b>), <b>la boutique</b> en chiffres et des <b>raccourcis</b> (Drive, messagerie, Instagram). Dans <b>Mes pièces</b> : <b>Corriger</b>, <b>Vendu hors site</b> et <b>Retirer du site</b>. Dans <b>À valider</b>, <b>« Réanalyser »</b> refait la mesure si tu as ajouté une photo.</p>
+<li><span class="n">6</span><span><b>Mode d'emploi</b> (ce guide, toujours à jour). En bas du menu, la <b>recherche</b> trouve une pièce, un prénom, une tâche, un post-it… et les pages de ce mode d'emploi.</span></li></ol>
+<p>Plus bas : <b>Ma todo</b>, les <b>dépôts en cours</b> avec l'heure prévue (et <b>« Analyser maintenant »</b>), <b>la boutique</b> en chiffres et des <b>raccourcis</b> (Outlook, Drive, Instagram). Dans <b>Mes pièces › En ligne</b> : <b>Corriger</b>, et dans le menu ⋯ <b>Vendu hors site</b> et <b>Retirer du site</b>. Dans <b>Mes pièces › À valider</b>, <b>« Réanalyser »</b> refait la mesure si tu as ajouté une photo.</p>
 <div class="tip"><b>Comment l'ouvrir ?</b> Par le lien <b>« Ouvrir le back-office Respire »</b>, en bas de chaque mail du site : il ouvre une page de ton site, à l'adresse <b>respire-ceramique.fr/gestion</b>. Mets-le en favori : il vaut 6 mois, et chaque mail en contient un neuf. Ce lien est <b>personnel</b> : ne le transfère pas.</div>
 {foot()}</section>""")
 
@@ -228,6 +228,32 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <div class="tip"><b>La première fois</b>, Google demande l'autorisation de laisser Respire voir les photos que tu choisis : accepte. Respire ne voit <b>que les photos que tu coches</b>, jamais le reste de ta bibliothèque.</div>
 <h3>Les vidéos</h3>
 <p>Elles passent sur le site juste après la photo principale, en boucle et sans le son. Le site les allège tout seul (qualité web, 30 secondes au plus). Une vidéo très lourde (plus de 250 Mo) est refusée : raccourcis-la d'abord dans Google Photos.</p>
+{foot()}</section>""")
+
+# Todo et Post-it
+pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Ta todo et tes post-it</h2>
+<p class="lead">Tes pense-bêtes, rangés avec le reste de l'atelier, sur ton téléphone comme sur ton Mac.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6mm;align-items:start"><div class="shot"><img src="ecrans/backoffice-todo.png"></div><div class="shot"><img src="ecrans/backoffice-postit.png"></div></div>
+<h3>La todo</h3>
+<p>Tape une tâche et appuie sur Entrée. Quelques mots sont compris : <b>« demain »</b>, <b>« vendredi »</b> ou <b>« 15/12 »</b> donnent l'échéance, <b>« !h »</b>, <b>« !m »</b> ou <b>« !b »</b> la priorité (haute, moyenne, basse). Exemple : « Émailler les bols vendredi !h ».</p>
+<p>Coche la case quand c'est fait. Clique la tâche pour l'ouvrir : statut, priorité, échéance (avec des raccourcis « Demain », « Vendredi », « +1 sem. »), notes, ou « Supprimer ». La vue <b>Kanban</b> range les tâches en trois colonnes (À faire, En cours, Terminé) : fais-les glisser de l'une à l'autre. Sur « Aujourd'hui », la carte <b>Ma todo</b> montre ce qui est en retard, pour aujourd'hui et pour la semaine.</p>
+<h3>Les post-it</h3>
+<p>Un titre, un texte ou une <b>liste à cocher</b> (« ☑ Liste »), une couleur. 📌 épingle un post-it en haut. Sous chaque post-it : changer la couleur, ✎ modifier, <b>→✓ en faire une tâche</b>, 🗑 supprimer. Supprimé par erreur ? « Annuler » apparaît quelques secondes en bas de l'écran.</p>
+{foot()}</section>""")
+
+# Sur le téléphone
+pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Sur ton téléphone</h2>
+<p class="lead">Le back-office s'installe comme une appli, avec son icône sur l'écran d'accueil.</p>
+<div class="phones" style="display:flex;gap:8mm;justify-content:center;margin:4mm 0">
+<div style="width:52mm"><div class="shot" style="border-radius:5mm"><img src="ecrans/backoffice-mobile.png" style="border-radius:5mm"></div><p class="cap">Aujourd'hui</p></div>
+<div style="width:52mm"><div class="shot" style="border-radius:5mm"><img src="ecrans/backoffice-mobile-pieces.png" style="border-radius:5mm"></div><p class="cap">Mes pièces</p></div></div>
+<h3>Installer l'icône (Android)</h3>
+<ol class="legend">
+<li><span class="n">1</span><span>Ouvre le lien <b>« Ouvrir le back-office »</b> d'un mail Respire, dans <b>Chrome</b>.</span></li>
+<li><span class="n">2</span><span>Menu <b>⋮</b> en haut à droite, puis <b>« Installer l'appli »</b> (ou « Ajouter à l'écran d'accueil »).</span></li>
+<li><span class="n">3</span><span>L'icône <b>Atelier</b> apparaît sur ton écran d'accueil. Elle s'ouvre en plein écran, avec les onglets en bas : Aujourd'hui, Réservations, Mes pièces, Todo, et « Plus » pour les post-it et ce mode d'emploi.</span></li></ol>
+<div class="tip">L'icône <b>ne périme pas</b> : ton téléphone garde ta clé d'accès et la renouvelle tout seul à chaque ouverture. Il suffit de l'ouvrir au moins une fois tous les 6 mois. Sinon, rouvre simplement le lien d'un mail récent.</div>
+<div class="warn">Ton téléphone donne accès à la gestion du site : garde-le verrouillé. En cas de perte, préviens Cyril : il coupe tous les accès en un clic.</div>
 {foot()}</section>""")
 
 # 9 — Les autres situations
@@ -253,7 +279,7 @@ pages.append(f"""<section class="pg"><div class="kick">Les autres situations</di
 # 10 — En cas de souci
 pages.append(f"""<section class="pg"><div class="kick">En cas de souci</div><h2 style="margin-top:3mm">Petites questions, vite résolues</h2>
 <table class="faq" style="width:100%;border-collapse:collapse;margin-top:4mm">
-<tr><td>Je n'ai pas reçu de mail après 30 minutes</td><td>Regarde l'onglet « Dépôts en cours » de ton back-office : il donne l'heure prévue. Vérifie aussi que le dossier est bien <b>dans</b> « À publier » et qu'il contient des photos. Regarde aussi dans les courriers indésirables d'Outlook. Sinon, préviens Cyril.</td></tr>
+<tr><td>Je n'ai pas reçu de mail après 30 minutes</td><td>Regarde « Mes pièces › Dépôts » dans ton back-office : il donne l'heure prévue. Vérifie aussi que le dossier est bien <b>dans</b> « À publier » et qu'il contient des photos. Regarde aussi dans les courriers indésirables d'Outlook. Sinon, préviens Cyril.</td></tr>
 <tr><td>Les dimensions sont fausses ou absentes</td><td>La carte n'a pas été reconnue (coupée, à l'ombre, tenue à la main…). Corrige les chiffres dans « Corriger ». La prochaine fois, une photo plus nette avec un fond uni.</td></tr>
 <tr><td>Une photo de mesure est dans les photos retenues</td><td>Dans « Corriger », décoche-la : elle ne sera pas publiée.</td></tr>
 <tr><td>Pas de prix suggéré</td><td>La mesure a échoué ou le type n'est pas dans ta grille. Dans « Corriger », clique un des boutons de prix, ou tape le tien. Si tu corriges le type ou les dimensions, le prix se recalcule.</td></tr>
@@ -320,6 +346,8 @@ body{{background:{CREME};font-size:16px}}
 .fiche .phones{{flex-wrap:wrap}}
 .fiche .two,.fiche [style*="grid-template-columns"]{{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))!important}}
 .vide{{background:#fff;padding:28px;color:#6a6f86}}
+.fiche.flash{{box-shadow:0 0 0 3px {ROSE}}}
+mark{{background:{ROSE};color:{BLEU};padding:0 2px}}
 @media (max-width:700px){{.toc{{position:static;max-width:none}}.fiche{{padding:20px 16px}}}}
 """
 WEB_JS = """
@@ -329,6 +357,12 @@ q.addEventListener('input',function(){var t=norm(q.value.trim()),n=0;fs.forEach(
 as.forEach(function(a){a.hidden=!!t&&document.getElementById('p'+a.dataset.p).hidden;});document.getElementById('vide').hidden=n>0;});
 var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){as.forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+x.target.id);});}});},{rootMargin:'0px 0px -70% 0px'});
 fs.forEach(function(f){io.observe(f);});
+// Arrivée depuis la recherche du back-office : guide.html?q=mot#p5 -> fiche mise en avant, mot surligné
+(function(){var m=location.search.match(/[?&]q=([^&]+)/),f=location.hash&&document.getElementById(location.hash.slice(1));if(!f)return;
+f.classList.add('flash');if(!m)return;var t=norm(decodeURIComponent(m[1]).trim());if(t.length<2)return;
+var w=document.createTreeWalker(f,NodeFilter.SHOW_TEXT),ns=[],n,first=null;while((n=w.nextNode()))ns.push(n);
+ns.forEach(function(x){var v=x.nodeValue,k=norm(v),i=k.indexOf(t);if(i<0||v.length!==k.length)return;var r=document.createRange();r.setStart(x,i);r.setEnd(x,i+t.length);var mk=document.createElement('mark');r.surroundContents(mk);if(!first)first=mk;});
+if(first)setTimeout(function(){first.scrollIntoView({block:'center'});},50);})();
 """
 web = (f'<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
        f'<meta name="robots" content="noindex, nofollow"><title>Respire · mode d\'emploi</title><style>{WEB_CSS}</style></head><body>'

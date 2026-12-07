@@ -45,6 +45,18 @@ const mailFile = (m, name) => {
   const data = fs.readFileSync(path.join(dir, jpg)).toString("base64");
   await post("/run", { fn: "adminCreate", args: [T, { type: "bol", nom: "Bol moucheté vert", prix: "", quantite: "1", description: "", publish: false, photos: [{ data, mime: "image/jpeg" }] }] });
   urls.admin = B + "/gestion/#t=" + T;
+  // Todo et Post-it de démonstration (échéances relatives au jour de la capture)
+  const iso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const id = (k) => "demo" + k + "x".repeat(4);
+  const todos = [["Commander de la terre blanche", -2, "Haute"], ["Émailler les bols du marché", 0, "Haute"], ["Photos des tasses pour Instagram", 0, null],
+    ["Rappeler la galerie de Lyon", 1, "Moyenne"], ["Préparer le stand du marché de Noël", 5, "Moyenne"], ["Nettoyer le four", null, "Basse"]];
+  for (const [i, [titre, j, prio]] of todos.entries()) await call("noteSave", [T, { id: id("t" + i), genre: "todo", titre, statut: i === 1 ? "En cours" : "À faire", priorite: prio, echeance: j === null ? null : iso(j) }]);
+  await call("noteSave", [T, { id: id("t9"), genre: "todo", titre: "Envoyer la facture à Léa", statut: "Terminé" }]);
+  const postits = [["Courses atelier", "", [{ t: "terre blanche 10 kg", done: true }, { t: "engobe bleu", done: false }, { t: "éponges", done: false }], "y", true],
+    ["Émail céladon", "Tester sur les tasses, cuisson 1240°. Deux couches au trempé, pas plus.", null, "t", true],
+    ["Idées de formes", "Coupe ondulée plus grande\nPichet à bec pincé\nSuspension avec motif carreaux", null, "c", false],
+    ["", "Demander à Cyril pour les étiquettes du marché", null, "", false], ["Marché de Noël", "Samedi 19, 9 h – 18 h\nPrévoir la caisse et le papier de soie", null, "b", false]];
+  for (const [i, [titre, texte, items, couleur, epingle]] of postits.entries()) await call("noteSave", [T, { id: id("p" + i), genre: "postit", titre, texte, items, couleur, epingle }]);
   await sleep(9000); // laisser la synchronisation du site se faire
   fs.writeFileSync(path.join(OUT, "urls.json"), JSON.stringify(urls, null, 1));
   console.log("ok", Object.keys(urls));

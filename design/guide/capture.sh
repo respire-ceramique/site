@@ -20,6 +20,13 @@ EOF
   shot site-$mode 390,844 "http://localhost:8787/_g.html"
 done
 shot backoffice 1100,1150 "$(url admin)"
+shot backoffice-todo 1100,1000 "$(url admin)&v=todo"
+shot backoffice-postit 1100,1100 "$(url admin)&v=postit"
+# téléphone : dans un cadre de 390 px (Chrome sans écran refuse une fenêtre aussi étroite)
+for m in "mobile:" "mobile-pieces:&v=enligne"; do
+  echo '<!DOCTYPE html><html><body style="margin:0"><iframe src="'"$(url admin)${m#*:}"'" style="width:390px;height:844px;border:0"></iframe></body></html>' > site/_g.html
+  VTB=8000 shot backoffice-${m%%:*} 390,844 "http://localhost:8787/_g.html"
+done
 # panneau « Ajouter une pièce » rempli depuis le faux Google Photos du simulateur
 cat > site/_g.html <<EOF
 <!DOCTYPE html><html><body style="margin:0"><iframe id="f" src="$(url admin)" style="width:1100px;height:1300px;border:0"></iframe>
@@ -38,6 +45,8 @@ for n in ['mail-validation','mail-reservation','mail-rappel','corriger','publier
     if bb: im=im.crop((0,0,im.width,min(im.height,bb[3]+40)))
     im.save(E+n+'.png')
 im=Image.open(E+'backoffice.png'); im.crop((0,0,im.width,min(im.height,1300))).save(E+'backoffice.png')
+for n,h in [('backoffice-todo',1400),('backoffice-postit',1440)]:  # sans le menu, pour tenir côte à côte
+    im=Image.open(E+n+'.png'); im.crop((540,0,im.width,min(im.height,h))).save(E+n+'.png')
 im=Image.open(E+'backoffice-ajout.png'); im.crop((1160,0,im.width,1850)).save(E+'backoffice-ajout.png')
 print('captures ok')
 EOF
