@@ -22,9 +22,23 @@ function button_(label, url, color) {
     esc_(label) + '</a>';
 }
 
-function layout_(inner) {
+function layout_(inner, signe) {
   return '<div style="font-family:Helvetica,Arial,sans-serif;color:#2b2b2b;max-width:620px;line-height:1.5">' +
-    inner + '<p style="color:#888;font-size:12px;margin-top:28px">Respire · message automatique</p></div>';
+    inner + (signe ? '' : '<p style="color:#888;font-size:12px;margin-top:28px">Respire · message automatique</p>') + '</div>';
+}
+
+/** Signature mail de Yara (design/signature/signature-yara.html), pour les mails envoyés aux acheteurs et visiteurs. */
+function signature_() {
+  var site = CFG.SITE_URL;
+  return '<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Helvetica,Arial,sans-serif;margin-top:24px"><tr>' +
+    '<td style="padding:0 16px 0 0;vertical-align:middle"><a href="' + site + '" style="text-decoration:none"><img src="' + site + '/assets/img/signature-logo.png" width="72" height="72" alt="Respire céramique" style="display:block;width:72px;height:72px;border:0"></a></td>' +
+    '<td style="padding:0;vertical-align:middle">' +
+    '<div style="font-size:15px;font-weight:bold;color:#2442ce;line-height:22px">Yara</div>' +
+    '<div style="font-size:13px;color:#1d2346;line-height:22px">Céramiques faites à la main, à Saint-Didier-au-Mont-d\'Or</div>' +
+    '<div style="font-size:13px;line-height:22px"><a href="' + site + '" style="color:#2442ce;text-decoration:none">respire-ceramique.fr</a>' +
+    '<span style="color:#ffbed6;font-size:12px;line-height:22px">&nbsp;&nbsp;●&nbsp;&nbsp;</span>' +
+    '<a href="https://www.instagram.com/respire.ceramique/" style="color:#2442ce;text-decoration:none"><img src="' + site + '/assets/img/signature-instagram.png" width="13" height="13" alt="Instagram" style="width:13px;height:13px;border:0;vertical-align:-2px">&nbsp;respire.ceramique</a></div>' +
+    '</td></tr></table>';
 }
 
 /** Vignette d'une photo Drive (null si Drive n'en a pas encore calculé). */
@@ -137,7 +151,7 @@ function sendCancelMail_(p, r) {
     '<p>Votre réservation de la pièce « ' + esc_(title_(p)) + ' » a été annulée.</p>' +
     '<p>Merci de votre intérêt pour mes céramiques ! D\'autres pièces vous attendent sur le site, et les nouveautés arrivent régulièrement sur Instagram.</p>' +
     button_('Voir les pièces', CFG.SITE_URL, '#2442ce') +
-    '<p>Yara · Respire</p>');
+    '<p style="margin-top:20px">Belle journée,</p>' + signature_(), true);
   send_(r.contact, 'Respire · Votre réservation de « ' + title_(p) + ' » est annulée', html);
 }
 
@@ -147,8 +161,8 @@ function sendAvailableMail_(p, email) {
   var html = layout_(
     '<p>Bonjour,</p><p>Bonne nouvelle : la pièce que vous attendiez, « ' + esc_(title_(p)) + ' », est de nouveau disponible.</p>' +
     button_('Voir la pièce', url, '#2f4aa0') +
-    '<p>Premier arrivé, premier servi !</p><p>Yara · Respire</p>' +
+    '<p>Premier arrivé, premier servi !</p>' + signature_() +
     '<p style="color:#888;font-size:12px">Vous recevez ce message une seule fois, parce que vous l\'avez demandé sur ' +
-    esc_(CFG.SITE_URL.replace(/^https?:\/\//, '')) + '. Votre adresse a été supprimée de nos listes.</p>');
+    esc_(CFG.SITE_URL.replace(/^https?:\/\//, '')) + '. Votre adresse a été supprimée de nos listes.</p>', true);
   send_(email, 'Respire · « ' + title_(p) + ' » est de nouveau disponible', html);
 }
