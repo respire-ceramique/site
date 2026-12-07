@@ -231,14 +231,15 @@
     if (typeF !== "tout" && !counts[typeF]) typeF = "tout";
     var liste = parStatut.filter(function (p) { return typeF === "tout" || tp(p) === typeF; });
     var pluriel = function (t) { var w = t.charAt(0).toUpperCase() + t.slice(1); return /[sx]$/.test(w) ? w : w + "s"; };
-    var typesHtml = types.length < 2 ? "" : '<div class="types" role="group" aria-label="Filtrer par type">' +
+    var typesHtml = '<div class="types" role="group" aria-label="Filtrer par type">' + (types.length < 2 ? "" :
       [["tout", "Tout", parStatut.length]].concat(types.map(function (t) { return [t, pluriel(t), counts[t]]; })).map(function (x) {
         return '<button type="button" class="' + (typeF === x[0] ? "on" : "") + '" data-typef="' + e(x[0]) + '" aria-pressed="' + (typeF === x[0]) + '">' + e(x[1]) + "<sup>" + x[2] + "</sup></button>";
-      }).join("") + "</div>";
-    return '<div class="filtrebar"><div class="filters">' + FILTRES.map(function (f) {
+      }).join("")) + "</div>";
+    var statutHtml = '<label class="fstatut' + (filtre !== "toutes" ? " on" : "") + '"><span class="sr">Statut</span><select id="fstatut">' + FILTRES.map(function (f) {
       var n = f[0] === "toutes" ? D.enLigne.length : D.enLigne.filter(function (p) { return p.statut === f[0]; }).length;
-      return '<button class="' + (filtre === f[0] ? "on" : "") + '" data-filtre="' + f[0] + '">' + f[1] + " (" + n + ")</button>";
-    }).join("") + "</div>" + typesHtml + "</div>" + piecesHtml(liste);
+      return '<option value="' + f[0] + '"' + (filtre === f[0] ? " selected" : "") + ">" + f[1] + " (" + n + ")</option>";
+    }).join("") + "</select></label>";
+    return '<div class="filtrebar">' + typesHtml + statutHtml + "</div>" + piecesHtml(liste);
   }
   // Mes pièces : à valider, en ligne et dépôts en cours, en trois sous-onglets
   function vPieces() {
@@ -602,6 +603,7 @@
   document.addEventListener("change", function (ev) {
     var el = ev.target;
     if (el.id === "tfaites") { todoFaites = el.checked; draw(); return; }
+    if (el.id === "fstatut") { filtre = el.value; draw(); var f2 = $("fstatut"); if (f2) f2.focus(); return; }
     var tf = el.dataset.tf, t = tf && note($("panel").dataset.note);
     if (t) { t[tf] = tf === "echeance" ? el.value || null : tf === "titre" ? el.value.trim() || t.titre : el.value; saveNote(t); }
   });
