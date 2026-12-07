@@ -7,7 +7,7 @@
   var CLE = "respire-atelier", lienT = decodeURIComponent((location.hash.match(/[#&]t=([^&]+)/) || [])[1] || "");
   function garde(v) { try { if (v) localStorage.setItem(CLE, v); else localStorage.removeItem(CLE); } catch (x) { /* navigation privée */ } }
   function garde0() { try { return localStorage.getItem(CLE) || ""; } catch (x) { return ""; } }
-  var T = lienT || garde0(), D = null, view = (location.hash.match(/[#&]v=([a-z]+)/) || [])[1] || "jour", filtre = "toutes", piecesTab = "", query = "", guideCible = "", GUIDE = null;
+  var T = lienT || garde0(), D = null, view = (location.hash.match(/[#&]v=([a-z]+)/) || [])[1] || "jour", filtre = "toutes", typeF = "tout", piecesTab = "", query = "", guideCible = "", GUIDE = null;
   var LIB = { publiee: "en vente", reservee: "réservée", vendue: "vendue", proposee: "à valider" };
   var FILTRES = [["toutes", "Toutes"], ["publiee", "En vente"], ["reservee", "Réservées"], ["vendue", "Vendues"]];
   var ICO = {
@@ -224,11 +224,21 @@
     }).join("") + "</div>" : '<section class="card"><p class="empty">Aucune pièce dans cette catégorie.</p></section>';
   }
   function vEnLigne() {
-    var liste = D.enLigne.filter(function (p) { return filtre === "toutes" || p.statut === filtre; });
-    return '<div class="filters">' + FILTRES.map(function (f) {
+    var tp = function (p) { return String(p.type || "").trim().toLowerCase(); };
+    var parStatut = D.enLigne.filter(function (p) { return filtre === "toutes" || p.statut === filtre; });
+    var counts = {}; parStatut.forEach(function (p) { if (tp(p)) counts[tp(p)] = (counts[tp(p)] || 0) + 1; });
+    var types = Object.keys(counts).sort();
+    if (typeF !== "tout" && !counts[typeF]) typeF = "tout";
+    var liste = parStatut.filter(function (p) { return typeF === "tout" || tp(p) === typeF; });
+    var pluriel = function (t) { var w = t.charAt(0).toUpperCase() + t.slice(1); return /[sx]$/.test(w) ? w : w + "s"; };
+    var typesHtml = types.length < 2 ? "" : '<div class="types" role="group" aria-label="Filtrer par type">' +
+      [["tout", "Tout", parStatut.length]].concat(types.map(function (t) { return [t, pluriel(t), counts[t]]; })).map(function (x) {
+        return '<button type="button" class="' + (typeF === x[0] ? "on" : "") + '" data-typef="' + e(x[0]) + '" aria-pressed="' + (typeF === x[0]) + '">' + e(x[1]) + "<sup>" + x[2] + "</sup></button>";
+      }).join("") + "</div>";
+    return '<div class="filtrebar"><div class="filters">' + FILTRES.map(function (f) {
       var n = f[0] === "toutes" ? D.enLigne.length : D.enLigne.filter(function (p) { return p.statut === f[0]; }).length;
       return '<button class="' + (filtre === f[0] ? "on" : "") + '" data-filtre="' + f[0] + '">' + f[1] + " (" + n + ")</button>";
-    }).join("") + "</div>" + piecesHtml(liste);
+    }).join("") + "</div>" + typesHtml + "</div>" + piecesHtml(liste);
   }
   // Mes pièces : à valider, en ligne et dépôts en cours, en trois sous-onglets
   function vPieces() {
@@ -642,6 +652,7 @@
     var gd = t.closest("[data-guide]"); if (gd) { guideCible = "?q=" + encodeURIComponent(query) + "#" + gd.dataset.guide; go("guide"); return; }
     var vw = t.closest("[data-view]"); if (vw) { ev.preventDefault(); go(vw.dataset.view); return; }
     var fl = t.closest("[data-filtre]"); if (fl) { filtre = fl.dataset.filtre; draw(); return; }
+    var tf = t.closest("[data-typef]"); if (tf) { typeF = tf.dataset.typef; draw(); return; }
     var cp = t.closest("[data-copy]");
     if (cp) {
       var v = cp.dataset.copy, ta = document.createElement("textarea"), okc = false;

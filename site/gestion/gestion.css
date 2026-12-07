@@ -398,3 +398,14 @@ main { max-width: 1000px; margin: 0 auto; padding: 16px 20px 60px; }
 body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 30; background: linear-gradient(90deg, transparent, var(--r), var(--b), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: majbar 1.1s linear infinite; }
 @keyframes majbar { from { background-position: -50% 0; } to { background-position: 150% 0; } }
 @media (prefers-reduced-motion: reduce) { body.maj::before { animation: none; background: var(--r); } }
+
+/* En ligne : statuts à gauche, types à droite */
+.filtrebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin: 0 0 18px; }
+.filtrebar .filters { margin: 0; }
+.types { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.types button { all: unset; cursor: pointer; font-size: 15px; color: var(--i); padding: 6px 0 4px; border-bottom: 3px solid transparent; }
+.types button:hover { color: var(--b); }
+.types button.on { color: var(--b); font-weight: 700; border-color: var(--r); }
+.types button:focus-visible { outline: 2px solid var(--b); outline-offset: 3px; }
+.types sup { font-size: 10px; margin-left: 2px; font-weight: 400; color: var(--g); }
+@media (max-width: 760px) { .types { width: 100%; overflow-x: auto; flex-wrap: nowrap; gap: 16px; } .types button { white-space: nowrap; } }
