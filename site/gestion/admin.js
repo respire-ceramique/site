@@ -19,6 +19,9 @@
     plus: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
     site: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'
   };
+  // Menu latéral repliable (petites flèches), réglage gardé dans ce navigateur
+  function mini(on) { document.body.classList.toggle("side-mini", on); var b = $("side-toggle"); if (b) { b.setAttribute("aria-label", on ? "Déplier le menu" : "Replier le menu"); b.title = b.getAttribute("aria-label"); } try { localStorage.setItem("respire-menu-mini", on ? "1" : ""); } catch (x) { /* navigation privée */ } }
+  try { if (localStorage.getItem("respire-menu-mini")) mini(true); } catch (x) { /* navigation privée */ }
   function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[k] + "</svg>"; }
 
   function e(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -88,9 +91,9 @@
     ];
     $("nav").innerHTML = items.map(function (x) {
       if (!x) return "<hr>";
-      return '<button type="button" data-view="' + x[0] + '" class="' + (view === x[0] ? "on" : "") + '"' + (view === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[0]) + e(x[1]) +
+      return '<button type="button" data-view="' + x[0] + '" title="' + e(x[1]) + '" class="' + (view === x[0] ? "on" : "") + '"' + (view === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[0]) + '<span class="lbl">' + e(x[1]) + "</span>" +
         (x[2] ? '<span class="n' + (x[3] ? "" : " soft") + '">' + x[2] + "</span>" : "") + "</button>";
-    }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener">' + svg("site") + "Voir le site</a>";
+    }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener" title="Voir le site">' + svg("site") + '<span class="lbl">Voir le site</span></a>';
     // téléphone : barre d'onglets en bas, comme une appli ; le reste dans « Plus »
     var tc = todoCompte(), plusVues = ["postit", "guide"];
     var tabs = [["jour", "Aujourd'hui", 0], ["resa", "Réservations", D.reservations.length], ["pieces", "Mes pièces", D.aValider.length], ["todo", "Todo", tc.retard, true]];
@@ -602,6 +605,8 @@
     if (ts2) { var tn = note($("panel").dataset.note); if (tn) { var k2 = ts2.dataset.tset, v2 = ts2.dataset.v;
       if (k2 === "statut") { setStatut(tn, v2); } else { tn[k2] = k2 === "priorite" && tn.priorite === v2 ? null : v2 || null; saveNote(tn); } panelTask(tn); } return; }
     var tdl = t.closest("[data-tdel]"); if (tdl) { removeNote(tdl.dataset.tdel, "Tâche"); return; }
+    if (t.closest("#side-toggle")) { mini(!document.body.classList.contains("side-mini")); return; }
+    if (t.closest(".search") && document.body.classList.contains("side-mini")) { mini(false); $("q").focus(); return; }
     var st = t.closest("[data-stat]");
     if (st) { if (st.dataset.stat === "resa") go("resa"); else { filtre = st.dataset.stat; go("enligne"); } return; }
     var pt = t.closest("[data-ptab]"); if (pt) { piecesTab = pt.dataset.ptab; draw(); return; }

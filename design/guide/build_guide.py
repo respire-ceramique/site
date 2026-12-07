@@ -203,14 +203,14 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">4</spa
 # Back-office
 pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Ta journée en un coup d'œil</h2>
 <p class="lead">Les mêmes boutons que dans les mails, rassemblés. En ouvrant, tu arrives sur « Aujourd'hui » : ce qui t'attend, le plus urgent d'abord.</p>
-<div class="shot"><img src="ecrans/backoffice.png">{badges([(1,2,17.5),(2,26,24),(3,26,37.7),(4,95,52.5),(5,33,89),(6,2,59)])}</div>
+<div class="shot"><img src="ecrans/backoffice.png">{badges([(1,2,25.8),(2,26,24),(3,26,37.7),(4,95,52.5),(5,33,89),(6,2,67)])}</div>
 <ol class="legend" style="margin-top:3mm">
 <li><span class="n">1</span><span><b>Le menu</b> : Aujourd'hui, Réservations, <b>Mes pièces</b> (trois onglets : à valider, en ligne, dépôts en cours), puis ta <b>Todo</b> et tes <b>Post-it</b>. Les pastilles comptent ce qui t'attend.</span></li>
 <li><span class="n">2</span><span><b>Ajouter une pièce</b> depuis Google Photos ou l'ordinateur, sans passer par Drive (page suivante).</span></li>
 <li><span class="n">3</span><span><b>À faire</b> : les réservations qui attendent depuis 7 jours, les nouvelles, puis les pièces à valider. <span class="btn bl">Répondre</span> écrit à l'acheteur, <span class="btn bl">Publier</span> met en ligne.</span></li>
 <li><span class="n">4</span><span><b>Le bouton ⋯</b> : copier l'adresse, « C'est vendu », « Annuler » (avec une case pour <b>prévenir l'acheteur par mail</b>).</span></li>
 <li><span class="n">5</span><span><b>Mesure impossible ?</b> Un clic sur la taille publie au prix de ta grille, après confirmation.</span></li>
-<li><span class="n">6</span><span><b>Mode d'emploi</b> (ce guide, toujours à jour). En bas du menu, la <b>recherche</b> trouve une pièce, un prénom, une tâche, un post-it… et les pages de ce mode d'emploi.</span></li></ol>
+<li><span class="n">6</span><span><b>Mode d'emploi</b> (ce guide, toujours à jour). En haut du menu, la <b>recherche</b> trouve une pièce, un prénom, une tâche, un post-it… et les pages de ce mode d'emploi. Les petites flèches <b>«</b> replient le menu en une colonne d'icônes.</span></li></ol>
 <p>Plus bas : <b>Ma todo</b>, les <b>dépôts en cours</b> avec l'heure prévue (et <b>« Analyser maintenant »</b>), <b>la boutique</b> en chiffres et des <b>raccourcis</b> (Outlook, Drive, Instagram). Dans <b>Mes pièces › En ligne</b> : <b>Corriger</b>, et dans le menu ⋯ <b>Vendu hors site</b> et <b>Retirer du site</b>. Dans <b>Mes pièces › À valider</b>, <b>« Réanalyser »</b> refait la mesure si tu as ajouté une photo.</p>
 <div class="tip"><b>Comment l'ouvrir ?</b> Par le lien <b>« Ouvrir le back-office Respire »</b>, en bas de chaque mail du site : il ouvre une page de ton site, à l'adresse <b>respire-ceramique.fr/gestion</b>. Mets-le en favori : il vaut 6 mois, et chaque mail en contient un neuf. Ce lien est <b>personnel</b> : ne le transfère pas.</div>
 {foot()}</section>""")
