@@ -40,6 +40,11 @@ ce qu'un client remarquerait et qui peut le tromper ou le faire hésiter, par ex
 - un titre, un type ou une couleur qui ne correspond pas à ce que montrent les photos ;
 - des dimensions qui contredisent le texte (« tout petit » pour 30 cm) ;
 - un texte qui annonce plusieurs exemplaires quand il n'y en a qu'un, ou l'inverse.
+Comment marche le site, à connaître absolument : « quantite » est le nombre d'exemplaires identiques en vente,
+et le prix affiché est TOUJOURS celui d'un exemplaire (le client choisit combien il en veut). Donc, quand
+quantite vaut 2 ou plus, un titre au pluriel (« Les mini vases »), plusieurs exemplaires sur la photo ou
+« ensemble ou séparément » sont normaux : ne les signale PAS, surtout si le texte précise le prix à l'unité.
+De même, une photo d'ambiance avec d'autres pièces à côté n'est pas une anomalie si la pièce vendue se reconnaît.
 N'invente rien : en cas de doute, ne signale pas. Écris chaque alerte en une ou deux phrases courtes, en
 tutoyant Yara, en finissant par la question à trancher (ex. « Le texte parle de deux vases vendus ensemble
 ou séparément, mais un seul exemplaire est en vente à 17 € : ce prix est-il pour un vase ou pour les
