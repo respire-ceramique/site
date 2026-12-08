@@ -258,7 +258,7 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <p class="lead">Les visiteurs laissent leur e-mail pour être prévenus. Quand tu mets de nouvelles pièces en ligne, tu leur écris en un clic.</p>
 <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:6mm;align-items:start"><div class="shot"><img src="ecrans/backoffice-fournee.png"></div><div>
 <h3 style="margin-top:0">Qui s'inscrit</h3>
-<p>Sur le site, sous les pièces, l'encart <b>« La prochaine fournée arrive bientôt »</b>. Après une réservation, le client peut aussi s'inscrire d'un clic. Chaque inscrit reçoit un petit mail de bienvenue.</p>
+<p>Sur le site, une case rose parmi les pièces (la 7e), <b>« La prochaine fournée arrive bientôt »</b>. Après une réservation, le client peut aussi s'inscrire d'un clic. Chaque inscrit reçoit un petit mail de bienvenue.</p>
 <h3>Annoncer la fournée</h3>
 <p>Sur « Aujourd'hui », la carte <b>La prochaine fournée</b> dit combien de personnes attendent. <b>« Annoncer la fournée »</b> : les pièces mises en ligne depuis la dernière annonce sont déjà cochées, l'objet et ton message sont pré-remplis. <b>« M'envoyer un aperçu »</b> pour voir le mail, puis <b>« Envoyer »</b> (deux clics, pour éviter les erreurs).</p>
 <div class="tip">Chacun reçoit son propre mail, avec les photos des pièces et un lien pour se désinscrire. Personne ne voit les autres adresses.</div></div></div>

@@ -230,3 +230,13 @@ dialog .want-nb select:focus { outline: none; border-color: var(--bleu); }
 /* « Je la veux » et « Partager » : même hauteur, alignés */
 .v-acts { align-items: stretch; }
 .v-info .v-acts .btn { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 8px; line-height: 1; padding: 0 22px; min-height: 50px; border: 2px solid var(--bleu); box-sizing: border-box; }
+/* « La prochaine fournée » en tuile parmi les pièces */
+.f-tuile { background: var(--rose); padding: 34px 28px; display: flex; flex-direction: column; justify-content: center; text-align: left; }
+.f-tuile h2 { font: 500 26px/1.25 var(--police); color: var(--bleu); margin: 0 0 10px; }
+.f-tuile > p { margin: 0 0 18px; font-size: 16px; }
+.f-tuile .f-form { flex-direction: column; align-items: stretch; justify-content: flex-start; }
+.f-tuile .f-form input[type=email] { max-width: none; flex: none; }
+.f-tuile .btn { background: var(--bleu); color: #fff; border: 0; padding: 14px 22px; align-self: stretch; text-align: center; margin-top: 0; }
+.f-tuile .form-msg { min-height: 0; margin: 10px 0 0; }
+.f-tuile .form-msg:empty { display: none; }
+.f-tuile .small { margin: 12px 0 0; color: var(--encre); opacity: .75; }

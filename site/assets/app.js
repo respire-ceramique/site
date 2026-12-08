@@ -99,6 +99,14 @@
     return e;
   }
 
+  // La section « La prochaine fournée » devient une tuile de la grille (même nœud : le formulaire garde son état)
+  var TUILE_FOURNEE = (function () {
+    var s = document.querySelector("section.fournee"), a = document.createElement("article");
+    a.className = "piece f-tuile"; a.setAttribute("aria-labelledby", "titre-fournee");
+    while (s.firstChild) a.appendChild(s.firstChild);
+    s.remove();
+    return a;
+  })();
   function render() {
     var grid = document.getElementById("grid");
     grid.textContent = "";
@@ -149,6 +157,8 @@
       card.appendChild(body);
       grid.appendChild(card);
     });
+    // « La prochaine fournée » : une tuile parmi les pièces, en 7e position (à la fin s'il y en a moins)
+    if (visible.length) grid.insertBefore(TUILE_FOURNEE, grid.children[6] || null);
     if (location.hash) {
       var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
       if (target) { target.scrollIntoView({ block: "center" }); target.classList.add("flash"); }
@@ -314,9 +324,9 @@
   handle("want-form", "reserve", "Merci ! C'est noté, je vous recontacte très vite. Yara");
   handle("notify-form", "notify", function () { return "C'est noté : vous serez prévenu(e) " + libere(current) + "."; });
   // Encart « La prochaine fournée arrive bientôt »
-  document.getElementById("fournee-form").addEventListener("submit", function (ev) {
+  TUILE_FOURNEE.querySelector("#fournee-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var f = ev.target, m = document.getElementById("fournee-msg"), b = f.querySelector("button");
+    var f = ev.target, m = TUILE_FOURNEE.querySelector("#fournee-msg"), b = f.querySelector("button");
     b.disabled = true; m.className = "form-msg"; m.textContent = "Envoi…";
     post({ action: "fournee", email: f.email.value, website: f.website.value, source: "encart" }).then(function (r) {
       if (r.ok) { f.hidden = true; m.textContent = "C'est noté ! Vous recevrez un mail dès que la prochaine fournée sera en ligne."; return; }
