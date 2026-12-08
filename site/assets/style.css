@@ -227,3 +227,6 @@ dialog .want-nb select:focus { outline: none; border-color: var(--bleu); }
 .fournee .small { margin: 10px 0 0; }
 .btn.f-oui { background: none; color: var(--bleu); border: 2px solid var(--bleu); padding: 10px 14px; font-size: 14px; margin-top: 10px; }
 @media (max-width: 640px) { .fournee { margin: 40px 14px 0; padding: 26px 18px 20px; } }
+/* « Je la veux » et « Partager » : même hauteur, alignés */
+.v-acts { align-items: stretch; }
+.v-info .v-acts .btn { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 8px; line-height: 1; padding: 0 22px; min-height: 50px; border: 2px solid var(--bleu); box-sizing: border-box; }
