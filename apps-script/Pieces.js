@@ -266,7 +266,7 @@ function saveCorrection_(id, data, publish) {
       var vAll = folderVideos_(p.dossierId);
       update_('Pieces', p, { videos: data.videos.filter(function (v) { return vAll.indexOf(v) >= 0; }) });
     }
-    if (['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0) { refreshStatut_(p); dispatch_('sync'); return 'Modifications enregistrées ; le site se met à jour.'; }
+    if (['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0) { refreshStatut_(p); dispatch_('sync'); dispatch_('relecture'); return 'Modifications enregistrées ; le site se met à jour.'; }
     return 'Modifications enregistrées.';
   });
   return publish && get_('Pieces', id).statut === 'proposee' ? publish_(id) : msg;

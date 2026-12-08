@@ -4,6 +4,8 @@ name: Relecture des textes
 on:
   schedule:
     - cron: "40 5 * * *"
+  repository_dispatch:   # envoyé par Apps Script après une correction de pièce en ligne : nouvelle relecture
+    types: [relecture]
   workflow_dispatch:
   push:   # première relecture tout de suite après une modification de la relecture elle-même
     branches: [main]

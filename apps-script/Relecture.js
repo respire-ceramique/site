@@ -53,6 +53,13 @@ function remplaceTexte_(id, champ, avant, apres) {
   return true;
 }
 
+/** Empreinte de ce que la relecture regarde : si Yara corrige la fiche, l'alerte de cohérence tombe d'elle-même. */
+function empreinte_(p) {
+  var t = [p.nom, p.type, p.description, p.prix, qty_(p), p.photos, p.hauteur_mm, p.diametre_mm, p.longueur_mm, p.largeur_mm].join('|'), h = 5381;
+  for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
 function relectureIgnorees_() { return json_(prop_('RELECTURE_IGN'), []); }
 function cleRelecture_(s) { return s.id + '|' + s.champ + '|' + s.avant; }
 
@@ -60,7 +67,7 @@ function cleRelecture_(s) { return s.id + '|' + s.champ + '|' + s.avant; }
 function receiveRelecture_(list, alertes) {
   var ignA = relectureIgnorees_();
   var al = (Array.isArray(alertes) ? alertes : []).filter(function (a) { return a && a.id && a.message && ignA.indexOf('A|' + a.id + '|' + a.message) < 0; })
-    .slice(0, RELECTURE_MAX).map(function (a) { return { id: String(a.id), message: String(a.message).slice(0, 300) }; });
+    .slice(0, RELECTURE_MAX).map(function (a) { var p = get_('Pieces', String(a.id)); return { id: String(a.id), message: String(a.message).slice(0, 300), e: p ? empreinte_(p) : '' }; });
   setProp_('RELECTURE_ALERTES', JSON.stringify(al));
   var ign = relectureIgnorees_();
   var ok = (Array.isArray(list) ? list : []).filter(function (s) {
@@ -78,7 +85,8 @@ function receiveRelecture_(list, alertes) {
 function fautes_(p) {
   if (p.statut !== 'publiee' && p.statut !== 'reservee') return [];
   var ign = relectureIgnorees_();
-  var al = json_(prop_('RELECTURE_ALERTES'), []).filter(function (a) { return a.id === p.id && ign.indexOf('A|' + a.id + '|' + a.message) < 0; })
+  var e = empreinte_(p);
+  var al = json_(prop_('RELECTURE_ALERTES'), []).filter(function (a) { return a.id === p.id && (!a.e || a.e === e) && ign.indexOf('A|' + a.id + '|' + a.message) < 0; })
     .map(function (a) { return { alerte: a.message, cle: 'A|' + a.id + '|' + a.message }; });
   return al.concat(json_(prop_('RELECTURE'), []).map(function (s) { s.cle = cleRelecture_(s); return s; }).filter(function (s) {
     return s.id === p.id && String(p[s.champ] || '').indexOf(s.avant) >= 0 && ign.indexOf(s.cle) < 0;
