@@ -150,7 +150,7 @@
       if (p.description) body.appendChild(el("p", "desc", p.description));
       if (sold) { card.appendChild(body); grid.appendChild(card); return; }
       var btn = el("button", "btn" + (p.statut === "reservee" ? " btn-ghost" : ""),
-        p.statut === "reservee" ? "Me prévenir" : jeVeux(p));
+        p.statut === "reservee" ? "Me prévenir " + libere(p) : jeVeux(p));
       btn.type = "button";
       btn.onclick = function () { p.statut === "reservee" ? openForm("notify", p) : openForm("want", p); };
       body.appendChild(btn);

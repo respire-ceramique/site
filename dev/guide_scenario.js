@@ -52,7 +52,7 @@ const mailFile = (m, name) => {
     ["Rappeler la galerie de Lyon", 1, "Moyenne"], ["Préparer le stand du marché de Noël", 5, "Moyenne"], ["Nettoyer le four", null, "Basse"]];
   for (const [i, [titre, j, prio]] of todos.entries()) await call("noteSave", [T, { id: id("t" + i), genre: "todo", titre, statut: i === 1 ? "En cours" : "À faire", priorite: prio, echeance: j === null ? null : iso(j) }]);
   await call("noteSave", [T, { id: id("t9"), genre: "todo", titre: "Envoyer la facture à Léa", statut: "Terminé" }]);
-  const postits = [["Courses atelier", "", [{ t: "terre blanche 10 kg", done: true }, { t: "engobe bleu", done: false }, { t: "éponges", done: false }], "y", true],
+  const postits = [["Fournisseur émaux", "Ceradel, Limoges\nLivraison en 3 jours, franco à partir de 150 €", null, "y", true],
     ["Émail céladon", "Tester sur les tasses, cuisson 1240°. Deux couches au trempé, pas plus.", null, "t", true],
     ["Idées de formes", "Coupe ondulée plus grande\nPichet à bec pincé\nSuspension avec motif carreaux", null, "c", false],
     ["", "Demander à Cyril pour les étiquettes du marché", null, "", false], ["Marché de Noël", "Samedi 19, 9 h – 18 h\nPrévoir la caisse et le papier de soie", null, "b", false]];

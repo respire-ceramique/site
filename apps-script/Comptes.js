@@ -65,7 +65,7 @@ function adminCompteSave(t, d) {
       var c = get_('Compta', String(d.id));
       if (!c) throw new Error('Ligne introuvable : recharge la page.');
       if (c.venteId) { o.sens = 'recette'; o.pieceId = c.pieceId; o.nb = c.nb; }  // vente du site : seuls montant, date, libellé, note changent
-      if (c.statut === 'a_verifier') o.statut = 'a_verifier';  // corriger n'est pas valider : la ligne reste dans « À vérifier »
+      if (c.statut === 'a_verifier') o.statut = 'a_verifier';  // corriger n'est pas valider : la ligne reste dans « À valider »
       update_('Compta', c, o);
       return c.statut === 'a_verifier' ? 'Enregistré : reste à valider avec « C\'est bon ».' : 'Enregistré.';
     }
@@ -85,7 +85,7 @@ function adminCompteOk(t, id, montant) {
     if (!(m >= 0)) throw new Error('Montant invalide.');
     var avant = Number(c.montant);
     update_('Compta', c, { montant: m, statut: 'ok', majLe: now_() });
-    return m === avant ? 'Vérifié.' : 'Montant corrigé : ' + String(m).replace('.', ',') + ' €.';
+    return m === avant ? 'Validé.' : 'Montant corrigé : ' + String(m).replace('.', ',') + ' €.';
   });
 }
 

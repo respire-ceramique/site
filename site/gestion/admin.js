@@ -11,6 +11,9 @@
   var LIB = { publiee: "en vente", reservee: "réservée", vendue: "vendue", proposee: "à valider" };
   var FILTRES = [["toutes", "Toutes"], ["publiee", "En vente"], ["reservee", "Réservées"], ["vendue", "Vendues"]];
   var ICO = {
+    outlook: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    drive: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    insta: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/>',
     jour: '<path d="M3 11 12 4l9 7v9H5z"/>', resa: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
     valider: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
     pieces: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
@@ -240,6 +243,13 @@
   var JOURS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"], MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
   /* ---------- Menu ---------- */
+  // Liens vers l'extérieur, rangés sous « Voir le site » (barre de gauche et menu Plus)
+  function liensExt(lbl) {
+    var L = D.liens || {}, w = function (t) { return lbl ? '<span class="lbl">' + t + "</span>" : t; };
+    return (L.mail ? '<a href="' + e(L.mail) + '" title="Ouvre l\'application Outlook">' + svg("outlook") + w("Outlook") + "</a>" : "") +
+      (L.drive ? '<a href="' + e(L.drive) + '" target="_blank" rel="noopener" title="Dossier Drive">' + svg("drive") + w("Dossier Drive") + "</a>" : "") +
+      (L.instagram ? '<a href="' + e(L.instagram) + '" target="_blank" rel="noopener" title="Instagram">' + svg("insta") + w("Instagram") + "</a>" : "");
+  }
   function drawNav() {
     var items = [
       ["jour", "Aujourd'hui", ""], ["resa", "Réservations", D.reservations.length, true], ["mails", "Mails", nonLus(), true],
@@ -249,14 +259,14 @@
       if (!x) return "<hr>";
       return '<button type="button" data-view="' + x[0] + '" title="' + e(x[1]) + '" class="' + (view === x[0] ? "on" : "") + '"' + (view === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[0]) + '<span class="lbl">' + e(x[1]) + "</span>" +
         (x[2] ? '<span class="n' + (x[3] ? "" : " soft") + '">' + x[2] + "</span>" : "") + "</button>";
-    }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener" title="Voir le site">' + svg("site") + '<span class="lbl">Voir le site</span></a>';
+    }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener" title="Voir le site">' + svg("site") + '<span class="lbl">Voir le site</span></a>' + liensExt(true);
     // téléphone : barre d'onglets en bas, comme une appli ; le reste dans « Plus »
     var tc = todoCompte(), plusVues = ["mails", "postit", "stats", "comptes", "guide"], nm = nonLus();
     var tabs = [["jour", "Aujourd'hui", 0], ["resa", "Réservations", D.reservations.length], ["pieces", "Mes pièces", D.aValider.length], ["todo", "Todo", tc.retard, true]];
     $("tabbar").innerHTML = tabs.map(function (x) {
       return '<button type="button" data-view="' + x[0] + '" class="' + (view === x[0] ? "on" : "") + '"' + (view === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[0]) + "<span>" + e(x[1]) + "</span>" + (x[2] ? '<b class="' + (x[3] ? "late" : "") + '">' + x[2] + "</b>" : "") + "</button>";
     }).join("") + '<button type="button" data-plus class="' + (plusVues.indexOf(view) >= 0 ? "on" : "") + '">' + svg("plus") + "<span>Plus</span>" + (nm ? "<b>" + nm + "</b>" : "") + "</button>";
-    $("veille").innerHTML = D.lastScan ? "<i></i>Dépôts surveillés · " + depuis(D.lastScan, D.maintenant) : "";
+    $("veille").innerHTML = D.lastScan ? "<i></i>Dossier « À publier » surveillé · " + depuis(D.lastScan, D.maintenant) : "";
   }
   function hello(titre, sous) {
     // « Ajouter une pièce » seulement là où l'on parle des pièces : Aujourd'hui et Mes pièces
@@ -292,20 +302,20 @@
   function vJour() {
     var now = new Date(D.maintenant), n = D.reservations.length, v = D.aValider.length;
     var aVoir = D.enLigne.filter(function (p) { return defauts(p).length || (p.fautes || []).length; }), nv = aVoir.length;
-    var sous = "Bonjour Yara" + (n || v || nv ? " · " + [n ? n + " réservation" + (n > 1 ? "s" : "") : "", v ? v + " pièce" + (v > 1 ? "s" : "") + " à valider" : "", nv ? nv + " pièce" + (nv > 1 ? "s" : "") + " en ligne à revoir" : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " et $1") : " · rien d'urgent, tout est à jour");
+    var sous = "Bonjour Yara" + (n || v || nv ? " · " + [n ? n + " réservation" + (n > 1 ? "s" : "") : "", v ? v + " pièce" + (v > 1 ? "s" : "") + " à valider" : "", nv ? nv + " pièce" + (nv > 1 ? "s" : "") + " en ligne à corriger" : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " et $1") : " · rien d'urgent, tout est à jour");
     var vieilles = D.reservations.filter(function (r) { return r.jours >= 7; }), recentes = D.reservations.filter(function (r) { return r.jours < 7; });
     var todo = "";
     if (!CPT && !cptCharge) { cptCharge = true; chargerComptes(); }
     if (CPT && CPT.aVerifier) {
       var avR = CPT.lignes.filter(function (l) { return l.statut === "a_verifier" && l.sens === "recette"; }).length, avD = CPT.aVerifier - avR;
       var quoi = [avR ? avR + " vente" + (avR > 1 ? "s" : "") : "", avD ? avD + " dépense" + (avD > 1 ? "s" : "") : ""].filter(Boolean).join(" et ");
-      todo += '<div class="lab">Comptes · ' + quoi + ' à vérifier</div><div class="ln"><div class="txt"><div class="t2">' +
+      todo += '<div class="lab">Comptes · ' + quoi + ' à valider</div><div class="ln"><div class="txt"><div class="t2">' +
         (avR && avD ? "Les ventes du site et les tickets photographiés arrivent dans tes comptes : confirme chaque montant (ou corrige-le)." : avR ? "Les ventes du site arrivent toutes seules dans tes comptes : confirme le montant encaissé (ou corrige-le)." : "Tes tickets photographiés ont été lus : vérifie les montants et les catégories.") +
-        '</div></div><button class="b1" data-view="comptes">Vérifier</button></div>';
+        '</div></div><button class="b1" data-view="comptes">Valider</button></div>';
     }
     if (vieilles.length) todo += '<div class="lab late">En attente depuis longtemps · ' + vieilles.length + "</div>" + vieilles.map(resaLine).join("");
     if (recentes.length) todo += '<div class="lab">Réservations récentes · ' + recentes.length + "</div>" + recentes.map(resaLine).join("");
-    if (aVoir.length) todo += '<div class="lab late">En ligne, à revoir · ' + aVoir.length + "</div>" + aVoir.map(function (p) {
+    if (aVoir.length) todo += '<div class="lab late">En ligne, à corriger · ' + aVoir.length + "</div>" + aVoir.map(function (p) {
       var d = defauts(p);
       return '<div class="ln">' + photo(p) + '<div class="txt"><div class="t1">' + e(p.titre) + "</div>" + (d.length ? '<div class="t2 warn2">' + e(d.join(" · ")) + "</div>" : "") +
         (p.fautes || []).map(function (f) {
@@ -314,23 +324,21 @@
             '<div class="acts2">' + btn("relecture-ok", f.cle, "Appliquer", "b1", "corriger le texte en ligne") + btn("relecture-non", f.cle, "Ignorer", "b2", "ne plus le proposer") + "</div></div>";
         }).join("") + "</div>" + (d.length || (p.fautes || []).some(function (f) { return f.alerte; }) ? edit(p, "Corriger") : "") + "</div>";
     }).join("");
+    if (!FN && !fnCharge) { fnCharge = true; chargerFournee(); }
+    var fnNv = FN ? FN.pieces.filter(function (p) { return p.nouvelle; }).length : 0;
+    if (FN && FN.inscrits && fnNv) todo += '<div class="lab">Prochaine fournée</div><div class="ln"><div class="txt"><div class="t1">' + fnNv + " nouvelle" + (fnNv > 1 ? "s pièces" : " pièce") + " en ligne depuis " + (FN.derniere ? "ta dernière annonce" : "le début") + '</div><div class="t2">' +
+      FN.inscrits + " personne" + (FN.inscrits > 1 ? "s attendent" : " attend") + ' la prochaine fournée : préviens-les par mail ?</div></div><div class="acts2"><button type="button" class="b1" data-fournee>Annoncer la fournée</button><button type="button" class="b2" data-inscrits>Voir les inscrits</button></div></div>';
     if (v) todo += '<div class="lab">À valider · ' + v + "</div>" + D.aValider.slice(0, 5).map(validerLine).join("") + (v > 5 ? '<p><button class="lnk b2" data-view="valider">Voir les ' + v + " pièces à valider</button></p>" : "");
-    var dep = D.enCours.length ? D.enCours.map(depLine).join("") : '<p class="empty">Aucun dépôt en cours.</p>';
-    var news = D.activite.length ? D.activite.map(function (a) { return "<div><b>" + e(a.qui) + "</b> " + e(a.quoi) + ' <span class="q">· ' + depuis(a.t, D.maintenant) + "</span></div>"; }).join("") : '<div class="q">Pas de nouvelles cette semaine.</div>';
-    var L = D.liens || {};
+    var dep = D.enCours.length ? D.enCours.map(depLine).join("") : '<p class="empty">Aucune pièce en préparation.</p>';
     return hello(JOURS[now.getDay()] + " " + now.getDate() + " " + MOIS[now.getMonth()], sous) +
       '<div class="cards"><div class="col">' +
       (todo ? '<section class="card"><div class="card-h"><h2>À faire<span class="sub">les plus urgentes d\'abord</span></h2></div>' + todo + "</section>" : "") + carteTodo() +
-      '<section class="card"><div class="card-h"><h2>Dépôts en cours<span class="sub">ce qui arrive</span></h2><button class="lnk" data-view="depots">Tout voir ›</button></div>' + dep + "</section>" + '</div><div class="col">' + carteMails() + carteFournee() +
+      '<section class="card"><div class="card-h"><h2>En préparation<span class="sub">photos en cours d\'analyse</span></h2><button class="lnk" data-view="depots">Tout voir ›</button></div>' + dep + "</section>" + '</div><div class="col">' + carteMails() +
       '<section class="card"><div class="card-h"><h2>La boutique</h2><button class="lnk" data-view="enligne">Mes pièces ›</button></div>' +
       '<div class="stats"><button type="button" data-stat="publiee"><b>' + D.stats.enVente + "</b><span>en vente</span></button>" +
       '<button type="button" data-stat="resa"><b>' + D.stats.reservees + "</b><span>réservation" + (D.stats.reservees > 1 ? "s" : "") + " en cours</span></button>" +
       '<button type="button" data-stat="vendue"><b>' + D.stats.vendusMois + "</b><span>vendue" + (D.stats.vendusMois > 1 ? "s" : "") + " ce mois\u2011ci</span></button></div>" +
-      '<div class="lab">Dernières nouvelles</div><div class="news">' + news + "</div></section>" +
-      '<section class="card"><h2>Raccourcis</h2><div class="shortcuts">' +
-      '<a href="' + e(L.mail) + '" title="Ouvre l\'application Outlook (sur le téléphone ou le Mac)">Outlook</a>' + (L.drive ? '<a href="' + e(L.drive) + '" target="_blank" rel="noopener">Dossier Drive</a>' : "") +
-      '<a href="' + e(L.instagram) + '" target="_blank" rel="noopener">Instagram</a><a href="' + e(D.site) + '" target="_blank" rel="noopener">Le site</a></div></section>' +
-      "</div></div>";
+      "</section></div></div>";
   }
   function depLine(p) {
     var files = [p.nImg + " photo" + (p.nImg > 1 ? "s" : ""), p.nVid ? p.nVid + " vidéo" + (p.nVid > 1 ? "s" : "") : ""].filter(Boolean).join(" · ");
@@ -386,24 +394,24 @@
       [["tout", "Tous les types", parStatut.length]].concat(types.map(function (t) { return [t, pluriel(t), counts[t]]; })).map(function (x) {
         return '<option value="' + e(x[0]) + '"' + (typeF === x[0] ? " selected" : "") + ">" + e(x[1]) + " (" + x[2] + ")</option>";
       }).join("") + "</select></label>";
-    return '<div class="filtrebar"><div class="filters">' + FILTRES.map(function (f) {
+    return carteFournee() + '<div class="filtrebar"><div class="filters">' + FILTRES.map(function (f) {
       var n = f[0] === "toutes" ? D.enLigne.length : D.enLigne.filter(function (p) { return p.statut === f[0]; }).length;
       return '<button class="' + (filtre === f[0] ? "on" : "") + '" data-filtre="' + f[0] + '">' + f[1] + " (" + n + ")</button>";
     }).join("") + "</div>" + typeHtml + "</div>" + piecesHtml(liste);
   }
-  // Mes pièces : à valider, en ligne et dépôts en cours, en trois sous-onglets
+  // Mes pièces : à valider, en ligne et en préparation, en trois sous-onglets
   function vPieces() {
     if (!piecesTab) piecesTab = D.aValider.length ? "valider" : "enligne";
-    var T3 = [["valider", "À valider", D.aValider.length], ["enligne", "En ligne", D.enLigne.length], ["depots", "Dépôts en cours", D.enCours.length]];
+    var T3 = [["valider", "À valider", D.aValider.length], ["enligne", "En ligne", D.enLigne.length], ["depots", "En préparation", D.enCours.length]];
     var corps = piecesTab === "valider" ? vValider() : piecesTab === "depots" ? vDepots() : vEnLigne();
     return hello("Mes pièces", "Des photos déposées aux pièces vendues.") +
       '<div class="ptabs" role="tablist">' + T3.map(function (x) {
-        return '<button type="button" role="tab" data-ptab="' + x[0] + '" class="' + (piecesTab === x[0] ? "on" : "") + '" aria-selected="' + (piecesTab === x[0]) + '">' + (x[0] === "depots" ? '<span class="lg">Dépôts en cours</span><span class="sh">Dépôts</span>' : x[1]) + (x[2] ? "<b" + (x[0] === "valider" ? ' class="hot"' : "") + ">" + x[2] + "</b>" : "") + "</button>";
+        return '<button type="button" role="tab" data-ptab="' + x[0] + '" class="' + (piecesTab === x[0] ? "on" : "") + '" aria-selected="' + (piecesTab === x[0]) + '">' + (x[0] === "depots" ? '<span class="lg">En préparation</span><span class="sh">En prépa</span>' : x[1]) + (x[2] ? "<b" + (x[0] === "valider" ? ' class="hot"' : "") + ">" + x[2] + "</b>" : "") + "</button>";
       }).join("") + "</div>" + corps;
   }
   function vDepots() {
     return '<p class="intro">Après ton dépôt : 10 minutes sans changement dans le dossier, quelques minutes d\'analyse, puis le mail « à valider ». Fini plus tôt ? « Analyser maintenant ».</p>' +
-      '<section class="card">' + (D.enCours.length ? D.enCours.map(depLine).join("") : '<p class="empty">Aucun dépôt en cours. Dépose un dossier dans « À publier » sur ton Drive.</p>') + "</section>";
+      '<section class="card">' + (D.enCours.length ? D.enCours.map(depLine).join("") : '<p class="empty">Aucune pièce en préparation. Pour en ajouter une : « Ajouter une pièce », ou un dossier de photos dans « À publier » sur ton Drive.</p>') + "</section>";
   }
   function vGuide() {
     return '<div class="hello"><div><h1>Mode d\'emploi</h1><p>Toujours à jour. <a href="../guide.pdf" target="_blank" rel="noopener">Version imprimable (PDF)</a></p></div></div>' +
@@ -440,7 +448,7 @@
       html = hello("Oups", "") + '<section class="card"><p class="empty">Cet écran n\'a pas pu s\'afficher (' + e(er.message) + '). Les autres onglets marchent.</p></section>';
     }
     $("m").innerHTML = html;
-    document.title = "Respire · " + ({ jour: "aujourd'hui", resa: "réservations", valider: "à valider", pieces: "mes pièces", depots: "dépôts", guide: "mode d'emploi", recherche: "recherche", todo: "todo", postit: "post-it", mails: "mails", stats: "statistiques", comptes: "comptes" }[view] || "back-office");
+    document.title = "Respire · " + ({ jour: "aujourd'hui", resa: "réservations", valider: "à valider", pieces: "mes pièces", depots: "en préparation", guide: "mode d'emploi", recherche: "recherche", todo: "todo", postit: "post-it", mails: "mails", stats: "statistiques", comptes: "comptes" }[view] || "back-office");
   }
   function go(v) { if (v === "mails" && D) chargerMails(mailsDossier); if (v === "stats") chargerStats(); if (v === "comptes") chargerComptes(); view = v; if (v !== "guide") guideCible = ""; if (v !== "recherche") { query = ""; $("q").value = ""; } closePanel(); draw(); window.scrollTo(0, 0); }
 
@@ -571,7 +579,7 @@
   /* ---------- Todo et Post-it (repris de l'appli Pilotage, enregistrés dans le registre) ---------- */
   var TSTAT = ["À faire", "En cours", "Terminé"], PRIO = ["Haute", "Moyenne", "Basse"];
   var PCOL = [["", "Blanc"], ["y", "Jaune"], ["c", "Corail"], ["t", "Turquoise"], ["g", "Vert"], ["b", "Bleu"]];
-  var todoVue = "echeances", todoFiltre = "", todoFaites = false, pq = "", PNEW = { titre: "", texte: "", liste: false, couleur: "" };
+  var todoVue = "echeances", todoFiltre = "", todoFaites = false, pq = "", PNEW = { titre: "", texte: "", couleur: "" };
   function pad(n) { return String(n).padStart(2, "0"); }
   function isoOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function todayISO() { return isoOf(new Date()); }
@@ -715,11 +723,12 @@
   }
   // Post-it
   function pcls(c) { return "pc-" + (c || "w"); }
-  function linesToItems(t) { return String(t || "").split("\n").map(function (x) { return x.replace(/^\s*[-*•]\s*/, "").replace(/^\[[ xX]\]\s*/, "").trim(); }).filter(Boolean).map(function (x) { return { t: x, done: false }; }); }
+  // Les post-it sont du texte : les anciennes listes à cocher s'affichent en lignes (✓ pour ce qui était coché)
+  function texteDe(o) { return o.items ? o.items.map(function (i) { return (i.done ? "✓ " : "– ") + i.t; }).join("\n") : o.texte || ""; }
   function postitCard(o) {
     return '<div class="pcard ' + pcls(o.couleur) + '"><button type="button" class="pin' + (o.epingle ? " on" : "") + '" data-pact="pin" data-id="' + e(o.id) + '" title="' + (o.epingle ? "Désépingler" : "Épingler") + '">📌</button>' +
       (o.titre ? '<div class="pt">' + e(o.titre) + "</div>" : "") +
-      (o.items ? "<div>" + o.items.map(function (it, i) { return '<div class="pit' + (it.done ? " fait" : "") + '"><button type="button" class="chk" data-pact="item" data-id="' + e(o.id) + '" data-i="' + i + '"></button><span>' + e(it.t) + "</span></div>"; }).join("") + "</div>" : '<div class="ptx">' + e(o.texte) + "</div>") +
+      '<div class="ptx">' + e(texteDe(o)) + "</div>" +
       '<div class="pft"><span>' + (o.majLe ? new Date(o.majLe).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "") + '</span><span class="pfr">' +
       PCOL.map(function (c) { return '<button type="button" class="pdot ' + pcls(c[0]) + '" data-pact="color" data-id="' + e(o.id) + '" data-c="' + c[0] + '" title="' + c[1] + '"></button>'; }).join("") +
       '<button type="button" class="pbt" data-pact="edit" data-id="' + e(o.id) + '" title="Modifier">✎</button><button type="button" class="pbt" data-pact="task" data-id="' + e(o.id) + '" title="Transformer en tâche">→✓</button><button type="button" class="pbt" data-pact="del" data-id="' + e(o.id) + '" title="Supprimer">🗑</button></span></div></div>';
@@ -728,50 +737,42 @@
     var q = norm(pq), all = notes("postit").filter(function (o) { return !q || norm(o.titre + " " + o.texte + " " + (o.items || []).map(function (i) { return i.t; }).join(" ")).indexOf(q) >= 0; })
       .sort(function (a, b) { return (b.majLe || b.creeLe || 0) - (a.majLe || a.creeLe || 0); });
     var pin = all.filter(function (o) { return o.epingle; }), oth = all.filter(function (o) { return !o.epingle; }), n = PNEW;
-    return '<div class="hello"><div><h1>Post-it</h1><p>Tes pense-bêtes : idées d\'émaux, commandes, listes de courses pour l\'atelier…</p></div><input id="pq" type="search" class="pq" placeholder="Rechercher…" value="' + e(pq) + '" aria-label="Rechercher dans les post-it"></div>' +
-      '<form class="pnew ' + pcls(n.couleur) + '" id="pnewf"><input id="pn-titre" placeholder="Titre" value="' + e(n.titre) + '" autocomplete="off"><textarea id="pn-texte" rows="' + (n.texte ? 4 : 2) + '" placeholder="' + (n.liste ? "Un élément par ligne…" : "Créer un post-it… (Ctrl+Entrée pour ajouter)") + '">' + e(n.texte) + "</textarea>" +
+    return '<div class="hello"><div><h1>Post-it</h1><p>Tes pense-bêtes : idées d\'émaux, recettes, adresses, notes… Ce qui est à faire va dans la Todo.</p></div><input id="pq" type="search" class="pq" placeholder="Rechercher…" value="' + e(pq) + '" aria-label="Rechercher dans les post-it"></div>' +
+      '<form class="pnew ' + pcls(n.couleur) + '" id="pnewf"><input id="pn-titre" placeholder="Titre" value="' + e(n.titre) + '" autocomplete="off"><textarea id="pn-texte" rows="' + (n.texte ? 4 : 2) + '" placeholder="Créer un post-it… (Ctrl+Entrée pour ajouter)">' + e(n.texte) + "</textarea>" +
       '<div class="pnbar">' + PCOL.map(function (c) { return '<button type="button" class="pdot ' + pcls(c[0]) + (n.couleur === c[0] ? " sel" : "") + '" data-pact="ncolor" data-c="' + c[0] + '" title="' + c[1] + '"></button>'; }).join("") +
-      '<button type="button" class="' + (n.liste ? "b1" : "b2") + ' sm" data-pact="nliste">☑ Liste</button><button class="b1 sm" type="submit" style="margin-left:auto">Ajouter</button></div></form>' +
+      '<button class="b1 sm" type="submit" style="margin-left:auto">Ajouter</button></div></form>' +
       (pin.length ? '<div class="lab">📌 Épinglés</div><div class="pgrid">' + pin.map(postitCard).join("") + "</div>" : "") +
       (oth.length ? (pin.length ? '<div class="lab">Autres</div>' : '<div style="height:18px"></div>') + '<div class="pgrid">' + oth.map(postitCard).join("") + "</div>" : "") +
       (all.length ? "" : '<p class="empty" style="text-align:center">' + (q ? "Aucun post-it ne correspond." : "Tes pense-bêtes apparaîtront ici.") + "</p>");
   }
   function panelPostit(o) {
     openPanel('<header><h2>Post-it</h2><button class="x" data-close aria-label="Fermer">×</button></header><form id="pedf" class="pedit ' + pcls(o.couleur) + '" onsubmit="return false">' +
-      '<input id="pe-titre" placeholder="Titre" value="' + e(o.titre) + '"><textarea id="pe-texte" rows="9" placeholder="' + (o.items ? "Un élément par ligne ; « [x] » devant un élément coché" : "Texte") + '">' +
-      e(o.items ? o.items.map(function (i) { return (i.done ? "[x] " : "") + i.t; }).join("\n") : o.texte) + "</textarea></form>" +
-      '<div class="save"><button type="button" data-pact="toggle" data-id="' + e(o.id) + '">' + (o.items ? "Convertir en texte" : "Convertir en liste") + '</button><button type="button" data-close>Annuler</button><button type="button" class="go" data-pact="esave" data-id="' + e(o.id) + '">Enregistrer</button></div>');
+      '<input id="pe-titre" placeholder="Titre" value="' + e(o.titre) + '"><textarea id="pe-texte" rows="9" placeholder="Texte">' + e(texteDe(o)) + "</textarea></form>" +
+      '<div class="save"><button type="button" data-close>Annuler</button><button type="button" class="go" data-pact="esave" data-id="' + e(o.id) + '">Enregistrer</button></div>');
   }
   function postitTexte(o, t) {
-    if (o.items) { o.items = t.split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return { t: x.replace(/^\[[xX ]\]\s*/, ""), done: /^\[[xX]\]/.test(x) }; }); o.texte = ""; }
-    else o.texte = t;
+    o.texte = t; o.items = null;
   }
   function postitAction(a) {
     var id = a.dataset.id, o = note(id), k = a.dataset.pact;
     if (k === "ncolor") { PNEW.titre = $("pn-titre").value; PNEW.texte = $("pn-texte").value; PNEW.couleur = a.dataset.c; draw(); return; }
-    if (k === "nliste") { PNEW.titre = $("pn-titre").value; PNEW.texte = $("pn-texte").value; PNEW.liste = !PNEW.liste; draw(); $("pn-texte").focus(); return; }
     if (!o) return;
     if (k === "pin") { o.epingle = !o.epingle; saveNote(o); }
-    else if (k === "item") { var it = o.items && o.items[+a.dataset.i]; if (it) { it.done = !it.done; saveNote(o); } }
     else if (k === "color") { o.couleur = a.dataset.c; saveNote(o); }
     else if (k === "edit") panelPostit(o);
     else if (k === "del") removeNote(id, "Post-it");
     else if (k === "esave") { o.titre = $("pe-titre").value.trim(); postitTexte(o, $("pe-texte").value); saveNote(o); closePanel(); }
-    else if (k === "toggle") {
-      var t = $("pe-texte").value; o.titre = $("pe-titre").value.trim();
-      if (o.items) { o.texte = t.split("\n").map(function (x) { return x.replace(/^\[[xX ]\]\s*/, ""); }).join("\n"); o.items = null; } else { o.items = linesToItems(t); o.texte = ""; }
-      saveNote(o); panelPostit(o);
-    } else if (k === "task") {
-      var q = parseQuick(o.titre || (o.items ? (o.items[0] || {}).t : o.texte.split("\n")[0]) || "Pense-bête");
-      q.texte = o.items ? o.items.map(function (i) { return (i.done ? "☑ " : "☐ ") + i.t; }).join("\n") : (o.titre ? o.texte : o.texte.split("\n").slice(1).join("\n")).trim();
+    else if (k === "task") {
+      var tx = texteDe(o), q = parseQuick(o.titre || tx.split("\n")[0] || "Pense-bête");
+      q.texte = (o.titre ? tx : tx.split("\n").slice(1).join("\n")).trim();
       var tk = newTask(q); draw(); panelTask(tk); toast("Tâche créée depuis le post-it.");
     }
   }
   function nouveauPostit() {
     var titre = $("pn-titre").value.trim(), texte = $("pn-texte").value.trim();
     if (!titre && !texte) return;
-    saveNote({ id: newId(), genre: "postit", titre: titre, texte: PNEW.liste ? "" : texte, items: PNEW.liste ? linesToItems(texte) : null, couleur: PNEW.couleur, epingle: false, creeLe: Date.now() });
-    PNEW = { titre: "", texte: "", liste: PNEW.liste, couleur: PNEW.couleur }; draw(); $("pn-texte").focus(); toast("Post-it ajouté.");
+    saveNote({ id: newId(), genre: "postit", titre: titre, texte: texte, items: null, couleur: PNEW.couleur, epingle: false, creeLe: Date.now() });
+    PNEW = { titre: "", texte: "", couleur: PNEW.couleur }; draw(); $("pn-texte").focus(); toast("Post-it ajouté.");
   }
   // redessine en gardant le curseur dans le champ en cours de frappe
   function drawFocus(id) { var el = $(id), pos = el ? el.selectionStart : 0; draw(); el = $(id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) { /* champ sans curseur */ } } }
@@ -808,19 +809,19 @@
     return '<section class="card"><div class="card-h"><h2>Les lignes<span class="sub">' + ls.length + " sur " + duAn.length + "</span></h2></div>" +
       '<div class="cpt-filtres"><div class="filters">' + [["tout", "Tout"], ["recette", "Recettes"], ["depense", "Dépenses"]].map(function (f) { return '<button type="button" data-cptf="' + f[0] + '" class="' + (cptFiltre === f[0] ? "on" : "") + '">' + f[1] + "</button>"; }).join("") + "</div>" +
       '<select id="cpt_cat" aria-label="Catégorie"><option value="">Toutes les catégories</option>' + cats.map(function (c) { return "<option" + (c === cptCat ? " selected" : "") + ">" + e(c) + "</option>"; }).join("") + "</select>" +
-      '<select id="cpt_stat" aria-label="Statut"><option value="">Vérifiées ou non</option><option value="a_verifier"' + (cptStat === "a_verifier" ? " selected" : "") + '>À vérifier</option><option value="ok"' + (cptStat === "ok" ? " selected" : "") + ">Vérifiées</option></select>" +
+      '<select id="cpt_stat" aria-label="Statut"><option value="">Validées ou non</option><option value="a_verifier"' + (cptStat === "a_verifier" ? " selected" : "") + '>À valider</option><option value="ok"' + (cptStat === "ok" ? " selected" : "") + ">Validées</option></select>" +
       '<input type="search" id="cpt_q" placeholder="Chercher (libellé, magasin…)" value="' + e(cptQ) + '">' + "</div>" +
       (ls.length ? '<table class="cpt-t"><thead><tr>' + th("date", "Date") + th("libelle", "Libellé") + th("categorie", "Catégorie") + th("statut", "Statut") + th("montant", "Montant", "num") + "</tr></thead><tbody>" +
         ls.map(function (l) {
           return '<tr data-cptedit="' + e(l.id) + '"><td class="d">' + fmtD(isoJour(l.date), { day: "numeric", month: "short", year: "2-digit" }) + "</td>" +
             '<td class="t"><b>' + e(l.libelle) + "</b>" + (l.note ? "<small>" + e(l.note) + "</small>" : "") + "</td>" +
             '<td><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + "</span></td>" +
-            "<td>" + (l.statut === "a_verifier" ? '<i class="avf">à vérifier</i>' : '<i class="okv">✓ vérifiée</i>') + "</td>" +
+            "<td>" + (l.statut === "a_verifier" ? '<i class="avf">à valider</i>' : '<i class="okv">✓ validée</i>') + "</td>" +
             '<td class="num"><b class="' + (l.sens === "depense" ? "neg" : "pos") + '">' + (l.sens === "depense" ? "− " : "+ ") + eur(l.montant) + "</b></td></tr>";
         }).join("") + '</tbody><tfoot><tr><td colspan="4">Total des lignes affichées</td><td class="num"><b class="' + (tot < 0 ? "neg" : "pos") + '">' + (tot < 0 ? "− " : "+ ") + eur(Math.abs(tot)) + "</b></td></tr></tfoot></table>"
         : '<p class="empty">Aucune ligne ne correspond.</p>') + "</section>";
   }
-  // « À vérifier » : les ventes du site ensemble, puis un groupe par ticket photographié
+  // « À valider » : les ventes du site ensemble, puis un groupe par ticket photographié
   function groupesAVerifier(aver) {
     var ventes = aver.filter(function (l) { return l.sens === "recette"; }), parTicket = {}, ordre = [];
     aver.filter(function (l) { return l.sens === "depense"; }).forEach(function (l) {
@@ -863,7 +864,7 @@
       '<input type="file" id="f_ticket" accept="image/*" capture="environment" hidden><input type="file" id="f_ticket2" accept="image/*" hidden><button type="button" class="b1" data-cptnew="recette">+ Recette</button><button type="button" class="b1 dep" data-cptnew="depense">+ Dépense</button><button type="button" class="b2" data-cptcsv>Exporter (tableur)</button></span></div>' +
       '<div class="kpis cpt3"><div class="kpi"><span>Recettes ' + cptAn + "</span><b>" + eur(rec) + '</b></div><div class="kpi"><span>Dépenses ' + cptAn + '</span><b class="neg">' + eur(dep) + '</b></div><div class="kpi"><span>Solde</span><b class="' + (rec - dep < 0 ? "neg" : "") + '">' + eur(rec - dep) + '</b></div></div><div class="cpt-pile">';
     var tks = CPT.tickets || [];
-    if (aver.length || tks.length) h += '<section class="card"><div class="card-h"><h2>À vérifier<span class="sub">' + aver.length + " ligne" + (aver.length > 1 ? "s" : "") + "</span></h2></div>" +
+    if (aver.length || tks.length) h += '<section class="card"><div class="card-h"><h2>À valider<span class="sub">' + aver.length + " ligne" + (aver.length > 1 ? "s" : "") + "</span></h2></div>" +
       tks.map(function (k) {
         return k.statut === "attente" ? '<div class="cpt-v tkw"><div class="txt"><b>Ticket en cours de lecture…</b><span class="q">Envoyé à ' + heure(k.creeLe) + " : les dépenses arrivent ici dans une minute environ.</span></div></div>"
           : '<div class="cpt-v tke"><div class="txt"><b>Ticket illisible</b><span class="q">' + e(k.erreur) + ' · <a href="https://drive.google.com/file/d/' + e(k.fichierId) + '/view" target="_blank" rel="noopener">voir la photo</a></span></div><button type="button" class="b2" data-tkmain="' + e(k.id) + '">Saisir à la main</button></div>';
@@ -878,7 +879,7 @@
           (g.doublon ? '<p class="dbl">⚠ Ce ticket a sans doute déjà été scanné (' + e(g.doublon) + "). Si c'est un doublon, clique « Supprimer le ticket ».</p>" : "") +
           g.lignes.map(function (l) {
             if (l.statut !== "a_verifier") return '<div class="cpt-v fait"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + '</span>' +
-              '<button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + e(l.libelle) + '</b></button><span class="cpt-m">' + eur(l.montant) + '</span><span class="okd">✓ vérifiée</span></div>';
+              '<button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + e(l.libelle) + '</b></button><span class="cpt-m">' + eur(l.montant) + '</span><span class="okd">✓ validée</span></div>';
             return '<div class="cpt-v"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + '</span>' +
               '<button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + e(l.libelle) + "</b>" + (g.datesParLigne ? '<span class="q">' + fmtD(isoJour(l.date), { day: "numeric", month: "long" }) + "</span>" : "") + "</button>" +
               '<label class="cpt-m"><input type="text" inputmode="decimal" id="m_' + e(l.id) + '" value="' + String(l.montant).replace(".", ",") + '"> €</label>' +
@@ -933,7 +934,7 @@
   function exportComptes() {
     var lignes = CPT.lignes.filter(function (l) { return l.date && new Date(l.date).getFullYear() === cptAn; }).sort(function (a, b) { return a.date - b.date; });
     var q = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
-    var csv = "\ufeff" + ["Date", "Type", "Libellé", "Catégorie", "Montant (€)", "Note", "Vérifiée"].join(";") + "\r\n" + lignes.map(function (l) {
+    var csv = "\ufeff" + ["Date", "Type", "Libellé", "Catégorie", "Montant (€)", "Note", "Validée"].join(";") + "\r\n" + lignes.map(function (l) {
       return [isoJour(l.date), l.sens === "depense" ? "Dépense" : "Recette", q(l.libelle), q(l.categorie), (l.sens === "depense" ? -l.montant : l.montant).toFixed(2).replace(".", ","), q(l.note), l.statut === "a_verifier" ? "non" : "oui"].join(";");
     }).join("\r\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "respire-comptes-" + cptAn + ".csv";
@@ -942,15 +943,13 @@
 
   /* ---------- Prochaine fournée : inscrits et annonce ---------- */
   var FN = null, fnCharge = false;
-  function chargerFournee() { run("adminFournee", [T], function (r) { FN = r; if (view === "jour") draw(); }, function () { /* carte masquée */ }); }
+  function chargerFournee() { run("adminFournee", [T], function (r) { FN = r; if (view === "jour" || view === "pieces") draw(); }, function () { /* carte masquée */ }); }
   function carteFournee() {
     if (!FN) { if (!fnCharge) { fnCharge = true; chargerFournee(); } return ""; }
     var n = FN.inscrits, nv = FN.pieces.filter(function (p) { return p.nouvelle; }).length;
-    return '<section class="card"><div class="card-h"><h2>La prochaine fournée</h2></div>' +
-      '<div class="fn-big"><b>' + n + "</b> personne" + (n > 1 ? "s attendent" : " attend") + " la prochaine fournée</div>" +
-      '<p class="q">' + (FN.derniere ? "Dernière annonce le " + new Date(FN.derniere).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "Aucune annonce envoyée pour l'instant") +
-      (nv ? " · " + nv + " pièce" + (nv > 1 ? "s" : "") + " en ligne depuis" : "") + ".</p>" +
-      '<div class="pick"><button type="button" class="b1" data-fournee' + (n ? "" : " disabled") + '>Annoncer la fournée</button>' + (n ? '<button type="button" class="b2" data-inscrits>Voir les inscrits</button>' : "") + "</div></section>";
+    return '<div class="fn-bar"><div><b>La prochaine fournée</b> · ' + n + " inscrit" + (n > 1 ? "s" : "") + '<span class="q"> · ' + (FN.derniere ? "dernière annonce le " + new Date(FN.derniere).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "aucune annonce envoyée") +
+      (nv ? " · " + nv + " pièce" + (nv > 1 ? "s" : "") + " en ligne depuis" : "") + "</span></div>" +
+      '<div class="pick"><button type="button" class="b1" data-fournee' + (n ? "" : " disabled") + '>Annoncer la fournée</button>' + (n ? '<button type="button" class="b2" data-inscrits>Voir les inscrits</button>' : "") + "</div></div>";
   }
   function panneauFournee() {
     var choix = FN.pieces.filter(function (p) { return p.nouvelle; }), n = choix.length || FN.pieces.length;
@@ -1242,7 +1241,7 @@
       openPanel('<header><h2>Plus</h2><button class="x" data-close aria-label="Fermer">×</button></header><div class="plusmenu">' +
         [["mails", "Mails", nonLus()], ["postit", "Post-it", notes("postit").length], ["stats", "Statistiques", ""], ["comptes", "Comptes", CPT ? CPT.aVerifier : 0], ["guide", "Mode d'emploi", ""]].map(function (x) {
           return '<button type="button" data-view="' + x[0] + '">' + svg(x[0]) + e(x[1]) + (x[2] ? "<b>" + x[2] + "</b>" : "") + "</button>";
-        }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener">' + svg("site") + "Voir le site</a></div>");
+        }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener">' + svg("site") + "Voir le site</a>" + liensExt(false) + "</div>");
       document.body.classList.add("sheet-open"); return;
     }
     var ta = t.closest("[data-tact]");
@@ -1326,7 +1325,7 @@
     if (cka) {
       var ids = cka.dataset.cptokall.split(","), fait = 0; cka.disabled = true; cka.textContent = "…";
       (function suivant() {
-        if (fait >= ids.length) { toast(ids.length + " lignes vérifiées."); chargerComptes(); return; }
+        if (fait >= ids.length) { toast(ids.length + " lignes validées."); chargerComptes(); return; }
         var id = ids[fait++]; run("adminCompteOk", [T, id, $("m_" + id) ? $("m_" + id).value : ""], suivant, function (er) { toast(er.message, true); chargerComptes(); });
       })();
       return;

@@ -52,7 +52,7 @@ function ticketResultat_(id, r) {
     }
     var jour = /^\d{4}-\d{2}-\d{2}$/.test(String(r.date)) ? new Date(r.date + 'T12:00:00') : date_(k.creeLe);
     var magasin = clean_(r.magasin, 60), somme = lignes.reduce(function (n, l) { return n + l.montant; }, 0), total = montant_(r.total);
-    var ecart = total > 0 && Math.abs(total - somme) > 0.05 ? ' · total du ticket ' + String(total).replace('.', ',') + ' €, à vérifier' : '';
+    var ecart = total > 0 && Math.abs(total - somme) > 0.05 ? ' · total du ticket ' + String(total).replace('.', ',') + ' €, à contrôler' : '';
     var doublon = ticketDoublon_(k.id, r, total || somme);
     if (doublon) ecart += ' · DOUBLON possible : déjà scanné le ' + Utilities.formatDate(date_(doublon.creeLe), 'Europe/Paris', 'dd/MM/yyyy');
     lignes.forEach(function (l) {

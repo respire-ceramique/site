@@ -611,3 +611,8 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
   .cpt-t tfoot tr { display: flex; justify-content: space-between; padding-top: 10px; }
 }
 .dbl { background: #fbe3e1; color: #8a1f17; font-weight: 600; font-size: 14px; padding: 10px 12px; margin: 6px 0; }
+
+/* Prochaine fournée : bandeau en tête de « Mes pièces › En ligne » */
+.fn-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; background: var(--r); border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; }
+.fn-bar b { color: var(--b); }
+.fn-bar .pick { margin: 0; }
