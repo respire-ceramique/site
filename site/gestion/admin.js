@@ -266,7 +266,7 @@
     $("tabbar").innerHTML = tabs.map(function (x) {
       return '<button type="button" data-view="' + x[0] + '" class="' + (view === x[0] ? "on" : "") + '"' + (view === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[0]) + "<span>" + e(x[1]) + "</span>" + (x[2] ? '<b class="' + (x[3] ? "late" : "") + '">' + x[2] + "</b>" : "") + "</button>";
     }).join("") + '<button type="button" data-plus class="' + (plusVues.indexOf(view) >= 0 ? "on" : "") + '">' + svg("plus") + "<span>Plus</span>" + (nm ? "<b>" + nm + "</b>" : "") + "</button>";
-    $("veille").innerHTML = D.lastScan ? "<i></i>Dossier « À publier » surveillé · " + depuis(D.lastScan, D.maintenant) : "";
+    $("veille").innerHTML = D.lastScan ? "<i></i>Drive surveillé · " + depuis(D.lastScan, D.maintenant) : "";
   }
   function hello(titre, sous) {
     // « Ajouter une pièce » seulement là où l'on parle des pièces : Aujourd'hui et Mes pièces
@@ -317,7 +317,7 @@
     if (recentes.length) todo += '<div class="lab">Réservations récentes · ' + recentes.length + "</div>" + recentes.map(resaLine).join("");
     if (aVoir.length) todo += '<div class="lab late">En ligne, à corriger · ' + aVoir.length + "</div>" + aVoir.map(function (p) {
       var d = defauts(p);
-      return '<div class="ln">' + photo(p) + '<div class="txt"><div class="t1">' + e(p.titre) + "</div>" + (d.length ? '<div class="t2 warn2">' + e(d.join(" · ")) + "</div>" : "") +
+      return '<div class="ln top">' + photo(p) + '<div class="txt"><div class="t1">' + e(p.titre) + "</div>" + (d.length ? '<div class="t2 warn2">' + e(d.join(" · ")) + "</div>" : "") +
         (p.fautes || []).map(function (f) {
           if (f.alerte) return '<div class="faute"><span class="warn2">' + e(f.alerte) + '</span><div class="acts2">' + btn("relecture-non", f.cle, "C'est voulu", "b2", "ne plus le signaler") + "</div></div>";
           return '<div class="faute"><span class="q">' + (f.champ === "nom" ? "Titre" : "Texte") + " :</span> <del>" + e(f.avant) + "</del> → <ins>" + e(f.apres) + "</ins>" + (f.raison ? ' <span class="q">(' + e(f.raison) + ")</span>" : "") +
@@ -333,12 +333,12 @@
     return hello(JOURS[now.getDay()] + " " + now.getDate() + " " + MOIS[now.getMonth()], sous) +
       '<div class="cards"><div class="col">' +
       (todo ? '<section class="card"><div class="card-h"><h2>À faire<span class="sub">les plus urgentes d\'abord</span></h2></div>' + todo + "</section>" : "") + carteTodo() +
-      '<section class="card"><div class="card-h"><h2>En préparation<span class="sub">photos en cours d\'analyse</span></h2><button class="lnk" data-view="depots">Tout voir ›</button></div>' + dep + "</section>" + '</div><div class="col">' + carteMails() +
+      '</div><div class="col">' + carteMails() +
       '<section class="card"><div class="card-h"><h2>La boutique</h2><button class="lnk" data-view="enligne">Mes pièces ›</button></div>' +
       '<div class="stats"><button type="button" data-stat="publiee"><b>' + D.stats.enVente + "</b><span>en vente</span></button>" +
       '<button type="button" data-stat="resa"><b>' + D.stats.reservees + "</b><span>réservation" + (D.stats.reservees > 1 ? "s" : "") + " en cours</span></button>" +
       '<button type="button" data-stat="vendue"><b>' + D.stats.vendusMois + "</b><span>vendue" + (D.stats.vendusMois > 1 ? "s" : "") + " ce mois\u2011ci</span></button></div>" +
-      "</section></div></div>";
+      "</section>" + '<section class="card"><div class="card-h"><h2>En préparation<span class="sub">photos en cours d\'analyse</span></h2><button class="lnk" data-view="depots">Tout voir ›</button></div>' + dep + "</section></div></div>";
   }
   function depLine(p) {
     var files = [p.nImg + " photo" + (p.nImg > 1 ? "s" : ""), p.nVid ? p.nVid + " vidéo" + (p.nVid > 1 ? "s" : "") : ""].filter(Boolean).join(" · ");

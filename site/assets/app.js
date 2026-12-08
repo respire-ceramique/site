@@ -1,6 +1,9 @@
 (function () {
   "use strict";
   var API = (window.RESPIRE || {}).api;
+  // « Comment ça marche ? » : déplié sur ordinateur, replié sur téléphone (les pièces d'abord)
+  var HOW = document.querySelector("details.how");
+  if (HOW && window.matchMedia("(min-width: 721px)").matches) HOW.open = true;
   // Statistiques de visite : compteurs anonymes (aucun cookie, aucune donnée personnelle), lus dans le back-office
   var STAT = (window.RESPIRE || {}).mail, SRC = (function () {
     var q = location.search + " " + document.referrer;

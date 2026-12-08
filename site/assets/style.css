@@ -52,6 +52,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 48px; }
 .how[open] summary i { transform: translateY(2px) rotate(-135deg); }
 .how summary:hover, .how summary:focus-visible { background: var(--rose); outline: none; }
 .how[open] summary { margin-bottom: 30px; }
+.how[open] summary .how-r { display: none; }
 .how ol { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; max-width: 980px; counter-reset: etape; }
 .how li { background: var(--papier); border-radius: 20px; padding: 26px 22px 22px; text-align: left; counter-increment: etape; position: relative; box-shadow: 0 2px 10px #1d2a5c12; }
 .how li::before { content: counter(etape); position: absolute; top: -16px; left: 20px; width: 36px; height: 36px; border-radius: 50%; background: var(--rose); color: var(--bleu); font: 700 18px/36px var(--rond); text-align: center; }
