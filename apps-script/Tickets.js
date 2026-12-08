@@ -76,3 +76,14 @@ function adminTicketOublier(t, id) {
   if (k) update_('Tickets', k, { statut: 'abandonne' });
   return 'D\'accord.';
 }
+
+/** Back-office : la photo du ticket d'une ligne de comptes (affichée en bas du volet). */
+function adminJustificatif(t, cptId) {
+  checkAdmin_(t);
+  var c = get_('Compta', String(cptId));
+  if (!c || !c.justificatif) throw new Error('Pas de photo pour cette ligne.');
+  var f = DriveApp.getFileById(c.justificatif), ok = false, ps = f.getParents();
+  while (ps.hasNext()) if (ps.next().getId() === prop_('TICKETS_ID')) ok = true;
+  if (!ok) throw new Error('Photo introuvable.');
+  return 'data:' + f.getMimeType() + ';base64,' + Utilities.base64Encode(f.getBlob().getBytes());
+}

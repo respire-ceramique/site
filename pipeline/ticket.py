@@ -25,13 +25,15 @@ CATEGORIES = ["Terre", "Émail", "Matériel", "Cuisson", "Emballage", "Communica
 PROMPT = """Voici la photo d'un ticket de caisse ou d'une facture, pour les comptes d'une céramiste.
 Lis la date d'achat, le nom du magasin et le montant total payé (TTC).
 Regroupe les articles par catégorie, parmi exactement : {cats}.
-Repères : terre, argile, grès, porcelaine → « Terre » ; émaux, engobes, oxydes, pigments → « Émail » ;
-outils, estèques, pinceaux, éponges, tournassins, bacs, étagères, plaques de four → « Matériel » ;
+Repères : terre, argile, grès, porcelaine → « Terre » ; émaux et engobes (en pot ou en poudre, souvent « EG », « émail »,
+« engobe ») → « Émail » ; crayons d'oxyde, crayons et feutres de décor, outils, estèques, pinceaux, éponges, tournassins,
+bacs, étagères, plaques de four → « Matériel » ;
 électricité du four, cuisson chez un tiers → « Cuisson » ; papier de soie, papier bulle, cartons, sacs → « Emballage » ;
 cartes de visite, flyers, impression, étiquettes, publicité → « Communication » ; emplacement de marché, stand → « Marché / stand » ;
 carburant, péage, parking, train → « Transport ». Dans le doute → « Autre ».
 Pour chaque catégorie présente, une ligne : un libellé court et clair en français (ex. « Grès chamotté 10 kg »,
-« Estèques et éponges »), et le montant TTC de cette catégorie (remises déduites). La somme des lignes doit faire le total.
+« Estèques et éponges »), et le montant TTC de cette catégorie (remises déduites ; si la facture est en HT, ajoute la TVA
+au taux indiqué). Un article offert (remise 100 %, montant 0) ne compte pas. La somme des lignes doit faire le total TTC payé.
 Réponds en JSON : {{"date": "AAAA-MM-JJ" ou "", "magasin": "...", "total": nombre, "lignes": [{{"libelle": "...", "categorie": "...", "montant": nombre}}]}}.
 Si la photo n'est pas un ticket ou est illisible : {{"erreur": "explication courte"}}."""
 

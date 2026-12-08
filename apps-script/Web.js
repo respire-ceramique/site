@@ -67,6 +67,7 @@ var RPC = {
   adminAbonneRetirer: function (t, id) { return adminAbonneRetirer(t, id); },
   adminComptes: function (t) { return adminComptes(t); },
   adminTicket: function (t, d) { return adminTicket(t, d); },
+  adminJustificatif: function (t, id) { return adminJustificatif(t, id); },
   adminTicketOublier: function (t, id) { return adminTicketOublier(t, id); },
   adminCompteSave: function (t, d) { return adminCompteSave(t, d); },
   adminCompteOk: function (t, id, m) { return adminCompteOk(t, id, m); },

@@ -559,3 +559,4 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 .ins { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .ins > div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .ins b { font-size: 14px; color: var(--i); overflow-wrap: anywhere; }
+.tkimg img { width: 100%; display: block; border: 1px solid var(--line); margin-top: 4px; }

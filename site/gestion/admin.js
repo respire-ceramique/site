@@ -841,7 +841,8 @@
       (l.auto ? "" : '<label for="c_cat">Catégorie</label><select id="c_cat">' + cats.map(function (c) { return "<option" + (c === l.categorie ? " selected" : "") + ">" + e(c) + "</option>"; }).join("") + "</select>") +
       '<label for="c_note">Note (facultatif)</label><input id="c_note" maxlength="300" value="' + e(l.note) + '" placeholder="' + (l.sens === "depense" ? "ex. payé par carte" : "ex. 6 pièces vendues, espèces") + '">' +
       (l.auto ? '<p class="hint">Vente enregistrée par le site (' + e(l.note) + ") : tu peux corriger le montant, la date ou ajouter une note.</p>" : "") +
-      '<div class="pick"><button type="submit" class="b1">Enregistrer</button>' + (nouv ? "" : '<button type="button" class="b2 no" data-cptdel="' + e(l.id) + '">Supprimer</button>') + "</div></form>";
+      '<div class="pick"><button type="submit" class="b1">Enregistrer</button>' + (nouv ? "" : '<button type="button" class="b2 no" data-cptdel="' + e(l.id) + '">Supprimer</button>') + "</div></form>" +
+      (l.justificatif ? '<label>Le ticket</label><div class="tkimg" id="tkimg"><p class="q">Chargement de la photo…</p></div>' : "");
   }
   function exportComptes() {
     var lignes = CPT.lignes.filter(function (l) { return l.date && new Date(l.date).getFullYear() === cptAn; }).sort(function (a, b) { return a.date - b.date; });
@@ -1199,7 +1200,13 @@
     if (t.closest("[data-cptcsv]")) { exportComptes(); return; }
     var tb = t.closest("[data-ticket]"); if (tb) { $(tb.dataset.ticket === "photo" ? "f_ticket" : "f_ticket2").click(); return; }
     var tm = t.closest("[data-tkmain]"); if (tm) { run("adminTicketOublier", [T, tm.dataset.tkmain], function () { chargerComptes(); }, function () {}); openPanel(panneauCompte(null, "depense")); return; }
-    var ce = t.closest("[data-cptedit]"); if (ce) { openPanel(panneauCompte(CPT.lignes.filter(function (l) { return l.id === ce.dataset.cptedit; })[0])); return; }
+    var ce = t.closest("[data-cptedit]");
+    if (ce) {
+      var lc = CPT.lignes.filter(function (l) { return l.id === ce.dataset.cptedit; })[0];
+      openPanel(panneauCompte(lc));
+      if (lc && lc.justificatif) run("adminJustificatif", [T, lc.id], function (u) { if ($("tkimg")) $("tkimg").innerHTML = '<a href="' + e(lc.justificatif) + '" target="_blank" rel="noopener" title="Ouvrir en grand"><img src="' + u + '" alt="Photo du ticket"></a>'; }, function (er) { if ($("tkimg")) $("tkimg").innerHTML = '<p class="q">' + e(er.message) + "</p>"; });
+      return;
+    }
     var ck = t.closest("[data-cptok]"); if (ck) { ck.disabled = true; run("adminCompteOk", [T, ck.dataset.cptok, $("m_" + ck.dataset.cptok).value], function (m) { toast(m); chargerComptes(); }, function (er) { ck.disabled = false; toast(er.message, true); }); return; }
     var cd = t.closest("[data-cptdel]");
     if (cd) { if (!cd.classList.contains("sure")) { cd.classList.add("sure"); cd.textContent = "Confirmer la suppression"; return; } run("adminCompteDelete", [T, cd.dataset.cptdel], function (m) { toast(m); closePanel(); chargerComptes(); }, function (er) { toast(er.message, true); }); return; }
