@@ -75,7 +75,7 @@ main { max-width: 1000px; margin: 0 auto; padding: 16px 20px 60px; }
 
 /* ===== Back-office repensé (7 déc. 2026) : menu latéral bleu, accueil « Aujourd'hui » ===== */
 .bo { --rose-ink: #ffbed6; }
-.shell { display: flex; flex-wrap: wrap; min-height: 100vh; }
+.shell { display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 100vh; }
 .side { flex: 1 1 248px; max-width: 272px; background: var(--b); color: var(--r); padding: 22px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; }
 .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 20px; color: #fff; text-decoration: none; font-size: 20px; font-weight: 800; }
 .brand img { width: 48px; height: 48px; border-radius: 50%; }
@@ -552,6 +552,7 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 .cpt-v .lnkt { all: unset; cursor: pointer; flex: 1 1 200px; display: flex; flex-direction: column; }
 .cpt-v .lnkt:hover b { text-decoration: underline; }
 .cpt-v .tkl { font-size: 13px; color: var(--b); }
+.cpt-v.fait { opacity: .6; } .cpt-v.fait .cpt-m { font-weight: 700; min-width: 90px; text-align: right; } .cpt-v .okd { color: #2f6b3a; font-size: 14px; min-width: 104px; text-align: center; }
 .cpt-v.tkw b { color: var(--b); } .cpt-v.tke b { color: #b3261e; }
 .cpt-pile { display: flex; flex-direction: column; gap: 16px; }
 .cpt-pile .cpt-mois { max-width: 640px; }

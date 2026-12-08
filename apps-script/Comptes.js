@@ -32,7 +32,7 @@ function comptesSync_() {
 
 function ligneCompte_(c) {
   return { id: c.id, sens: c.sens, date: c.date ? date_(c.date).getTime() : null, libelle: c.libelle || '', categorie: c.categorie || '',
-    montant: Number(c.montant) || 0, pieceId: c.pieceId || '', nb: Number(c.nb) || 1, auto: !!c.venteId, statut: c.statut || 'ok', note: c.note || '',
+    montant: Number(c.montant) || 0, pieceId: c.pieceId || '', nb: Number(c.nb) || 1, auto: !!c.venteId, statut: c.statut || 'ok', note: c.note || '', creeLe: c.creeLe ? date_(c.creeLe).getTime() : 0,
     justificatif: c.justificatif ? 'https://drive.google.com/file/d/' + c.justificatif + '/view' : '' };
 }
 
@@ -65,8 +65,9 @@ function adminCompteSave(t, d) {
       var c = get_('Compta', String(d.id));
       if (!c) throw new Error('Ligne introuvable : recharge la page.');
       if (c.venteId) { o.sens = 'recette'; o.pieceId = c.pieceId; o.nb = c.nb; }  // vente du site : seuls montant, date, libellé, note changent
+      if (c.statut === 'a_verifier') o.statut = 'a_verifier';  // corriger n'est pas valider : la ligne reste dans « À vérifier »
       update_('Compta', c, o);
-      return 'Enregistré.';
+      return c.statut === 'a_verifier' ? 'Enregistré : reste à valider avec « C\'est bon ».' : 'Enregistré.';
     }
     o.id = newId_('cpt'); o.creeLe = now_(); o.venteId = '';
     insert_('Compta', o);
@@ -121,11 +122,11 @@ function adminCompteRepartir(t, d) {
     var lib = clean_(d.libelle, 120) || (c && c.libelle) || '';
     if (!lib && parts.some(function (x) { return !x.libelle; })) throw new Error('Ajoute un libellé.');
     var note = d.note != null ? clean_(d.note, 300) : (c ? c.note : '');
-    var base = { sens: sens, date: jour, note: note, statut: 'ok', majLe: now_(), pieceId: '', nb: 1, venteId: '', justificatif: c ? c.justificatif || '' : '' };
+    var base = { sens: sens, date: jour, note: note, statut: c && c.statut === 'a_verifier' ? 'a_verifier' : 'ok', majLe: now_(), pieceId: '', nb: 1, venteId: '', justificatif: c ? c.justificatif || '' : '' };
     parts.forEach(function (x, i) {
       var o = Object.assign({}, base, { libelle: x.libelle || lib, categorie: cats.indexOf(x.categorie) >= 0 ? x.categorie : 'Autre', montant: x.montant });
       if (i === 0 && c) update_('Compta', c, o);
-      else { o.id = newId_('cpt'); o.creeLe = now_(); insert_('Compta', o); }
+      else { o.id = newId_('cpt'); o.creeLe = c && c.creeLe ? new Date(date_(c.creeLe).getTime() + i) : now_(); insert_('Compta', o); }  // juste après la ligne d'origine
     });
     return 'Réparti en ' + parts.length + ' lignes.';
   });

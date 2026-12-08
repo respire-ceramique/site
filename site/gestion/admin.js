@@ -828,6 +828,12 @@
       if (!parTicket[k]) { parTicket[k] = []; ordre.push(k); }
       parTicket[k].push(l);
     });
+    // un ticket reste entier tant qu'il n'est pas fini : ses lignes déjà validées restent affichées (cochées)
+    ordre.forEach(function (k) {
+      if (k === "sans") return;
+      CPT.lignes.forEach(function (l) { if (l.justificatif === k && l.statut !== "a_verifier") parTicket[k].push(l); });
+      parTicket[k].sort(function (a, b) { return (a.creeLe || 0) - (b.creeLe || 0); });
+    });
     var g = [];
     if (ventes.length) g.push({ titre: "Ventes", sous: "notées par « C'est vendu » ou « Vendu hors site »", lignes: ventes, datesParLigne: true });
     ordre.forEach(function (k) {
@@ -867,10 +873,12 @@
         var tot = g.lignes.reduce(function (n, l) { return n + l.montant; }, 0);
         return '<div class="cpt-g"><div class="cpt-gh"><div><b>' + e(g.titre) + '</b><span class="q">' + e(g.sous) + (g.lignes.length > 1 ? " · total " + eur(tot) : "") + "</span></div>" +
           (g.photo ? '<a class="tkl" href="' + e(g.photo) + '" target="_blank" rel="noopener">voir le ticket</a>' : "") +
-          (g.lignes.length > 1 ? '<button type="button" class="b2" data-cptokall="' + e(g.lignes.map(function (l) { return l.id; }).join(",")) + '">Tout est bon</button>' : "") +
+          (g.lignes.filter(function (l) { return l.statut === "a_verifier"; }).length > 1 ? '<button type="button" class="b2" data-cptokall="' + e(g.lignes.filter(function (l) { return l.statut === "a_verifier"; }).map(function (l) { return l.id; }).join(",")) + '">Tout est bon</button>' : "") +
           (g.photo ? '<button type="button" class="b2 no" data-tksuppr="' + e(g.photo) + '">Supprimer le ticket</button>' : "") + "</div>" +
           (g.doublon ? '<p class="dbl">⚠ Ce ticket a sans doute déjà été scanné (' + e(g.doublon) + "). Si c'est un doublon, clique « Supprimer le ticket ».</p>" : "") +
           g.lignes.map(function (l) {
+            if (l.statut !== "a_verifier") return '<div class="cpt-v fait"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + '</span>' +
+              '<button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + e(l.libelle) + '</b></button><span class="cpt-m">' + eur(l.montant) + '</span><span class="okd">✓ vérifiée</span></div>';
             return '<div class="cpt-v"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + '</span>' +
               '<button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + e(l.libelle) + "</b>" + (g.datesParLigne ? '<span class="q">' + fmtD(isoJour(l.date), { day: "numeric", month: "long" }) + "</span>" : "") + "</button>" +
               '<label class="cpt-m"><input type="text" inputmode="decimal" id="m_' + e(l.id) + '" value="' + String(l.montant).replace(".", ",") + '"> €</label>' +
@@ -978,7 +986,7 @@
       .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50).replace(/-+$/g, "") || "piece";
     return t + "-" + p.id.slice(-5);
   }
-  function legende(p, c) {
+  function legendeInsta(p, c) {
     var ex = p.total > 1 && p.dispo > 1 ? " · " + p.dispo + " exemplaires" : "";
     return p.titre + "\n\n" + (c.description || p.description || "").trim() + "\n\n" +
       [c.dims || p.dims, p.prix ? p.prix + " €" : ""].filter(Boolean).join(" · ") + ex + "\n" +
@@ -993,7 +1001,7 @@
       '<p class="hint">Pour le sticker « Lien » d\'une story, ou à envoyer par message : il ouvre le site directement sur la pièce.</p>' +
       '<label>L\'image carrée</label><canvas id="ig_img" width="1080" height="1080" class="igimg" aria-label="Image à poster"></canvas>' +
       '<div class="pick">' + (navigator.share ? '<button type="button" class="b1" id="ig_partage">Partager l\'image</button>' : "") + '<button type="button" class="b2" id="ig_dl">Enregistrer l\'image</button></div>' +
-      '<label for="ig_leg">La légende</label><textarea id="ig_leg" rows="9">' + e(legende(p, c)) + '</textarea>' +
+      '<label for="ig_leg">La légende</label><textarea id="ig_leg" rows="9">' + e(legendeInsta(p, c)) + '</textarea>' +
       '<div class="pick"><button type="button" class="b2" data-copie="ig_leg">Copier la légende</button></div>' +
       '<p class="hint">Elle reprend ton texte : retouche-la à ta façon avant de la coller dans Instagram.</p>';
   }
@@ -1310,7 +1318,7 @@
     }
     var tks = t.closest("[data-tksuppr]");
     if (tks) {
-      if (!tks.classList.contains("sure")) { tks.classList.add("sure"); tks.textContent = "Confirmer : supprimer ses dépenses et la photo"; return; }
+      if (!tks.classList.contains("sure")) { tks.classList.add("sure"); var nTk = CPT.lignes.filter(function (l) { return l.justificatif === tks.dataset.tksuppr; }).length; tks.textContent = "Confirmer : supprimer " + (nTk > 1 ? "ses " + nTk + " dépenses" : "sa dépense") + " et la photo"; return; }
       tks.disabled = true; run("adminTicketSupprimer", [T, tks.dataset.tksuppr], function (m) { toast(m); chargerComptes(); }, function (er) { tks.disabled = false; toast(er.message, true); });
       return;
     }

@@ -423,7 +423,7 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert(/Réparti en 2 lignes/.test((await rpcR("adminCompteRepartir", T2, { id: aRep.id, libelle: aRep.libelle, parts: [{ categorie: "Matériel", montant: "15,5" }, { categorie: "Communication", montant: "7", libelle: "Cartes de visite" }] })).result), "répartir : deux lignes");
   cpt = (await rpcR("adminComptes", T2)).result;
   const rp1 = cpt.lignes.find((l) => l.id === aRep.id), rp2 = cpt.lignes.find((l) => l.libelle === "Cartes de visite");
-  assert(rp1.montant === 15.5 && rp1.categorie === "Matériel" && rp1.statut === "ok" && rp2 && rp2.montant === 7 && rp2.categorie === "Communication" && rp2.justificatif === rp1.justificatif && rp2.date === rp1.date, "répartir : montants, catégories, même date et même photo");
+  assert(rp1.montant === 15.5 && rp1.categorie === "Matériel" && rp1.statut === aRep.statut && rp2 && rp2.statut === aRep.statut && rp2.montant === 7 && rp2.categorie === "Communication" && rp2.justificatif === rp1.justificatif && rp2.date === rp1.date, "répartir : montants, catégories, même date, même photo, même statut (une ligne à vérifier le reste)");
   ok("répartir une ligne entre plusieurs catégories");
 
   // Supprimer un ticket entier : ses dépenses et sa ligne de ticket
@@ -435,6 +435,13 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert(!cpt.lignes.some((l) => l.justificatif === photoT), "ticket supprimé : plus aucune dépense de ce ticket");
   assert((await rpcR("adminTicketSupprimer", "faux", photoT)).ok === false, "ticket : suppression refusée sans la clé");
   ok("supprimer un ticket entier");
+
+  // Deux fonctions du même nom : la seconde écrase la première sans prévenir (c'est arrivé : « legende » cassait les statistiques)
+  const doublons = (txt) => { const v = {}; (txt.match(/function [A-Za-z_$][\w$]*\s*\(/g) || []).forEach((m) => { v[m] = (v[m] || 0) + 1; }); return Object.keys(v).filter((k) => v[k] > 1); };
+  for (const f of ["site/gestion/admin.js", "site/assets/app.js"]) assert(!doublons(fs.readFileSync(path.join(__dirname, "..", f), "utf8")).length, f + " : fonctions en double " + doublons(fs.readFileSync(path.join(__dirname, "..", f), "utf8")).join(", "));
+  const gs = fs.readdirSync(path.join(__dirname, "..", "apps-script")).filter((f) => f.endsWith(".js")).map((f) => fs.readFileSync(path.join(__dirname, "..", "apps-script", f), "utf8")).join("\n");
+  assert(!doublons(gs).length, "Apps Script : fonctions en double " + doublons(gs).join(", "));
+  ok("aucune fonction en double (site, back-office, Apps Script)");
 
   console.log(`\n${n} vérifications réussies.`);
 })().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });
