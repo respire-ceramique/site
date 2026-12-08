@@ -600,7 +600,7 @@
   "id": "coupe-20261206-480af",
   "type": "coupe",
   "nom": "Assiette de présentation vague",
-  "statut": "publiee",
+  "statut": "vendue",
   "hauteur_mm": 60,
   "diametre_mm": 240,
   "longueur_mm": null,
@@ -609,7 +609,7 @@
   "description": "Assiette de présentation aux bords ondulés.",
   "publieLe": "2026-12-06T09:37:17.778Z",
   "quantite": 1,
-  "dispo": 1,
+  "dispo": 0,
   "photos": [
    {
     "src": "images/coupe-20261206-480af/0999ce32ed28.jpg",
