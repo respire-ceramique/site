@@ -11,7 +11,10 @@
   })(), APP = matchMedia("(pointer: coarse)").matches ? "mobile" : "ordi";
   // Appareils de l'atelier (le back-office y a été ouvert) : leurs visites ne sont pas comptées
   var ATELIER = false;
-  try { ATELIER = localStorage.getItem("respire-atelier") === "1" || /[?&]atelier=1/.test(location.search); if (/[?&]atelier=1/.test(location.search)) localStorage.setItem("respire-atelier", "1"); } catch (x) { /* stockage refusé */ }
+  try {
+    ATELIER = localStorage.getItem("respire-stats-off") === "1" || !!localStorage.getItem("respire-atelier") || /[?&]atelier=1/.test(location.search);
+    if (/[?&]atelier=1/.test(location.search)) localStorage.setItem("respire-stats-off", "1");
+  } catch (x) { /* stockage refusé */ }
   function stat(e, p) {
     if (ATELIER) return;
     if (!STAT || /^(localhost|127\.)/.test(location.hostname) && !/\/mail$/.test(STAT)) return;

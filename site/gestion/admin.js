@@ -6,7 +6,7 @@
   // Jeton : celui du lien (mail) ou celui gardé dans ce téléphone / cet ordinateur (icône d'écran d'accueil)
   var CLE = "respire-atelier", lienT = decodeURIComponent((location.hash.match(/[#&]t=([^&]+)/) || [])[1] || "");
   function garde(v) { try { if (v) localStorage.setItem(CLE, v); else localStorage.removeItem(CLE); } catch (x) { /* navigation privée */ } }
-  function garde0() { try { return localStorage.getItem(CLE) || ""; } catch (x) { return ""; } }
+  function garde0() { try { var v = localStorage.getItem(CLE) || ""; return v.length > 20 ? v : ""; } catch (x) { return ""; } }  // « 1 » = ancien repère des statistiques, pas un jeton
   var T = lienT || garde0(), D = null, view = (location.hash.match(/[#&]v=([a-z]+)/) || [])[1] || "jour", filtre = "toutes", typeF = "tout", piecesTab = "", query = "", guideCible = "", GUIDE = null;
   var LIB = { publiee: "en vente", reservee: "réservée", vendue: "vendue", proposee: "à valider" };
   var FILTRES = [["toutes", "Toutes"], ["publiee", "En vente"], ["reservee", "Réservées"], ["vendue", "Vendues"]];
@@ -884,6 +884,19 @@
     }, function (er) { if (win) win.close(); reset(); toast(er.message, true); });
   }
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closePanel(); });
+  // Menu ⋯ : s'ouvre vers le haut près du bas de l'écran (barre d'onglets du téléphone), vers la droite s'il déborde à gauche
+  document.addEventListener("toggle", function (ev) {
+    var d = ev.target; if (!d.classList || !d.classList.contains("more") || !d.open) return;
+    var m = d.querySelector(".menu"); if (!m) return;
+    m.classList.remove("up", "gauche");
+    var tb = $("tabbar"), bas = window.innerHeight - (tb && tb.offsetHeight && getComputedStyle(tb).display !== "none" ? tb.offsetHeight : 0) - 8;
+    var r = m.getBoundingClientRect();
+    if (r.bottom > bas && d.getBoundingClientRect().top - r.height - 8 > 0) m.classList.add("up");
+    if (r.left < 8) m.classList.add("gauche");
+    r = m.getBoundingClientRect();
+    if (r.bottom > bas) window.scrollBy({ top: r.bottom - bas + 8, behavior: "smooth" });
+    document.querySelectorAll("details.more[open]").forEach(function (x) { if (x !== d) x.open = false; });
+  }, true);
   document.addEventListener("dragstart", function (ev) { var c = ev.target.closest && ev.target.closest("[data-drag]"); if (c) ev.dataTransfer.setData("text/plain", c.dataset.drag); });
   document.addEventListener("dragover", function (ev) { var c = ev.target.closest && ev.target.closest("[data-drop]"); if (c) { ev.preventDefault(); c.classList.add("over"); } });
   document.addEventListener("dragleave", function (ev) { var c = ev.target.closest && ev.target.closest("[data-drop]"); if (c) c.classList.remove("over"); });
@@ -1042,7 +1055,7 @@
     var nt = document.querySelector('[data-notify="' + CSS.escape(b.dataset.id) + '"]');
     run("adminAction", [T, b.dataset.op, b.dataset.id, { notify: !!(nt && nt.checked) }], function (m) { toast(m); load(); }, function (er) { toast(er.message, true); load(); });
   });
-  try { localStorage.setItem("respire-atelier", "1"); } catch (x) { /* stockage refusé */ }  // tes visites du site ne comptent plus dans les statistiques
+  try { localStorage.setItem("respire-stats-off", "1"); } catch (x) { /* stockage refusé */ }  // tes visites du site ne comptent plus dans les statistiques (clé à part : « respire-atelier » garde le jeton)
   if (!T) { $("splash-msg").innerHTML = "Ouvre le back-office depuis le lien « Ouvrir le back-office Respire », en bas d'un mail Respire."; }
   else { load(); catalogue(); }
 })();
