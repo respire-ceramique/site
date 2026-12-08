@@ -9,7 +9,11 @@
     if (!document.referrer || document.referrer.indexOf(location.host) >= 0) return "direct";
     return "autre";
   })(), APP = matchMedia("(pointer: coarse)").matches ? "mobile" : "ordi";
+  // Appareils de l'atelier (le back-office y a été ouvert) : leurs visites ne sont pas comptées
+  var ATELIER = false;
+  try { ATELIER = localStorage.getItem("respire-atelier") === "1" || /[?&]atelier=1/.test(location.search); if (/[?&]atelier=1/.test(location.search)) localStorage.setItem("respire-atelier", "1"); } catch (x) { /* stockage refusé */ }
   function stat(e, p) {
+    if (ATELIER) return;
     if (!STAT || /^(localhost|127\.)/.test(location.hostname) && !/\/mail$/.test(STAT)) return;
     try { navigator.sendBeacon(STAT + "/stat", JSON.stringify({ e: e, p: p ? p.id : "", s: SRC, a: APP })); } catch (x) { /* statistique perdue : sans gravité */ }
   }

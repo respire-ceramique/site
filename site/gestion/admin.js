@@ -1042,6 +1042,7 @@
     var nt = document.querySelector('[data-notify="' + CSS.escape(b.dataset.id) + '"]');
     run("adminAction", [T, b.dataset.op, b.dataset.id, { notify: !!(nt && nt.checked) }], function (m) { toast(m); load(); }, function (er) { toast(er.message, true); load(); });
   });
+  try { localStorage.setItem("respire-atelier", "1"); } catch (x) { /* stockage refusé */ }  // tes visites du site ne comptent plus dans les statistiques
   if (!T) { $("splash-msg").innerHTML = "Ouvre le back-office depuis le lien « Ouvrir le back-office Respire », en bas d'un mail Respire."; }
   else { load(); catalogue(); }
 })();
