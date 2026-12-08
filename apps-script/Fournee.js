@@ -108,3 +108,21 @@ function adminFourneeEnvoi(t, d) {
   setProp_('FOURNEE_DERNIERE', String(now_().getTime()));
   return 'Annonce envoyée à ' + envoyes + ' personne' + (envoyes > 1 ? 's' : '') + (ko ? ' (' + ko + ' échec' + (ko > 1 ? 's' : '') + ')' : '') + '.';
 }
+
+/** Back-office : la liste des inscrits (les plus récents d'abord). */
+function adminAbonnes(t) {
+  checkAdmin_(t);
+  return abonnesActifs_().map(function (a) { return { id: a.id, email: String(a.email), creeLe: a.creeLe ? date_(a.creeLe).getTime() : null, source: a.source || 'site' }; })
+    .sort(function (a, b) { return (b.creeLe || 0) - (a.creeLe || 0); });
+}
+
+/** Back-office : retirer quelqu'un de la liste (à sa demande, par exemple). */
+function adminAbonneRetirer(t, id) {
+  checkAdmin_(t);
+  return withLock_(function () {
+    var a = get_('Abonnes', String(id));
+    if (!a || a.statut !== 'actif') return 'Déjà retiré(e).';
+    update_('Abonnes', a, { statut: 'desinscrit', desinscritLe: now_() });
+    return String(a.email) + ' ne recevra plus les annonces.';
+  });
+}

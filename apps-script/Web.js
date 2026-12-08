@@ -63,6 +63,8 @@ function doPost(e) {
 var RPC = {
   adminStats: function (t) { return adminStats(t); },
   adminFournee: function (t) { return adminFournee(t); },
+  adminAbonnes: function (t) { return adminAbonnes(t); },
+  adminAbonneRetirer: function (t, id) { return adminAbonneRetirer(t, id); },
   adminComptes: function (t) { return adminComptes(t); },
   adminTicket: function (t, d) { return adminTicket(t, d); },
   adminTicketOublier: function (t, id) { return adminTicketOublier(t, id); },

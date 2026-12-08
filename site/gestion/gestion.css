@@ -556,3 +556,6 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 .cpt-pile { display: flex; flex-direction: column; gap: 16px; }
 .cpt-pile .cpt-mois { max-width: 640px; }
 .stper .cpt-acts .tk2 { border: 0; background: none; color: var(--b); text-decoration: underline; padding: 7px 4px; font-size: 13px; }
+.ins { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.ins > div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ins b { font-size: 14px; color: var(--i); overflow-wrap: anywhere; }

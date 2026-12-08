@@ -863,7 +863,7 @@
       '<div class="fn-big"><b>' + n + "</b> personne" + (n > 1 ? "s attendent" : " attend") + " la prochaine fournée</div>" +
       '<p class="q">' + (FN.derniere ? "Dernière annonce le " + new Date(FN.derniere).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "Aucune annonce envoyée pour l'instant") +
       (nv ? " · " + nv + " pièce" + (nv > 1 ? "s" : "") + " en ligne depuis" : "") + ".</p>" +
-      '<button type="button" class="b1" data-fournee' + (n ? "" : " disabled") + '>Annoncer la fournée</button></section>';
+      '<div class="pick"><button type="button" class="b1" data-fournee' + (n ? "" : " disabled") + '>Annoncer la fournée</button>' + (n ? '<button type="button" class="b2" data-inscrits>Voir les inscrits</button>' : "") + "</div></section>";
   }
   function panneauFournee() {
     var choix = FN.pieces.filter(function (p) { return p.nouvelle; }), n = choix.length || FN.pieces.length;
@@ -878,6 +878,17 @@
       '<p class="hint">Sous ton message : les photos des pièces cochées (un clic ouvre la pièce sur le site), puis ta signature. Chaque inscrit reçoit son propre mail : personne ne voit les autres adresses, et chacun peut se désinscrire en un clic.</p>' +
       '<div class="pick"><button type="button" class="b2" id="fn_apercu">M\'envoyer un aperçu</button><button type="button" class="b1" id="fn_go">Envoyer à ' + FN.inscrits + " personne" + (FN.inscrits > 1 ? "s" : "") + "</button></div>";
   }
+  function panneauInscrits(liste) {
+    var src = { encart: "sur le site", reservation: "après une réservation", site: "sur le site" };
+    return '<header><h2>Les inscrits · ' + liste.length + '</h2><button class="x" data-close aria-label="Fermer">×</button></header>' +
+      '<p class="hint">Les personnes qui recevront l\'annonce de la prochaine fournée. Chacune peut se désinscrire elle-même en un clic ; tu peux aussi retirer quelqu\'un qui te le demande.</p>' +
+      (liste.length ? liste.map(function (a) {
+        return '<div class="ins"><div><b>' + e(a.email) + '</b><span class="q">' + (a.creeLe ? "depuis le " + new Date(a.creeLe).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "") + " · " + e(src[a.source] || a.source) + "</span></div>" +
+          '<button type="button" class="b2 no" data-retirer="' + e(a.id) + '">Retirer</button></div>';
+      }).join("") : '<p class="empty">Personne pour l\'instant.</p>') +
+      '<div class="pick"><button type="button" class="b2" data-inscsv>Copier les adresses</button></div>';
+  }
+  var INSCRITS = [];
   function donneesFournee(apercu) {
     return { ids: [].slice.call(document.querySelectorAll('input[name="fn"]:checked')).map(function (x) { return x.value; }), objet: $("fn_objet").value, message: $("fn_msg").value, apercu: !!apercu };
   }
@@ -1193,6 +1204,10 @@
     var cd = t.closest("[data-cptdel]");
     if (cd) { if (!cd.classList.contains("sure")) { cd.classList.add("sure"); cd.textContent = "Confirmer la suppression"; return; } run("adminCompteDelete", [T, cd.dataset.cptdel], function (m) { toast(m); closePanel(); chargerComptes(); }, function (er) { toast(er.message, true); }); return; }
     if (t.closest("[data-fournee]")) { if (FN) openPanel(panneauFournee()); return; }
+    if (t.closest("[data-inscrits]")) { openPanel('<header><h2>Les inscrits</h2><button class="x" data-close aria-label="Fermer">×</button></header><p class="empty">Chargement…</p>'); run("adminAbonnes", [T], function (l) { INSCRITS = l; openPanel(panneauInscrits(l)); }, function (er) { closePanel(); toast(er.message, true); }); return; }
+    var rt = t.closest("[data-retirer]");
+    if (rt) { if (!rt.classList.contains("sure")) { rt.classList.add("sure"); rt.textContent = "Confirmer"; return; } rt.disabled = true; run("adminAbonneRetirer", [T, rt.dataset.retirer], function (m) { toast(m); INSCRITS = INSCRITS.filter(function (a) { return a.id !== rt.dataset.retirer; }); openPanel(panneauInscrits(INSCRITS)); chargerFournee(); }, function (er) { rt.disabled = false; toast(er.message, true); }); return; }
+    if (t.closest("[data-inscsv]")) { var adr = INSCRITS.map(function (a) { return a.email; }).join(", "); (navigator.clipboard ? navigator.clipboard.writeText(adr) : Promise.reject()).then(function () { toast(INSCRITS.length + " adresse" + (INSCRITS.length > 1 ? "s copiées" : " copiée") + "."); }, function () { toast(adr); }); return; }
     if (t.id === "fn_apercu" || t.id === "fn_go") {
       if (t.id === "fn_go" && !t.classList.contains("sure")) { t.classList.add("sure"); t.dataset.lab = t.textContent; t.textContent = "Confirmer l'envoi à " + FN.inscrits + " personne" + (FN.inscrits > 1 ? "s" : ""); return; }
       var lab = t.dataset.lab || t.textContent; t.disabled = true; t.textContent = "Envoi…";
