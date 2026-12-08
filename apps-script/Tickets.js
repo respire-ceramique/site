@@ -22,8 +22,9 @@ function adminTicket(t, d) {
   var bytes = Utilities.base64Decode(String(d.data));
   if (bytes.length > 6 * 1048576) throw new Error('Photo trop lourde.');
   var jour = Utilities.formatDate(now_(), 'Europe/Paris', 'yyyy-MM-dd-HHmm');
-  var f = ticketsDossier_().createFile(Utilities.newBlob(bytes, d.mime, 'ticket-' + jour + '.jpg'));
-  var tk = insert_('Tickets', { id: newId_('tk'), fichierId: f.getId(), statut: 'attente', creeLe: now_(), resultat: '', erreur: '' });
+  var tkId = newId_('tk');
+  var f = ticketsDossier_().createFile(Utilities.newBlob(bytes, d.mime, 'ticket-' + jour + '-' + tkId.slice(-5) + '.jpg'));
+  var tk = insert_('Tickets', { id: tkId, fichierId: f.getId(), statut: 'attente', creeLe: now_(), resultat: '', erreur: '' });
   dispatch_('ticket');
   return { id: tk.id, msg: 'Ticket envoyé : il est en cours de lecture (une minute environ).' };
 }
@@ -52,6 +53,8 @@ function ticketResultat_(id, r) {
     var jour = /^\d{4}-\d{2}-\d{2}$/.test(String(r.date)) ? new Date(r.date + 'T12:00:00') : date_(k.creeLe);
     var magasin = clean_(r.magasin, 60), somme = lignes.reduce(function (n, l) { return n + l.montant; }, 0), total = montant_(r.total);
     var ecart = total > 0 && Math.abs(total - somme) > 0.05 ? ' · total du ticket ' + String(total).replace('.', ',') + ' €, à vérifier' : '';
+    var doublon = ticketDoublon_(k.id, r, total || somme);
+    if (doublon) ecart += ' · DOUBLON possible : déjà scanné le ' + Utilities.formatDate(date_(doublon.creeLe), 'Europe/Paris', 'dd/MM/yyyy');
     lignes.forEach(function (l) {
       insert_('Compta', { id: newId_('cpt'), sens: 'depense', date: jour, libelle: l.libelle || magasin || 'Ticket de caisse', categorie: l.categorie,
         montant: l.montant, pieceId: '', nb: 1, venteId: '', statut: 'a_verifier', note: 'Ticket' + (magasin ? ' ' + magasin : '') + ecart,
@@ -60,6 +63,19 @@ function ticketResultat_(id, r) {
     update_('Tickets', k, { statut: 'fait', resultat: JSON.stringify(r).slice(0, 4000) });
     return lignes.length;
   });
+}
+
+/** Ticket déjà scanné ? Même numéro (et même magasin), ou même magasin + même date + même total. */
+function ticketDoublon_(id, r, total) {
+  var norme = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); };
+  var mag = norme(r.magasin), num = norme(r.numero), date = String(r.date || '');
+  return all_('Tickets').filter(function (k) { return k.id !== id && k.statut === 'fait'; }).filter(function (k) {
+    var p = json_(k.resultat, {}), pm = norme(p.magasin), pn = norme(p.numero);
+    var memeMag = !mag || !pm || mag === pm || mag.indexOf(pm) >= 0 || pm.indexOf(mag) >= 0;
+    if (num && pn && num === pn && memeMag) return true;
+    var pt = montant_(p.total) || (p.lignes || []).reduce(function (n, l) { return n + (montant_(l.montant) || 0); }, 0);
+    return memeMag && mag && date && String(p.date || '') === date && Math.abs(pt - total) < 0.05;
+  })[0] || null;
 }
 
 /** Pour l'onglet Comptes : tickets en cours de lecture et tickets illisibles (récents). */
@@ -86,4 +102,22 @@ function adminJustificatif(t, cptId) {
   while (ps.hasNext()) if (ps.next().getId() === prop_('TICKETS_ID')) ok = true;
   if (!ok) throw new Error('Photo introuvable.');
   return 'data:' + f.getMimeType() + ';base64,' + Utilities.base64Encode(f.getBlob().getBytes());
+}
+
+/** « Supprimer le ticket » : ses dépenses, sa ligne dans « Tickets » et sa photo (mise à la corbeille du Drive). */
+function adminTicketSupprimer(t, url) {
+  checkAdmin_(t);
+  var fid = (String(url || '').match(/\/d\/([\w-]+)/) || [])[1] || String(url || '');
+  if (!/^[\w-]{10,}$/.test(fid) && !/^f\d+$/.test(fid)) throw new Error('Ticket inconnu.');
+  return withLock_(function () {
+    var lignes = all_('Compta').filter(function (c) { return c.justificatif === fid; });
+    lignes.slice().reverse().forEach(function (c) { erase_('Compta', c); });
+    all_('Tickets').filter(function (k) { return k.fichierId === fid; }).forEach(function (k) { update_('Tickets', k, { statut: 'supprime' }); });
+    try {
+      var f = DriveApp.getFileById(fid), ok = false, ps = f.getParents();
+      while (ps.hasNext()) if (ps.next().getId() === prop_('TICKETS_ID')) ok = true;
+      if (ok) f.setTrashed(true);
+    } catch (e) { console.warn('Photo du ticket : ' + e); }
+    return 'Ticket supprimé (' + lignes.length + ' dépense' + (lignes.length > 1 ? 's' : '') + ' et sa photo).';
+  });
 }

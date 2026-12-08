@@ -412,7 +412,29 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   await call("ticketResultat_", tk2.id, { erreur: "Ce n'est pas un ticket." });
   assert((await rpcR("adminComptes", T2)).result.tickets.some((k) => k.id === tk2.id && k.statut === "erreur"), "ticket : illisible signalé");
   assert((await rpcR("adminTicket", "faux", { data: photoTk, mime: "image/jpeg" })).ok === false, "ticket : refusé sans la clé");
-  ok("ticket de caisse : lecture, dépenses par catégorie à vérifier, ticket illisible signalé");
+  // Le même ticket scanné une deuxième fois : signalé comme doublon
+  await rpcR("adminTicket", T2, { data: photoTk, mime: "image/jpeg" });
+  await until(async () => (await rpcR("adminComptes", T2)).result.lignes.some((l) => /DOUBLON possible/.test(l.note)), "doublon signalé", 120000);
+  ok("ticket de caisse : lecture, dépenses par catégorie à vérifier, ticket illisible signalé, doublon repéré");
+
+  // Répartir une ligne entre plusieurs catégories (ex. un ticket émaux + crayons d'oxyde)
+  const aRep = (await rpcR("adminComptes", T2)).result.lignes.find((l) => l.libelle === "Éponges et estèque");
+  assert((await rpcR("adminCompteRepartir", T2, { id: aRep.id, parts: [{ categorie: "Matériel", montant: "10" }] })).ok === false, "répartir : au moins deux parts");
+  assert(/Réparti en 2 lignes/.test((await rpcR("adminCompteRepartir", T2, { id: aRep.id, libelle: aRep.libelle, parts: [{ categorie: "Matériel", montant: "15,5" }, { categorie: "Communication", montant: "7", libelle: "Cartes de visite" }] })).result), "répartir : deux lignes");
+  cpt = (await rpcR("adminComptes", T2)).result;
+  const rp1 = cpt.lignes.find((l) => l.id === aRep.id), rp2 = cpt.lignes.find((l) => l.libelle === "Cartes de visite");
+  assert(rp1.montant === 15.5 && rp1.categorie === "Matériel" && rp1.statut === "ok" && rp2 && rp2.montant === 7 && rp2.categorie === "Communication" && rp2.justificatif === rp1.justificatif && rp2.date === rp1.date, "répartir : montants, catégories, même date et même photo");
+  ok("répartir une ligne entre plusieurs catégories");
+
+  // Supprimer un ticket entier : ses dépenses et sa ligne de ticket
+  const photoT = rp1.justificatif;
+  const nT = (await rpcR("adminComptes", T2)).result.lignes.filter((l) => l.justificatif === photoT).length;
+  const supT = (await rpcR("adminTicketSupprimer", T2, photoT)).result;
+  assert(nT >= 2 && new RegExp("Ticket supprimé \\(" + nT + " dépenses et sa photo\\)").test(supT), "ticket supprimé : ses dépenses " + nT + " " + supT);
+  cpt = (await rpcR("adminComptes", T2)).result;
+  assert(!cpt.lignes.some((l) => l.justificatif === photoT), "ticket supprimé : plus aucune dépense de ce ticket");
+  assert((await rpcR("adminTicketSupprimer", "faux", photoT)).ok === false, "ticket : suppression refusée sans la clé");
+  ok("supprimer un ticket entier");
 
   console.log(`\n${n} vérifications réussies.`);
 })().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });

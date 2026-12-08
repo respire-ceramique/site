@@ -98,3 +98,35 @@ function adminCompteDelete(t, id) {
     return 'Ligne supprimée.';
   });
 }
+
+/**
+ * « Répartir » : une ligne (ou une nouvelle saisie) partagée entre plusieurs catégories.
+ * d = { id?, sens, date, libelle, note, parts: [{ categorie, montant, libelle? }] } ; la 1re part reprend la ligne
+ * existante, les autres deviennent de nouvelles lignes (même date, même ticket, même note).
+ */
+function adminCompteRepartir(t, d) {
+  checkAdmin_(t);
+  d = d || {};
+  var parts = (Array.isArray(d.parts) ? d.parts : []).map(function (x) { return { categorie: String(x.categorie || ''), montant: montant_(x.montant), libelle: clean_(x.libelle, 120) }; });
+  if (parts.length < 2) throw new Error('Il faut au moins deux catégories pour répartir.');
+  if (parts.some(function (x) { return !(x.montant > 0); })) throw new Error('Chaque part doit avoir un montant plus grand que zéro.');
+  return withLock_(function () {
+    var c = d.id ? get_('Compta', String(d.id)) : null;
+    if (d.id && !c) throw new Error('Ligne introuvable : recharge la page.');
+    if (c && c.venteId) throw new Error('Une vente du site ne se répartit pas.');
+    var sens = c ? c.sens : (d.sens === 'depense' ? 'depense' : 'recette');
+    var cats = COMPTES_CATEGORIES[sens];
+    var jour = d.date ? new Date(String(d.date) + 'T12:00:00') : (c ? date_(c.date) : now_());
+    if (isNaN(jour.getTime())) throw new Error('Date invalide.');
+    var lib = clean_(d.libelle, 120) || (c && c.libelle) || '';
+    if (!lib && parts.some(function (x) { return !x.libelle; })) throw new Error('Ajoute un libellé.');
+    var note = d.note != null ? clean_(d.note, 300) : (c ? c.note : '');
+    var base = { sens: sens, date: jour, note: note, statut: 'ok', majLe: now_(), pieceId: '', nb: 1, venteId: '', justificatif: c ? c.justificatif || '' : '' };
+    parts.forEach(function (x, i) {
+      var o = Object.assign({}, base, { libelle: x.libelle || lib, categorie: cats.indexOf(x.categorie) >= 0 ? x.categorie : 'Autre', montant: x.montant });
+      if (i === 0 && c) update_('Compta', c, o);
+      else { o.id = newId_('cpt'); o.creeLe = now_(); insert_('Compta', o); }
+    });
+    return 'Réparti en ' + parts.length + ' lignes.';
+  });
+}

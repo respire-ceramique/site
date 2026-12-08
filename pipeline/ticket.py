@@ -34,7 +34,7 @@ carburant, péage, parking, train → « Transport ». Dans le doute → « Autr
 Pour chaque catégorie présente, une ligne : un libellé court et clair en français (ex. « Grès chamotté 10 kg »,
 « Estèques et éponges »), et le montant TTC de cette catégorie (remises déduites ; si la facture est en HT, ajoute la TVA
 au taux indiqué). Un article offert (remise 100 %, montant 0) ne compte pas. La somme des lignes doit faire le total TTC payé.
-Réponds en JSON : {{"date": "AAAA-MM-JJ" ou "", "magasin": "...", "total": nombre, "lignes": [{{"libelle": "...", "categorie": "...", "montant": nombre}}]}}.
+Réponds en JSON : {{"date": "AAAA-MM-JJ" ou "", "magasin": "...", "numero": "numéro du ticket ou de la facture, ou \"\"", "total": nombre, "lignes": [{{"libelle": "...", "categorie": "...", "montant": nombre}}]}}.
 Si la photo n'est pas un ticket ou est illisible : {{"erreur": "explication courte"}}."""
 
 
@@ -67,7 +67,7 @@ def main() -> int:
         if key:
             r = lire(t, cfg, key)
         else:  # simulateur : résultat de démonstration
-            r = {"date": "", "magasin": "Céramique & Co", "total": 61.4, "lignes": [
+            r = {"date": "2026-12-01", "magasin": "Céramique & Co", "numero": "T-0001", "total": 61.4, "lignes": [
                 {"libelle": "Grès chamotté 10 kg", "categorie": "Terre", "montant": 38.9},
                 {"libelle": "Éponges et estèque", "categorie": "Matériel", "montant": 22.5}]}
         n = webapp.call("ticket_resultat", id=t["id"], resultat=r)["lignes"]

@@ -791,6 +791,35 @@
       if ((r.tickets || []).some(function (k) { return k.statut === "attente" && Date.now() - k.creeLe < 15 * 60000; })) tkTimer = setTimeout(function () { if (view === "comptes") chargerComptes(); }, 15000);
     }, function (er) { if (view === "comptes") toast(er.message, true); });
   }
+  // « Les lignes » : tableau triable (clic sur un titre de colonne) et filtrable (type, catégorie, statut, recherche)
+  var cptTri = { col: "date", dir: -1 }, cptCat = "", cptStat = "", cptQ = "";
+  function tableLignes(duAn) {
+    var q = norm(cptQ);
+    var ls = duAn.filter(function (l) {
+      return (cptFiltre === "tout" || l.sens === cptFiltre) && (!cptCat || l.categorie === cptCat) &&
+        (!cptStat || (cptStat === "a_verifier") === (l.statut === "a_verifier")) && (!q || norm(l.libelle + " " + l.note + " " + l.categorie).indexOf(q) >= 0);
+    });
+    var cle = { date: function (l) { return l.date; }, libelle: function (l) { return norm(l.libelle); }, categorie: function (l) { return norm(l.categorie); },
+      statut: function (l) { return l.statut === "a_verifier" ? 0 : 1; }, montant: function (l) { return l.sens === "depense" ? -l.montant : l.montant; } }[cptTri.col];
+    ls.sort(function (a, b) { var x = cle(a), y = cle(b); return (x < y ? -1 : x > y ? 1 : b.date - a.date) * cptTri.dir; });
+    var cats = []; duAn.forEach(function (l) { if (cats.indexOf(l.categorie) < 0) cats.push(l.categorie); }); cats.sort();
+    var tot = ls.reduce(function (n, l) { return n + (l.sens === "depense" ? -l.montant : l.montant); }, 0);
+    var th = function (col, lib, cls) { var on = cptTri.col === col; return '<th class="' + (cls || "") + '"><button type="button" data-cpttri="' + col + '" class="' + (on ? "on" : "") + '">' + lib + (on ? (cptTri.dir > 0 ? " ▲" : " ▼") : "") + "</button></th>"; };
+    return '<section class="card"><div class="card-h"><h2>Les lignes<span class="sub">' + ls.length + " sur " + duAn.length + "</span></h2></div>" +
+      '<div class="cpt-filtres"><div class="filters">' + [["tout", "Tout"], ["recette", "Recettes"], ["depense", "Dépenses"]].map(function (f) { return '<button type="button" data-cptf="' + f[0] + '" class="' + (cptFiltre === f[0] ? "on" : "") + '">' + f[1] + "</button>"; }).join("") + "</div>" +
+      '<select id="cpt_cat" aria-label="Catégorie"><option value="">Toutes les catégories</option>' + cats.map(function (c) { return "<option" + (c === cptCat ? " selected" : "") + ">" + e(c) + "</option>"; }).join("") + "</select>" +
+      '<select id="cpt_stat" aria-label="Statut"><option value="">Vérifiées ou non</option><option value="a_verifier"' + (cptStat === "a_verifier" ? " selected" : "") + '>À vérifier</option><option value="ok"' + (cptStat === "ok" ? " selected" : "") + ">Vérifiées</option></select>" +
+      '<input type="search" id="cpt_q" placeholder="Chercher (libellé, magasin…)" value="' + e(cptQ) + '">' + "</div>" +
+      (ls.length ? '<table class="cpt-t"><thead><tr>' + th("date", "Date") + th("libelle", "Libellé") + th("categorie", "Catégorie") + th("statut", "Statut") + th("montant", "Montant", "num") + "</tr></thead><tbody>" +
+        ls.map(function (l) {
+          return '<tr data-cptedit="' + e(l.id) + '"><td class="d">' + fmtD(isoJour(l.date), { day: "numeric", month: "short", year: "2-digit" }) + "</td>" +
+            '<td class="t"><b>' + e(l.libelle) + "</b>" + (l.note ? "<small>" + e(l.note) + "</small>" : "") + "</td>" +
+            '<td><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + "</span></td>" +
+            "<td>" + (l.statut === "a_verifier" ? '<i class="avf">à vérifier</i>' : '<i class="okv">✓ vérifiée</i>') + "</td>" +
+            '<td class="num"><b class="' + (l.sens === "depense" ? "neg" : "pos") + '">' + (l.sens === "depense" ? "− " : "+ ") + eur(l.montant) + "</b></td></tr>";
+        }).join("") + '</tbody><tfoot><tr><td colspan="4">Total des lignes affichées</td><td class="num"><b class="' + (tot < 0 ? "neg" : "pos") + '">' + (tot < 0 ? "− " : "+ ") + eur(Math.abs(tot)) + "</b></td></tr></tfoot></table>"
+        : '<p class="empty">Aucune ligne ne correspond.</p>') + "</section>";
+  }
   // « À vérifier » : les ventes du site ensemble, puis un groupe par ticket photographié
   function groupesAVerifier(aver) {
     var ventes = aver.filter(function (l) { return l.sens === "recette"; }), parTicket = {}, ordre = [];
@@ -803,7 +832,10 @@
     if (ventes.length) g.push({ titre: "Ventes", sous: "notées par « C'est vendu » ou « Vendu hors site »", lignes: ventes, datesParLigne: true });
     ordre.forEach(function (k) {
       var ls = parTicket[k], l0 = ls[0], mag = (l0.note.match(/^Ticket\s*([^·]*)/) || [])[1];
-      g.push({ titre: k === "sans" ? "Dépenses" : "Ticket" + (mag ? " " + mag.trim() : ""), sous: fmtD(isoJour(l0.date), { day: "numeric", month: "long", year: "numeric" }) + (/total du ticket/.test(l0.note) ? " · " + l0.note.split("·").slice(1).join("·").trim() : ""), lignes: ls, photo: k === "sans" ? "" : l0.justificatif, datesParLigne: k === "sans" });
+      var morceaux = []; ls.forEach(function (l) { l.note.split("·").slice(1).forEach(function (x) { x = x.trim(); if (morceaux.indexOf(x) < 0) morceaux.push(x); }); });
+      var dbl = morceaux.filter(function (x) { return /^DOUBLON/.test(x); })[0], ecartT = morceaux.filter(function (x) { return /total du ticket/.test(x); })[0];
+      g.push({ titre: k === "sans" ? "Dépenses" : "Ticket" + (mag ? " " + mag.trim() : ""), sous: fmtD(isoJour(l0.date), { day: "numeric", month: "long", year: "numeric" }) + (ecartT ? " · " + ecartT : ""),
+        doublon: dbl ? dbl.replace(/^DOUBLON possible : /, "") : "", lignes: ls, photo: k === "sans" ? "" : l0.justificatif, datesParLigne: k === "sans" });
     });
     return g;
   }
@@ -835,7 +867,9 @@
         var tot = g.lignes.reduce(function (n, l) { return n + l.montant; }, 0);
         return '<div class="cpt-g"><div class="cpt-gh"><div><b>' + e(g.titre) + '</b><span class="q">' + e(g.sous) + (g.lignes.length > 1 ? " · total " + eur(tot) : "") + "</span></div>" +
           (g.photo ? '<a class="tkl" href="' + e(g.photo) + '" target="_blank" rel="noopener">voir le ticket</a>' : "") +
-          (g.lignes.length > 1 ? '<button type="button" class="b2" data-cptokall="' + e(g.lignes.map(function (l) { return l.id; }).join(",")) + '">Tout est bon</button>' : "") + "</div>" +
+          (g.lignes.length > 1 ? '<button type="button" class="b2" data-cptokall="' + e(g.lignes.map(function (l) { return l.id; }).join(",")) + '">Tout est bon</button>' : "") +
+          (g.photo ? '<button type="button" class="b2 no" data-tksuppr="' + e(g.photo) + '">Supprimer le ticket</button>' : "") + "</div>" +
+          (g.doublon ? '<p class="dbl">⚠ Ce ticket a sans doute déjà été scanné (' + e(g.doublon) + "). Si c'est un doublon, clique « Supprimer le ticket ».</p>" : "") +
           g.lignes.map(function (l) {
             return '<div class="cpt-v"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + '</span>' +
               '<button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + e(l.libelle) + "</b>" + (g.datesParLigne ? '<span class="q">' + fmtD(isoJour(l.date), { day: "numeric", month: "long" }) + "</span>" : "") + "</button>" +
@@ -853,11 +887,7 @@
         return "<tr><td>" + MOIS_C[i] + '</td><td><i class="bar r" style="width:' + (m.r / maxM * 60).toFixed(0) + 'px"></i>' + eur(m.r) + '</td><td><i class="bar d" style="width:' + (m.d / maxM * 60).toFixed(0) + 'px"></i>' + eur(m.d) + '</td><td class="' + (m.r - m.d < 0 ? "neg" : "") + '">' + eur(m.r - m.d) + "</td></tr>";
       }).join("") + "</tbody></table>" + (duAn.length ? "" : '<p class="empty">Rien de noté en ' + cptAn + ".</p>") + "</section>";
     // toutes les lignes
-    var ls = duAn.filter(function (l) { return cptFiltre === "tout" || l.sens === cptFiltre; }).sort(function (a, b) { return b.date - a.date; });
-    var cLignes = '<section class="card"><div class="card-h"><h2>Les lignes</h2></div><div class="filters">' + [["tout", "Tout"], ["recette", "Recettes"], ["depense", "Dépenses"]].map(function (f) { return '<button type="button" data-cptf="' + f[0] + '" class="' + (cptFiltre === f[0] ? "on" : "") + '">' + f[1] + "</button>"; }).join("") + "</div>" +
-      (ls.length ? ls.map(function (l) {
-        return '<button type="button" class="cpt-l" data-cptedit="' + e(l.id) + '"><span class="d">' + fmtD(isoJour(l.date), { day: "numeric", month: "short" }) + '</span><span class="t">' + e(l.libelle) + '<small><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + "</span>" + (l.statut === "a_verifier" ? ' <i class="avf">à vérifier</i>' : "") + (l.note && !/^Ticket|^Réservée|^Vendue/.test(l.note) ? " · " + e(l.note) : "") + '</small></span><b class="' + (l.sens === "depense" ? "neg" : "pos") + '">' + (l.sens === "depense" ? "− " : "+ ") + eur(l.montant) + "</b></button>";
-      }).join("") : '<p class="empty">Aucune ligne.</p>') + "</section>";
+    var cLignes = tableLignes(duAn);
     return h + cLignes + cMois + "</div>";
   }
   function panneauCompte(l, sens) {
@@ -868,11 +898,29 @@
       (l.sens === "recette" && !l.auto ? '<label for="c_piece">Une pièce du site (facultatif)</label><select id="c_piece"><option value="">— aucune, saisie libre —</option>' + CPT.pieces.map(function (p) { return '<option value="' + e(p.id) + '"' + (p.id === l.pieceId ? " selected" : "") + ">" + e(p.titre) + (p.prix ? " · " + p.prix + " €" : "") + "</option>"; }).join("") + "</select>" : "") +
       '<label for="c_lib">Libellé</label><input id="c_lib" maxlength="120" value="' + e(l.libelle) + '" placeholder="' + (l.sens === "depense" ? "ex. Terre blanche 10 kg" : "ex. Marché de Noël de Saint-Didier") + '"' + (l.auto ? " readonly" : "") + ">" +
       '<div class="two"><div><label for="c_date">Date</label><input id="c_date" type="date" value="' + isoJour(l.date) + '"></div><div><label for="c_m">Montant (€)</label><input id="c_m" inputmode="decimal" value="' + (l.montant === "" ? "" : String(l.montant).replace(".", ",")) + '" placeholder="0,00"></div></div>' +
-      (l.auto ? "" : '<label for="c_cat">Catégorie</label><select id="c_cat">' + cats.map(function (c) { return "<option" + (c === l.categorie ? " selected" : "") + ">" + e(c) + "</option>"; }).join("") + "</select>") +
+      (l.auto ? "" : '<div id="c_cat_bloc"><label for="c_cat">Catégorie</label><select id="c_cat">' + cats.map(function (c) { return "<option" + (c === l.categorie ? " selected" : "") + ">" + e(c) + "</option>"; }).join("") + "</select>" +
+        '<button type="button" class="lnk rep-go" data-repartir>Répartir entre plusieurs catégories</button></div><div id="rep" class="rep" hidden></div>') +
       '<label for="c_note">Note (facultatif)</label><input id="c_note" maxlength="300" value="' + e(l.note) + '" placeholder="' + (l.sens === "depense" ? "ex. payé par carte" : "ex. 6 pièces vendues, espèces") + '">' +
       (l.auto ? '<p class="hint">Vente enregistrée par le site (' + e(l.note) + ") : tu peux corriger le montant, la date ou ajouter une note.</p>" : "") +
       '<div class="pick"><button type="submit" class="b1">Enregistrer</button>' + (nouv ? "" : '<button type="button" class="b2 no" data-cptdel="' + e(l.id) + '">Supprimer</button>') + "</div></form>" +
       (l.justificatif ? '<label>Le ticket</label><div class="tkimg" id="tkimg"><p class="q">Chargement de la photo…</p></div>' : "");
+  }
+  // « Répartir » : la 1re part prend le reste du total, les autres se saisissent
+  function ligneRepart(cat, montant, lib, premiere) {
+    var cats = CPT.categories[$("cptf").dataset.sens];
+    return '<div class="rep-l"><select class="rep-c">' + cats.map(function (c) { return "<option" + (c === cat ? " selected" : "") + ">" + e(c) + "</option>"; }).join("") + "</select>" +
+      '<input class="rep-lib" maxlength="120" placeholder="Libellé (facultatif)" value="' + e(lib || "") + '">' +
+      '<input class="rep-m" inputmode="decimal" placeholder="0,00" value="' + e(montant) + '"' + (premiere ? ' readonly title="Calculé : le total moins les autres parts"' : "") + ">" +
+      (premiere ? '<span class="rep-x"></span>' : '<button type="button" class="rep-x" data-repsuppr aria-label="Retirer cette part">×</button>') + "</div>";
+  }
+  function num(v) { var n = Number(String(v || "").replace(",", ".").replace(/[^\d.\-]/g, "")); return isFinite(n) ? n : 0; }
+  function majRepart() {
+    var r = $("rep"); if (!r || r.hidden) return;
+    var ls = r.querySelectorAll(".rep-l"), autres = 0;
+    for (var i = 1; i < ls.length; i++) autres += num(ls[i].querySelector(".rep-m").value);
+    var reste = Math.round((num($("c_m").value) - autres) * 100) / 100;
+    ls[0].querySelector(".rep-m").value = String(reste).replace(".", ",");
+    ls[0].classList.toggle("neg", reste <= 0);
   }
   function exportComptes() {
     var lignes = CPT.lignes.filter(function (l) { return l.date && new Date(l.date).getFullYear() === cptAn; }).sort(function (a, b) { return a.date - b.date; });
@@ -1114,6 +1162,9 @@
       run("adminTicket", [T, { data: u.split(",")[1], mime: "image/jpeg" }], function (r) { toast(r.msg); chargerComptes(); }, function (er) { toast(er.message, true); });
     }, function (er) { toast(er.message, true); });
   });
+  document.addEventListener("input", function (ev) { if (ev.target.id === "cpt_q") { cptQ = ev.target.value; var pos = ev.target.selectionStart; draw(); var qi = $("cpt_q"); if (qi) { qi.focus(); qi.setSelectionRange(pos, pos); } } });
+  document.addEventListener("change", function (ev) { if (ev.target.id === "cpt_cat") { cptCat = ev.target.value; draw(); } else if (ev.target.id === "cpt_stat") { cptStat = ev.target.value; draw(); } });
+  document.addEventListener("input", function (ev) { if (ev.target.classList && (ev.target.classList.contains("rep-m") || ev.target.id === "c_m")) majRepart(); });
   document.addEventListener("change", function (ev) {  // Comptes : choisir une pièce pré-remplit le libellé et le prix
     if (ev.target.id !== "c_piece" || !CPT) return;
     var p = CPT.pieces.filter(function (x) { return x.id === ev.target.value; })[0]; if (!p) return;
@@ -1121,6 +1172,15 @@
   });
   document.addEventListener("submit", function (ev) {
     var f = ev.target;
+    if (f.id === "cptf" && $("rep") && !$("rep").hidden) {
+      ev.preventDefault();
+      majRepart();
+      var bR = f.querySelector('button[type="submit"]'); bR.disabled = true;
+      var parts = [].slice.call($("rep").querySelectorAll(".rep-l")).map(function (x) { return { categorie: x.querySelector(".rep-c").value, montant: x.querySelector(".rep-m").value, libelle: x.querySelector(".rep-lib").value }; });
+      run("adminCompteRepartir", [T, { id: f.dataset.id, sens: f.dataset.sens, libelle: $("c_lib").value, date: $("c_date").value, note: $("c_note").value, parts: parts }],
+        function (m) { toast(m); closePanel(); chargerComptes(); }, function (er) { bR.disabled = false; toast(er.message, true); });
+      return;
+    }
     if (f.id === "cptf") {
       ev.preventDefault();
       var b = f.querySelector('button[type="submit"]'); b.disabled = true;
@@ -1226,8 +1286,19 @@
     }
     var ca = t.closest("[data-cptan]"); if (ca) { cptAn = Number(ca.dataset.cptan); draw(); return; }
     var cf = t.closest("[data-cptf]"); if (cf) { cptFiltre = cf.dataset.cptf; draw(); return; }
+    var ctr = t.closest("[data-cpttri]"); if (ctr) { var col = ctr.dataset.cpttri; cptTri = { col: col, dir: cptTri.col === col ? -cptTri.dir : (col === "date" || col === "montant" ? -1 : 1) }; draw(); return; }
     var cn = t.closest("[data-cptnew]"); if (cn) { openPanel(panneauCompte(null, cn.dataset.cptnew)); return; }
     if (t.closest("[data-cptcsv]")) { exportComptes(); return; }
+    if (t.closest("[data-repartir]")) {
+      var cs = CPT.categories[$("cptf").dataset.sens], c0 = $("c_cat").value, c1 = cs.filter(function (c) { return c !== c0; })[0];
+      $("c_cat_bloc").hidden = true;
+      $("rep").hidden = false;
+      $("rep").innerHTML = '<label>Répartition (le total reste le montant ci-dessus)</label>' + ligneRepart(c0, "", $("c_lib").value, true) + ligneRepart(c1, "", "", false) +
+        '<button type="button" class="lnk" data-repplus>+ une catégorie</button>';
+      majRepart(); $("rep").querySelectorAll(".rep-m")[1].focus(); return;
+    }
+    if (t.closest("[data-repplus]")) { t.closest("[data-repplus]").insertAdjacentHTML("beforebegin", ligneRepart(CPT.categories[$("cptf").dataset.sens].slice(-1)[0], "", "", false)); majRepart(); return; }
+    if (t.closest("[data-repsuppr]")) { t.closest(".rep-l").remove(); if ($("rep").querySelectorAll(".rep-l").length < 2) { $("rep").hidden = true; $("c_cat_bloc").hidden = false; } majRepart(); return; }
     var tb = t.closest("[data-ticket]"); if (tb) { $(tb.dataset.ticket === "photo" ? "f_ticket" : "f_ticket2").click(); return; }
     var tm = t.closest("[data-tkmain]"); if (tm) { run("adminTicketOublier", [T, tm.dataset.tkmain], function () { chargerComptes(); }, function () {}); openPanel(panneauCompte(null, "depense")); return; }
     var ce = t.closest("[data-cptedit]");
@@ -1235,6 +1306,12 @@
       var lc = CPT.lignes.filter(function (l) { return l.id === ce.dataset.cptedit; })[0];
       openPanel(panneauCompte(lc));
       if (lc && lc.justificatif) run("adminJustificatif", [T, lc.id], function (u) { if ($("tkimg")) $("tkimg").innerHTML = '<a href="' + e(lc.justificatif) + '" target="_blank" rel="noopener" title="Ouvrir en grand"><img src="' + u + '" alt="Photo du ticket"></a>'; }, function (er) { if ($("tkimg")) $("tkimg").innerHTML = '<p class="q">' + e(er.message) + "</p>"; });
+      return;
+    }
+    var tks = t.closest("[data-tksuppr]");
+    if (tks) {
+      if (!tks.classList.contains("sure")) { tks.classList.add("sure"); tks.textContent = "Confirmer : supprimer ses dépenses et la photo"; return; }
+      tks.disabled = true; run("adminTicketSupprimer", [T, tks.dataset.tksuppr], function (m) { toast(m); chargerComptes(); }, function (er) { tks.disabled = false; toast(er.message, true); });
       return;
     }
     var cka = t.closest("[data-cptokall]");

@@ -86,7 +86,7 @@ function Folder(rel) {
     createFolder: (n) => { fs.mkdirSync(path.join(abs(), n), { recursive: true }); return Folder(path.join(rel, n)); },
     createFile: (blob) => { fs.writeFileSync(path.join(abs(), blob.getName()), blob._buf); return File(path.join(rel, blob.getName())); },
     getParents: () => iter(rel ? [Folder(path.dirname(rel) === "." ? "" : path.dirname(rel))] : []),
-    isTrashed: () => false,
+    isTrashed: () => false, setTrashed: () => {},
     moveTo: (dest) => {
       const destRel = S.ids[dest.getId()];
       const newRel = path.join(destRel, path.basename(rel));
@@ -106,7 +106,7 @@ function File(rel) {
     getThumbnail: () => thumbnail(abs()),
     getParents: () => iter([Folder(path.dirname(rel))]),
     getLastUpdated: () => fs.statSync(abs()).mtime,
-    isTrashed: () => false,
+    isTrashed: () => false, setTrashed: () => {},
     getSize: () => fs.statSync(abs()).size,
     moveTo: (dest) => {
       const newRel = path.join(S.ids[dest.getId()], path.basename(rel));
@@ -292,7 +292,7 @@ const sandbox = {
     base64Decode: (s) => Array.from(Buffer.from(s, "base64")),
     newBlob: (bytes, mime, name) => Blob(Buffer.from(bytes), mime, name),
     getUuid: () => crypto.randomUUID(),
-    formatDate: (d) => d.toISOString().slice(0, 10).replace(/-/g, ""),
+    formatDate: (d, tz, f) => { const i = d.toISOString(); const m = { yyyy: i.slice(0, 4), MM: i.slice(5, 7), dd: i.slice(8, 10), HH: i.slice(11, 13), mm: i.slice(14, 16) }; return f ? f.replace(/yyyy|MM|dd|HH|mm/g, (k) => m[k]) : i.slice(0, 10).replace(/-/g, ""); },
   },
   Session: { getEffectiveUser: () => ({ getEmail: () => "yara@exemple.test" }) },
   ScriptApp: {
