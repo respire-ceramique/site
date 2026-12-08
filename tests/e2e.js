@@ -242,7 +242,21 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   const cr = await (await post("/run", { fn: "adminCreate", args: [tok, { nom: "Bol manuel", type: "bol", prix: "26", quantite: "2", diametre_cm: "16", description: "Saisi à la main.", publish: true, photos: [{ data: jpg, mime: "image/jpeg" }] }] })).json();
   assert(cr.ok && /publiée/.test(cr.result), "saisie manuelle : " + (cr.error || cr.result));
   await until(async () => site().some((x) => x.nom === "Bol manuel" && x.quantite === 2 && x.photos.length === 1), "pièce saisie à la main sur le site");
-  ok("back-office : lien signé obligatoire, réservations / à valider / en ligne, vente hors site");
+  // Photos changées dans le Drive après publication : l'ancienne disparaît, la nouvelle est proposée cochée ; ajout depuis le back-office
+  const bm = site().find((x) => x.nom === "Bol manuel");
+  const dBm = path.join(ROOT, "dev/drive/Respire/En ligne/Bol manuel (saisie manuelle)");
+  for (const f of fs.readdirSync(dBm)) fs.rmSync(path.join(dBm, f));
+  fs.copyFileSync(path.join(ROOT, "site/assets/img/logo-respire.jpg"), path.join(dBm, "nouvelle.jpg"));
+  const fBm = (await (await post("/run", { fn: "adminPiece", args: [tok, bm.id] })).json()).result;
+  assert(fBm.photos.length === 1 && fBm.photos[0].nouvelle && fBm.photos[0].garde, "photo du dossier proposée : " + JSON.stringify(fBm.photos.map((x) => [x.nouvelle, x.garde])));
+  const vide0 = await (await post("/run", { fn: "adminSave", args: [tok, bm.id, Object.assign({}, fBm, { photos: [] }), false] })).json();
+  assert(!vide0.ok && /au moins une photo/.test(vide0.error), "pièce en ligne sans photo refusée");
+  const svBm = await (await post("/run", { fn: "adminSave", args: [tok, bm.id, Object.assign({}, fBm, { photos: [fBm.photos[0].id], ajouts: [{ data: jpg, mime: "image/jpeg" }] }), false] })).json();
+  assert(svBm.ok, "photos changées : " + svBm.error);
+  assert.strictEqual(JSON.parse((await call("get_", "Pieces", bm.id)).photos).length, 2);
+  assert(fs.readdirSync(dBm).some((f) => /^ajout-/.test(f)), "photo ajoutée rangée dans le dossier Drive");
+  await until(async () => site().some((x) => x.id === bm.id && x.photos.length === 2), "nouvelles photos sur le site");
+  ok("back-office : lien signé obligatoire, réservations / à valider / en ligne, vente hors site, photos changées après publication");
 
   // Formulaire de contact : un mail à Yara, champs vérifiés, robot ignoré
   const vide = await api({ action: "contact", prenom: "Zoé", contact: "zoe@exemple.test", message: " " });

@@ -198,12 +198,11 @@ function adminPiece(t, id) {
 function pieceData_(id) {
   var p = get_('Pieces', id);
   if (!p) throw new Error('Pièce inconnue.');
-  var kept = json_(p.photos, []), mesure = json_(p.photosMesure, []);
   var cm = function (mm) { return mm ? String(Number(mm) / 10).replace('.', ',') : ''; };
   return { id: p.id, statut: p.statut, nom: p.nom || '', type: p.type, prix: p.prix || '', quantite: qty_(p), choix: choixPrix_(p.type),
     hauteur_cm: cm(p.hauteur_mm), diametre_cm: cm(p.diametre_mm), longueur_cm: cm(p.longueur_mm), largeur_cm: cm(p.largeur_mm),
     description: p.description || '',
-    photos: kept.concat(mesure).map(function (f) { return { id: f, garde: kept.indexOf(f) >= 0, src: dataUri_(f) }; }),
+    photos: photosPiece_(p).map(function (x) { x.src = dataUri_(x.id); return x; }),
     videos: folderVideos_(p.dossierId).map(function (f) { return { id: f, garde: json_(p.videos, []).indexOf(f) >= 0, src: dataUri_(f) }; }) };
 }
 

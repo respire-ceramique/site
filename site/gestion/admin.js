@@ -634,7 +634,9 @@
       '<label for="f_description">Texte</label><textarea id="f_description" name="description" rows="4">' + e(p.description) + "</textarea>" +
       (isNew
         ? '<label for="f_photos">Photos</label><div class="pick"><input id="f_photos" type="file" accept="image/*" multiple><button type="button" id="gphotos">Choisir dans Google Photos</button></div><p class="hint" id="pickhint">La première photo est la principale. Jusqu\'à 12 photos et 3 vidéos (vidéos : depuis Google Photos) ; clique sur une miniature pour la retirer.</p><div class="ph" id="prev"></div>'
-        : '<label>Photos publiées (cochées)</label><div class="ph">' + p.photos.map(function (f) { return '<label><input type="checkbox" name="photo" value="' + e(f.id) + '"' + (f.garde ? " checked" : "") + '><img src="' + f.src + '" alt=""></label>'; }).join("") + "</div>" +
+        : '<label>Photos publiées (cochées)</label><div class="ph" id="phs">' + p.photos.map(function (f) { return '<label' + (f.nouvelle ? ' class="neuve" title="Nouvelle photo du dossier Drive"' : "") + '><input type="checkbox" name="photo" value="' + e(f.id) + '"' + (f.garde ? " checked" : "") + '><img src="' + f.src + '" alt="">' + (f.nouvelle ? '<span class="vtag">nouvelle</span>' : "") + "</label>"; }).join("") + '<span id="ajouts"></span></div>' +
+          '<div class="pick"><input id="f_ajout" type="file" accept="image/*" multiple hidden><button type="button" data-ajout>+ Ajouter des photos</button></div>' +
+          '<p class="hint">Coche les photos à montrer sur le site ; la première cochée est la principale. Tu peux aussi déposer des photos dans le dossier Drive de la pièce : elles apparaissent ici, déjà cochées.</p>' +
           (p.videos && p.videos.length ? '<label>Vidéos publiées (cochées)</label><div class="ph">' + p.videos.map(function (f) { return '<label><input type="checkbox" name="video" value="' + e(f.id) + '"' + (f.garde ? " checked" : "") + '>' + (f.src ? '<img src="' + f.src + '" alt="">' : '<span class="noimg">vidéo</span>') + '<span class="vtag">vidéo</span></label>'; }).join("") + "</div>" : "")) +
       '<div class="save">' +
       (isNew ? '<button class="go" data-create="1">Ajouter et publier</button><button data-create="0">Ajouter sans publier</button>'
@@ -649,11 +651,12 @@
     var f = $("pf"), d = {};
     ["nom", "type", "prix", "quantite", "hauteur_cm", "diametre_cm", "longueur_cm", "largeur_cm", "description"].forEach(function (k) { d[k] = f[k].value; });
     d.photos = [].slice.call(f.querySelectorAll('input[name="photo"]:checked')).map(function (x) { return x.value; });
+    d.ajouts = [].slice.call(f.querySelectorAll('input[name="ajout"]:checked')).map(function (x) { var u = ajouts[Number(x.value)]; return { data: u.split(",")[1], mime: (u.match(/^data:([^;]+)/) || [])[1] || "image/jpeg" }; });
     if (f.querySelector('input[name="video"]')) d.videos = [].slice.call(f.querySelectorAll('input[name="video"]:checked')).map(function (x) { return x.value; });
     return d;
   }
   // Photos choisies : réduites dans le navigateur (2000 px) avant l'envoi
-  var picked = [], pickedVideos = [];
+  var picked = [], pickedVideos = [], ajouts = [];
   function shrink(file) {
     return new Promise(function (ok, ko) {
       var img = new Image(), url = URL.createObjectURL(file);
@@ -678,6 +681,15 @@
     $("prev").innerHTML = picked.map(function (u, i) { return '<label data-unpick="' + i + '" title="Retirer"><img src="' + u + '" alt="" style="opacity:1;border-color:var(--b)"></label>'; }).join("") +
       pickedVideos.map(function (v, i) { return '<label data-unvid="' + i + '" title="Retirer">' + (v.poster ? '<img src="' + v.poster + '" alt="" style="opacity:1;border-color:var(--b)">' : '<span class="noimg">vidéo</span>') + '<span class="vtag">vidéo</span></label>'; }).join("");
   }
+  // « Corriger » : photos ajoutées depuis l'ordinateur, cochées d'office
+  document.addEventListener("change", function (ev) {
+    if (ev.target.id !== "f_ajout") return;
+    var files = [].slice.call(ev.target.files).slice(0, 12 - ajouts.length);
+    Promise.all(files.map(shrink)).then(function (urls) {
+      urls.forEach(function (u) { ajouts.push(u); $("ajouts").insertAdjacentHTML("beforeend", '<label class="neuve"><input type="checkbox" name="ajout" value="' + (ajouts.length - 1) + '" checked><img src="' + u + '" alt=""><span class="vtag">ajoutée</span></label>'); });
+      ev.target.value = "";
+    }, function (er) { toast(er.message, true); });
+  });
   document.addEventListener("change", function (ev) {
     if (ev.target.id !== "f_photos") return;
     var files = [].slice.call(ev.target.files).slice(0, 12);
@@ -838,13 +850,15 @@
     var ed = t.closest("[data-edit]");
     if (ed) {
       openPanel('<header><h2>Corriger</h2><button class="x" data-close aria-label="Fermer">×</button></header><p class="empty">Chargement…</p>');
+      ajouts = [];
       run("adminPiece", [T, ed.dataset.edit], function (p) { openPanel(form(p, false)); $("panel").dataset.id = p.id; }, function (er) { closePanel(); toast(er.message, true); });
       return;
     }
+    if (t.closest("[data-ajout]")) { $("f_ajout").click(); return; }
     var sv = t.closest("[data-save]");
     if (sv) {
-      sv.disabled = true;
-      run("adminSave", [T, $("panel").dataset.id, values(), sv.dataset.save === "1"], function (m) { toast(m); closePanel(); load(); }, function (er) { sv.disabled = false; toast(er.message, true); });
+      sv.disabled = true; if (ajouts.length) sv.textContent = "Envoi des photos…";
+      run("adminSave", [T, $("panel").dataset.id, values(), sv.dataset.save === "1"], function (m) { toast(m); closePanel(); load(); }, function (er) { sv.disabled = false; sv.textContent = sv.dataset.save === "1" ? "Enregistrer et publier" : "Enregistrer"; toast(er.message, true); });
       return;
     }
     var cr = t.closest("[data-create]");

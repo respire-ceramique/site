@@ -103,6 +103,7 @@ function File(rel) {
     getThumbnail: () => thumbnail(abs()),
     getParents: () => iter([Folder(path.dirname(rel))]),
     getLastUpdated: () => fs.statSync(abs()).mtime,
+    isTrashed: () => false,
     getSize: () => fs.statSync(abs()).size,
     moveTo: (dest) => {
       const newRel = path.join(S.ids[dest.getId()], path.basename(rel));

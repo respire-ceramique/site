@@ -167,14 +167,13 @@ function correctPage_(id, sig) {
   checkSig_('correct', id, sig);
   var p = get_('Pieces', id);
   if (!p) throw new Error('Pièce inconnue.');
-  var kept = json_(p.photos, []), mesure = json_(p.photosMesure, []);
   var cmv = function (mm) { return mm ? String(Number(mm) / 10).replace('.', ',') : ''; };
   var field = function (name, label, val) {
     return '<div><label for="' + name + '">' + label + '</label><input id="' + name + '" name="' + name + '" value="' + esc_(val) + '" inputmode="decimal"></div>';
   };
-  var photos = kept.concat(mesure).map(function (f) {
-    return '<label title="' + (kept.indexOf(f) >= 0 ? 'publiée' : 'photo de mesure') + '"><input type="checkbox" name="photo" value="' + esc_(f) + '"' +
-      (kept.indexOf(f) >= 0 ? ' checked' : '') + '><img src="' + dataUri_(f) + '" alt=""></label>';
+  var photos = photosPiece_(p).map(function (x) {
+    return '<label title="' + (x.nouvelle ? 'nouvelle photo du dossier' : x.garde ? 'publiée' : 'photo de mesure') + '"><input type="checkbox" name="photo" value="' + esc_(x.id) + '"' +
+      (x.garde ? ' checked' : '') + '><img src="' + dataUri_(x.id) + '" alt=""></label>';
   }).join('');
   var body =
     '<form id="f" onsubmit="return false">' +

@@ -7,7 +7,7 @@ function listImages_(folder) {
   var out = [], it = folder.getFiles();
   while (it.hasNext()) {
     var f = it.next();
-    if (IMAGE_RE.test(f.getName()) || /^image\//.test(f.getMimeType())) out.push(f);
+    if ((IMAGE_RE.test(f.getName()) || /^image\//.test(f.getMimeType())) && !f.isTrashed()) out.push(f);
   }
   out.sort(function (a, b) { return a.getName() < b.getName() ? -1 : 1; });
   return out;
@@ -174,6 +174,17 @@ function receiveAnalysis_(id, r) {
   return !!p;
 }
 
+/** Photos proposées dans « Corriger » : celles encore dans le dossier Drive de la pièce.
+ *  garde : publiée ; nouvelle : déposée dans le dossier après coup (proposée cochée).
+ *  Une photo supprimée du Drive disparaît de la liste (et donc du site à l'enregistrement). */
+function photosPiece_(p) {
+  var kept = json_(p.photos, []), mesure = json_(p.photosMesure, []), known = kept.concat(mesure), dans;
+  try { dans = listImages_(DriveApp.getFolderById(p.dossierId)).map(function (f) { return f.getId(); }); } catch (e) { dans = null; }
+  if (!dans) return known.map(function (f) { return { id: f, garde: kept.indexOf(f) >= 0, nouvelle: false }; });
+  return known.filter(function (f) { return dans.indexOf(f) >= 0; }).map(function (f) { return { id: f, garde: kept.indexOf(f) >= 0, nouvelle: false }; })
+    .concat(dans.filter(function (f) { return known.indexOf(f) < 0; }).map(function (f) { return { id: f, garde: true, nouvelle: true }; }));
+}
+
 function folderVideos_(folderId) {
   try { return listVideos_(DriveApp.getFolderById(folderId)).map(function (f) { return f.getId(); }); } catch (e) { return []; }
 }
@@ -227,9 +238,19 @@ function saveCorrection_(id, data, publish) {
     if (!p) throw new Error('Pièce inconnue.');
     if (p.statut === 'retiree') throw new Error('Pièce retirée du site.');
     var num = function (v) { v = String(v || '').replace(',', '.'); return v === '' ? '' : Math.round(Number(v) * 10); };
-    var all = json_(p.photos, []).concat(json_(p.photosMesure, []));
+    var all = photosPiece_(p).map(function (x) { return x.id; });
     var keep = (data.photos || []).filter(function (f) { return all.indexOf(f) >= 0; });
-    if (publish && !keep.length) throw new Error('Cochez au moins une photo à publier.');
+    // photos envoyées depuis le back-office : rangées dans le dossier Drive de la pièce
+    var ajouts = (data.ajouts || []).filter(function (x) { return x && x.data; }).slice(0, 12);
+    if (ajouts.length) {
+      var dossier = DriveApp.getFolderById(p.dossierId), stamp = Utilities.formatDate(now_(), 'Europe/Paris', 'yyyyMMdd-HHmm');
+      ajouts.forEach(function (x, i) {
+        var id = dossier.createFile(Utilities.newBlob(Utilities.base64Decode(x.data), x.mime || 'image/jpeg', 'ajout-' + stamp + '-' + (i + 1) + '.jpg')).getId();
+        all.push(id); keep.push(id);
+      });
+    }
+    var enLigne = ['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0;
+    if ((publish || enLigne) && !keep.length) throw new Error(enLigne ? 'Garde au moins une photo : sans photo, la pièce apparaîtrait vide sur le site.' : 'Cochez au moins une photo à publier.');
     update_('Pieces', p, {
       type: slug_(data.type || p.type),
       nom: String(data.nom || '').trim().slice(0, 80),
