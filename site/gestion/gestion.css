@@ -560,3 +560,19 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 .ins > div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .ins b { font-size: 14px; color: var(--i); overflow-wrap: anywhere; }
 .tkimg img { width: 100%; display: block; border: 1px solid var(--line); margin-top: 4px; }
+/* À vérifier : groupes par ticket, catégorie en pastille */
+.cpt-g { border-top: 2px solid var(--line); margin-top: 14px; padding-top: 4px; }
+.cpt-gh { display: flex; align-items: center; gap: 12px; padding: 8px 0 4px; flex-wrap: wrap; }
+.cpt-gh > div { flex: 1; display: flex; flex-direction: column; }
+.cpt-gh b { font-size: 16px; color: var(--b); }
+.cpt-g .cpt-v { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; }
+.cpt-g .cpt-v .lnkt { flex: none; }
+.cat { display: inline-block; justify-self: start; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 99px; background: #eceaf6; color: var(--i); white-space: nowrap; }
+.cat.c-terre { background: #f3e3d3; color: #7a4a1f; } .cat.c-email { background: #dfe6fb; color: #2442ce; }
+.cat.c-materiel { background: #e4efe6; color: #2f6b45; } .cat.c-cuisson { background: #fbe3dc; color: #a0391f; }
+.cat.c-emballage { background: #f5efd9; color: #7a6316; } .cat.c-communication { background: #fde3ee; color: #a2346a; }
+.cat.c-marche-stand { background: #e9e3f7; color: #5b3fa0; } .cat.c-transport { background: #e1f1f4; color: #1f6878; }
+.cat.c-vente, .cat.c-marche, .cat.c-commande { background: #e4efe6; color: #2f6b45; }
+@media (max-width: 640px) { .cpt-g .cpt-v { grid-template-columns: 1fr auto; } .cpt-g .cpt-v .cat { grid-column: 1 / -1; } }
+.cpt-l small { margin-top: 4px; } .cpt-l .cat { font-size: 11px; padding: 2px 8px; }
+.cpt-l .avf { font-style: normal; font-size: 12px; color: #a86b00; font-weight: 600; }

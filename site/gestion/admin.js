@@ -791,6 +791,23 @@
       if ((r.tickets || []).some(function (k) { return k.statut === "attente" && Date.now() - k.creeLe < 15 * 60000; })) tkTimer = setTimeout(function () { if (view === "comptes") chargerComptes(); }, 15000);
     }, function (er) { if (view === "comptes") toast(er.message, true); });
   }
+  // « À vérifier » : les ventes du site ensemble, puis un groupe par ticket photographié
+  function groupesAVerifier(aver) {
+    var ventes = aver.filter(function (l) { return l.sens === "recette"; }), parTicket = {}, ordre = [];
+    aver.filter(function (l) { return l.sens === "depense"; }).forEach(function (l) {
+      var k = l.justificatif || "sans";
+      if (!parTicket[k]) { parTicket[k] = []; ordre.push(k); }
+      parTicket[k].push(l);
+    });
+    var g = [];
+    if (ventes.length) g.push({ titre: "Ventes", sous: "notées par « C'est vendu » ou « Vendu hors site »", lignes: ventes, datesParLigne: true });
+    ordre.forEach(function (k) {
+      var ls = parTicket[k], l0 = ls[0], mag = (l0.note.match(/^Ticket\s*([^·]*)/) || [])[1];
+      g.push({ titre: k === "sans" ? "Dépenses" : "Ticket" + (mag ? " " + mag.trim() : ""), sous: fmtD(isoJour(l0.date), { day: "numeric", month: "long", year: "numeric" }) + (/total du ticket/.test(l0.note) ? " · " + l0.note.split("·").slice(1).join("·").trim() : ""), lignes: ls, photo: k === "sans" ? "" : l0.justificatif, datesParLigne: k === "sans" });
+    });
+    return g;
+  }
+  function catCls(c) { return String(c || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, ""); }
   function eur(n) { return (Math.round(n * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + " €"; }
   function isoJour(t) { var d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function vComptes() {
@@ -813,11 +830,18 @@
         return k.statut === "attente" ? '<div class="cpt-v tkw"><div class="txt"><b>Ticket en cours de lecture…</b><span class="q">Envoyé à ' + heure(k.creeLe) + " : les dépenses arrivent ici dans une minute environ.</span></div></div>"
           : '<div class="cpt-v tke"><div class="txt"><b>Ticket illisible</b><span class="q">' + e(k.erreur) + ' · <a href="https://drive.google.com/file/d/' + e(k.fichierId) + '/view" target="_blank" rel="noopener">voir la photo</a></span></div><button type="button" class="b2" data-tkmain="' + e(k.id) + '">Saisir à la main</button></div>';
       }).join("") +
-      (aver.length ? '<p class="q">Confirme chaque montant (ou corrige-le : remise, prix négocié, ticket mal lu…). Clique le libellé pour changer la catégorie.</p>' : "") + aver.map(function (l) {
-        return '<div class="cpt-v"><button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + (l.sens === "depense" ? "− " : "+ ") + e(l.libelle) + '</b><span class="q">' + fmtD(isoJour(l.date), { day: "numeric", month: "long" }) + " · " + e(l.categorie) + " · " + e(l.note) + "</span></button>" +
-          (l.justificatif ? '<a class="tkl" href="' + e(l.justificatif) + '" target="_blank" rel="noopener">ticket</a>' : "") +
-          '<label class="cpt-m"><input type="text" inputmode="decimal" id="m_' + e(l.id) + '" value="' + String(l.montant).replace(".", ",") + '"> €</label>' +
-          '<button type="button" class="b1" data-cptok="' + e(l.id) + '">C\'est bon</button></div>';
+      (aver.length ? '<p class="q">Confirme chaque montant, ou corrige-le (remise, prix négocié, ticket mal lu…). Clique une ligne pour changer sa catégorie.</p>' : "") +
+      groupesAVerifier(aver).map(function (g) {
+        var tot = g.lignes.reduce(function (n, l) { return n + l.montant; }, 0);
+        return '<div class="cpt-g"><div class="cpt-gh"><div><b>' + e(g.titre) + '</b><span class="q">' + e(g.sous) + (g.lignes.length > 1 ? " · total " + eur(tot) : "") + "</span></div>" +
+          (g.photo ? '<a class="tkl" href="' + e(g.photo) + '" target="_blank" rel="noopener">voir le ticket</a>' : "") +
+          (g.lignes.length > 1 ? '<button type="button" class="b2" data-cptokall="' + e(g.lignes.map(function (l) { return l.id; }).join(",")) + '">Tout est bon</button>' : "") + "</div>" +
+          g.lignes.map(function (l) {
+            return '<div class="cpt-v"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + '</span>' +
+              '<button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + e(l.libelle) + "</b>" + (g.datesParLigne ? '<span class="q">' + fmtD(isoJour(l.date), { day: "numeric", month: "long" }) + "</span>" : "") + "</button>" +
+              '<label class="cpt-m"><input type="text" inputmode="decimal" id="m_' + e(l.id) + '" value="' + String(l.montant).replace(".", ",") + '"> €</label>' +
+              '<button type="button" class="b1" data-cptok="' + e(l.id) + '">C\'est bon</button></div>';
+          }).join("") + "</div>";
       }).join("") + "</section>";
     // par mois
     var mois = []; for (var i = 0; i < 12; i++) mois.push({ r: 0, d: 0 });
@@ -832,7 +856,7 @@
     var ls = duAn.filter(function (l) { return cptFiltre === "tout" || l.sens === cptFiltre; }).sort(function (a, b) { return b.date - a.date; });
     var cLignes = '<section class="card"><div class="card-h"><h2>Les lignes</h2></div><div class="filters">' + [["tout", "Tout"], ["recette", "Recettes"], ["depense", "Dépenses"]].map(function (f) { return '<button type="button" data-cptf="' + f[0] + '" class="' + (cptFiltre === f[0] ? "on" : "") + '">' + f[1] + "</button>"; }).join("") + "</div>" +
       (ls.length ? ls.map(function (l) {
-        return '<button type="button" class="cpt-l" data-cptedit="' + e(l.id) + '"><span class="d">' + fmtD(isoJour(l.date), { day: "numeric", month: "short" }) + '</span><span class="t">' + e(l.libelle) + '<small>' + e(l.categorie) + (l.statut === "a_verifier" ? " · à vérifier" : "") + '</small></span><b class="' + (l.sens === "depense" ? "neg" : "pos") + '">' + (l.sens === "depense" ? "− " : "+ ") + eur(l.montant) + "</b></button>";
+        return '<button type="button" class="cpt-l" data-cptedit="' + e(l.id) + '"><span class="d">' + fmtD(isoJour(l.date), { day: "numeric", month: "short" }) + '</span><span class="t">' + e(l.libelle) + '<small><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + "</span>" + (l.statut === "a_verifier" ? ' <i class="avf">à vérifier</i>' : "") + (l.note && !/^Ticket|^Réservée|^Vendue/.test(l.note) ? " · " + e(l.note) : "") + '</small></span><b class="' + (l.sens === "depense" ? "neg" : "pos") + '">' + (l.sens === "depense" ? "− " : "+ ") + eur(l.montant) + "</b></button>";
       }).join("") : '<p class="empty">Aucune ligne.</p>') + "</section>";
     return h + cLignes + cMois + "</div>";
   }
@@ -1211,6 +1235,15 @@
       var lc = CPT.lignes.filter(function (l) { return l.id === ce.dataset.cptedit; })[0];
       openPanel(panneauCompte(lc));
       if (lc && lc.justificatif) run("adminJustificatif", [T, lc.id], function (u) { if ($("tkimg")) $("tkimg").innerHTML = '<a href="' + e(lc.justificatif) + '" target="_blank" rel="noopener" title="Ouvrir en grand"><img src="' + u + '" alt="Photo du ticket"></a>'; }, function (er) { if ($("tkimg")) $("tkimg").innerHTML = '<p class="q">' + e(er.message) + "</p>"; });
+      return;
+    }
+    var cka = t.closest("[data-cptokall]");
+    if (cka) {
+      var ids = cka.dataset.cptokall.split(","), fait = 0; cka.disabled = true; cka.textContent = "…";
+      (function suivant() {
+        if (fait >= ids.length) { toast(ids.length + " lignes vérifiées."); chargerComptes(); return; }
+        var id = ids[fait++]; run("adminCompteOk", [T, id, $("m_" + id) ? $("m_" + id).value : ""], suivant, function (er) { toast(er.message, true); chargerComptes(); });
+      })();
       return;
     }
     var ck = t.closest("[data-cptok]"); if (ck) { ck.disabled = true; run("adminCompteOk", [T, ck.dataset.cptok, $("m_" + ck.dataset.cptok).value], function (m) { toast(m); chargerComptes(); }, function (er) { ck.disabled = false; toast(er.message, true); }); return; }
