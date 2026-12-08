@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>
+@page{size:A4;margin:16mm 17mm 18mm;
+  @bottom-left{content:"Respire · la wish-list · 8 décembre 2026";font:8pt 'Avenir Next',sans-serif;color:#8b857c}
+  @bottom-right{content:counter(page);font:8pt 'Avenir Next',sans-serif;color:#8b857c}}
+@page:first{margin:0;@bottom-left{content:none}@bottom-right{content:none}}
+*{box-sizing:border-box}
+body{margin:0;font:10.5pt/1.5 'Avenir Next',sans-serif;color:#1f1e1c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1{font:400 40pt/1.02 Didot,serif;margin:0}
+h2{font:400 26pt/1.05 Didot,serif;margin:0 0 2mm;color:#2442ce}
+h3{font:600 14pt/1.25 'Avenir Next';margin:0 0 1.5mm}
+p{margin:0 0 2.5mm}
+ul{margin:0 0 3mm;padding-left:5mm} li{margin:0 0 1.2mm}
+.kick{font-size:8pt;letter-spacing:.22em;text-transform:uppercase;color:#2442ce;font-weight:600;margin-bottom:1.5mm}
+.lead{font:italic 13pt/1.4 Didot,serif;color:#55514b;margin:1mm 0 6mm}
+.cover{height:297mm;padding:16mm 17mm 14mm;background:#f6f1e9;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always}
+.part{page-break-before:always;margin-bottom:7mm}
+.part .bar{height:1.6mm;width:24mm;background:#ffbed6;border-radius:1mm;margin-bottom:5mm}
+.card{break-inside:avoid;page-break-inside:avoid;margin:0 0 9mm;padding:6mm 6mm 4mm;border-radius:3mm;background:#fff;border:.3mm solid #e2dccf}
+.card.idee{border-top:1.6mm solid #2442ce}
+.card.fait{border-top:1.6mm solid #2f7d4a}
+.num{display:inline-flex;align-items:center;justify-content:center;width:8mm;height:8mm;border-radius:50%;background:#2442ce;color:#fff;font:600 11pt/1 'Avenir Next';margin-right:2.5mm;vertical-align:-1mm}
+.fait .num{background:#2f7d4a}
+.shot{display:table;max-width:100%;border:.3mm solid #d9d3c9;border-radius:2mm;overflow:hidden;background:#fff;margin:3mm auto 1.5mm}
+.shot img{display:block;max-width:100%;max-height:72mm;width:auto;height:auto}
+.shot.small img{max-height:60mm}
+.part.first{page-break-before:auto;margin-bottom:5mm}
+.page{page-break-before:always}
+.page.first{page-break-before:auto}
+.compact .shot img{max-height:64mm}
+.dense .shot img{max-height:54mm}
+.dense .shot{margin-top:2mm}
+.fait .shot img{max-height:92mm}
+.cap{font-size:8.5pt;color:#6a655d;margin:0 0 3mm;text-align:center}
+.ask{background:#f6f1e9;border-left:1.2mm solid #2442ce;padding:3mm 4.5mm;border-radius:1.5mm;margin:3mm 0 1mm;font-size:10pt}
+.toc{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:6mm}
+.toc div{background:#fff;border-radius:3mm;padding:5mm}
+.toc b{display:block;font-size:11pt;margin-bottom:1.5mm}
+.toc ol{margin:0;padding-left:5mm;font-size:10pt}
+</style></head><body><section class="cover">
+<img src="../maquettes/img/logo.jpg" style="width:30mm;height:30mm;border-radius:50%">
+<div><div class="kick">respire-ceramique.fr</div><h1 style="margin-top:5mm">La wish-list<br><i>du site</i></h1>
+<p class="lead" style="max-width:140mm">Quatre idées gardées pour plus tard, et ce qui vient d'arriver dans ton site et ton back-office. Pour chaque idée : à quoi ça ressemblerait, et ce qu'il faut décider ensemble.</p>
+<div class="toc"><div><b>Pour plus tard</b><ol><li>Prévenez-moi de la prochaine fournée</li><li>L'entretien des pièces</li><li>Le livre des recettes</li><li>Partager une pièce, et Instagram</li></ol></div>
+<div><b>Déjà en place</b><ol><li>L'onglet Statistiques</li><li>La relecture de chaque matin</li><li>Les pièces en ligne à revoir</li><li>Les photos dans « Corriger »</li><li>« Je le veux » ou « Je la veux »</li><li>Prêt pour Google</li></ol></div></div></div>
+<div style="font-size:9pt;color:#55514b">Version du 8 décembre 2026. Les maquettes sont des illustrations : textes, prix et chiffres y sont fictifs.</div></section><div class="page first"><section class="part first"><div class="bar"></div><div class="kick">Partie 1</div><h2>Pour plus tard</h2><p class="lead">Rien n'est encore fait : dis ce qui te plaît, ce qui manque, ou ce qu'on oublie.</p></section><article class="card idee compact"><div class="kick">Site et back-office</div><h3><span class="num">1</span>Prévenez-moi de la prochaine fournée</h3><p>Une liste d'e-mails pour annoncer chaque fournée <b>dès sa mise en ligne</b>. Les petits ateliers fonctionnent souvent
+     ainsi : les pièces partent en 24 h auprès des abonnés prévenus. Aujourd'hui, le site ne propose que « Me prévenir si elle se
+     libère » pour une pièce précise.</p><div class="shot"><img src="img/fournee.png"></div><p class="cap">Sur le site, un encart sous les pièces ; dans ton back-office, le nombre d'inscrits et un bouton pour annoncer la fournée.</p><div class="shot"><img src="img/fournee-mail.png"></div><p class="cap">Le mail de confirmation de réservation propose aussi l'inscription : un clic suffit, l'adresse est déjà connue.</p><div class="ask"><b>À décider :</b> Le jour et l'heure habituels de mise en ligne, et si Instagram annonce la même chose.</div></article></div><div class="page"><article class="card idee compact"><div class="kick">Site</div><h3><span class="num">2</span>L'entretien des pièces</h3><p>Pour une tasse ou une assiette, la première question est « ça passe au lave-vaisselle ? ». Trois cases par pièce et une
+     courte page « Entretien » y répondent avant même qu'on t'écrive. Une décoration n'affiche rien.</p><div class="shot"><img src="img/entretien-cases.png"></div><p class="cap">Les trois cases sous la pièce, et dans « Corriger » pour les régler.</p><div class="shot"><img src="img/entretien-page.png"></div><p class="cap">La page « Entretien » en trois blocs. Les textes sont des exemples.</p><div class="ask"><b>À décider :</b> Ce que tes terres et tes émaux supportent vraiment : c'est la seule partie que je ne peux pas deviner.</div></article></div><div class="page"><article class="card idee"><div class="kick">Back-office</div><h3><span class="num">3</span>Le livre des recettes</h3><p>En micro-entreprise, il faut tenir un registre de tes encaissements : date, pièce, montant, mode de règlement. Le
+     back-office peut le remplir tout seul quand tu cliques « C'est vendu » : une seule question en plus, « réglé comment ? ».</p>
+     <ul><li>Le total du mois et de l'année, et un export en tableur pour ta déclaration Urssaf.</li>
+     <li>Un bouton « Ajouter une vente » pour les marchés.</li></ul><div class="shot"><img src="img/recettes.png"></div><p class="cap">À la vente, le mode de règlement ; le livre se remplit et s'exporte.</p><div class="ask"><b>À décider :</b> Ton statut exact, et ce que ton comptable ou l'Urssaf te demandent.</div></article></div><div class="page"><article class="card idee dense"><div class="kick">Site et back-office</div><h3><span class="num">4</span>Partager une pièce, et Instagram</h3><p>Chaque pièce aurait son propre lien, qui ouvre le site <b>directement sur elle, dans le carrousel actuel</b> : rien ne
+     change pour le visiteur. Partagé sur WhatsApp ou par mail, le lien montre la photo de la pièce au lieu du logo. Bonus :
+     Google verrait une page par pièce.</p><div class="shot"><img src="img/lien.png"></div><div class="shot"><img src="img/story.png"></div><p class="cap">Dans une story, le sticker « Lien » mène droit au vase, avec « Je le veux » sous la main.</p><div class="shot"><img src="img/instagram.png"></div><p class="cap">Pour chaque nouvelle pièce, le back-office prépare l'image carrée et la légende, prêtes à poster.</p><div class="ask"><b>À décider :</b> Si tu veux la préparation des posts Instagram tout de suite, ou seulement le lien par pièce.</div></article></div><section class="part"><div class="bar" style="background:#2f7d4a"></div><div class="kick">Partie 2</div><h2>Déjà en place</h2><p class="lead">En ligne depuis le 8 décembre 2026.</p></section><article class="card fait"><h3><span class="num">1</span>L'onglet Statistiques</h3><p>Dans le menu du back-office, « Statistiques » montre ce qui se passe sur le site et ce qui se vend : les visites par jour et leur provenance (Instagram, Google…), le chemin du regard à la vente, le chiffre d'affaires par mois, les pièces les plus regardées et ce qui se vend par type. Les visites sont comptées sans cookie ni donnée personnelle, et les tiennes ne comptent pas.</p><div class="shot"><img src="img/stats.png"></div><p class="cap">Avec des visites de démonstration.</p></article><article class="card fait"><h3><span class="num">2</span>La relecture de chaque matin</h3><p>Chaque matin, les textes en ligne sont relus. Une faute arrive dans « À faire » avec l'avant et l'après : « Appliquer » corrige le site, « Ignorer » l'écarte. Une incohérence entre photo, texte, exemplaires et prix arrive aussi : « Corriger » pour régler la fiche, « C'est voulu » pour ne plus la voir.</p><div class="shot"><img src="img/relecture.png"></div><p class="cap">Exemple du simulateur.</p></article><article class="card fait"><h3><span class="num">3</span>Les pièces en ligne à revoir</h3><p>Une pièce en ligne sans photo, sans prix, sans texte, sans dimensions ou absente du site apparaît dans « À faire », avec ce qui manque écrit sous son nom et un bouton « Corriger ».</p><div class="shot"><img src="img/arevoir.png"></div></article><article class="card fait"><h3><span class="num">4</span>Les photos dans « Corriger »</h3><p>« Corriger » montre les photos du dossier Drive de la pièce : coche celles à montrer, la première cochée est la principale. Deux boutons en ajoutent depuis Google Photos ou depuis l'ordinateur. Une pièce en ligne ne peut plus être enregistrée sans photo.</p><div class="shot small"><img src="img/corriger.png"></div></article><article class="card fait"><h3><span class="num">5</span>« Je le veux » ou « Je la veux »</h3><p>Le bouton s'accorde avec la pièce : « Je le veux » pour un vase ou un soliflore, « Je la veux » pour une tasse ou une coupelle. Le filtre « Décos » a retrouvé son accent, et les fautes des textes en ligne ont été corrigées (accords, « toucher mat », « Saint-Jacques », « Étoile »…).</p><div class="shot"><img src="img/leveux.png"></div></article><article class="card fait"><h3><span class="num">6</span>Prêt pour Google</h3><p>Le site a un plan et une fiche de l'atelier pour Google. Il reste à l'inscrire dans Google Search Console, avec ton téléphone pour valider la connexion.</p></article></body></html>
