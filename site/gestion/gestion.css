@@ -555,3 +555,4 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 .cpt-v.tkw b { color: var(--b); } .cpt-v.tke b { color: #b3261e; }
 .cpt-pile { display: flex; flex-direction: column; gap: 16px; }
 .cpt-pile .cpt-mois { max-width: 640px; }
+.stper .cpt-acts .tk2 { border: 0; background: none; color: var(--b); text-decoration: underline; padding: 7px 4px; font-size: 13px; }

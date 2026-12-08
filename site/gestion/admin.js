@@ -772,6 +772,7 @@
 
   /* ---------- Panneau latéral ---------- */
   /* ---------- Comptes : recettes (ventes du site à vérifier + saisies) et dépenses ---------- */
+  var TACTILE = matchMedia("(pointer: coarse)").matches;  // téléphone / tablette : appareil photo direct
   var CPT = null, cptCharge = false, cptAn = null, cptFiltre = "tout";
   var MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
   var tkTimer = null;
@@ -797,7 +798,8 @@
     var aver = CPT.lignes.filter(function (l) { return l.statut === "a_verifier"; }).sort(function (a, b) { return b.date - a.date; });
     var h = hello("Comptes", "Tes recettes et tes dépenses, au même endroit.") +
       '<div class="stper" role="group" aria-label="Année">' + Object.keys(ans).sort().reverse().map(function (a) { return '<button type="button" data-cptan="' + a + '" class="' + (Number(a) === cptAn ? "on" : "") + '">' + a + "</button>"; }).join("") +
-      '<span class="cpt-acts"><button type="button" class="b1 tk" data-ticket>Ticket de caisse</button><input type="file" id="f_ticket" accept="image/*" hidden><button type="button" class="b1" data-cptnew="recette">+ Recette</button><button type="button" class="b1 dep" data-cptnew="depense">+ Dépense</button><button type="button" class="b2" data-cptcsv>Exporter (tableur)</button></span></div>' +
+      '<span class="cpt-acts">' + (TACTILE ? '<button type="button" class="b1 tk" data-ticket="photo">Photographier un ticket</button><button type="button" class="lnk tk2" data-ticket="galerie">ou une photo existante</button>' : '<button type="button" class="b1 tk" data-ticket="galerie">Ticket de caisse</button>') +
+      '<input type="file" id="f_ticket" accept="image/*" capture="environment" hidden><input type="file" id="f_ticket2" accept="image/*" hidden><button type="button" class="b1" data-cptnew="recette">+ Recette</button><button type="button" class="b1 dep" data-cptnew="depense">+ Dépense</button><button type="button" class="b2" data-cptcsv>Exporter (tableur)</button></span></div>' +
       '<div class="kpis cpt3"><div class="kpi"><span>Recettes ' + cptAn + "</span><b>" + eur(rec) + '</b></div><div class="kpi"><span>Dépenses ' + cptAn + '</span><b class="neg">' + eur(dep) + '</b></div><div class="kpi"><span>Solde</span><b class="' + (rec - dep < 0 ? "neg" : "") + '">' + eur(rec - dep) + '</b></div></div><div class="cpt-pile">';
     var tks = CPT.tickets || [];
     if (aver.length || tks.length) h += '<section class="card"><div class="card-h"><h2>À vérifier<span class="sub">' + aver.length + " ligne" + (aver.length > 1 ? "s" : "") + "</span></h2></div>" +
@@ -1063,7 +1065,7 @@
   document.addEventListener("dragleave", function (ev) { var c = ev.target.closest && ev.target.closest("[data-drop]"); if (c) c.classList.remove("over"); });
   document.addEventListener("drop", function (ev) { var c = ev.target.closest && ev.target.closest("[data-drop]"); if (!c) return; ev.preventDefault(); var tk = note(ev.dataTransfer.getData("text/plain")); if (tk && tk.statut !== c.dataset.drop) setStatut(tk, c.dataset.drop); else draw(); });
   document.addEventListener("change", function (ev) {  // Comptes : photo d'un ticket de caisse
-    if (ev.target.id !== "f_ticket" || !ev.target.files[0]) return;
+    if ((ev.target.id !== "f_ticket" && ev.target.id !== "f_ticket2") || !ev.target.files[0]) return;
     var f = ev.target.files[0]; ev.target.value = "";
     toast("Envoi du ticket…");
     shrink(f).then(function (u) {
@@ -1184,7 +1186,7 @@
     var cf = t.closest("[data-cptf]"); if (cf) { cptFiltre = cf.dataset.cptf; draw(); return; }
     var cn = t.closest("[data-cptnew]"); if (cn) { openPanel(panneauCompte(null, cn.dataset.cptnew)); return; }
     if (t.closest("[data-cptcsv]")) { exportComptes(); return; }
-    if (t.closest("[data-ticket]")) { $("f_ticket").click(); return; }
+    var tb = t.closest("[data-ticket]"); if (tb) { $(tb.dataset.ticket === "photo" ? "f_ticket" : "f_ticket2").click(); return; }
     var tm = t.closest("[data-tkmain]"); if (tm) { run("adminTicketOublier", [T, tm.dataset.tkmain], function () { chargerComptes(); }, function () {}); openPanel(panneauCompte(null, "depense")); return; }
     var ce = t.closest("[data-cptedit]"); if (ce) { openPanel(panneauCompte(CPT.lignes.filter(function (l) { return l.id === ce.dataset.cptedit; })[0])); return; }
     var ck = t.closest("[data-cptok]"); if (ck) { ck.disabled = true; run("adminCompteOk", [T, ck.dataset.cptok, $("m_" + ck.dataset.cptok).value], function (m) { toast(m); chargerComptes(); }, function (er) { ck.disabled = false; toast(er.message, true); }); return; }
