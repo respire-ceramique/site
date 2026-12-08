@@ -1,5 +1,35 @@
 [
  {
+  "id": "coupelle-20261206-3c4ae",
+  "type": "porte-savon",
+  "nom": "Coupelle coquille Saint Jacques porte savon",
+  "statut": "publiee",
+  "hauteur_mm": null,
+  "diametre_mm": null,
+  "longueur_mm": 90,
+  "largeur_mm": 85,
+  "prix": 18,
+  "description": "Une petite coupelle en forme de coquille Saint-Jacques en grès légèrement moucheté avec un contour jaune vif.\nOn y met un petit savon, ses bijoux ou pourquoi pas des condiments sur une jolie table. ",
+  "publieLe": "2026-12-08T08:35:52.907Z",
+  "quantite": 1,
+  "dispo": 1,
+  "photos": [
+   {
+    "src": "images/coupelle-20261206-3c4ae/feeffdfb75bb.jpg",
+    "vignette": "images/coupelle-20261206-3c4ae/feeffdfb75bb_v.jpg"
+   },
+   {
+    "src": "images/coupelle-20261206-3c4ae/73a9fc5f3871.jpg",
+    "vignette": "images/coupelle-20261206-3c4ae/73a9fc5f3871_v.jpg"
+   },
+   {
+    "src": "images/coupelle-20261206-3c4ae/43784cc91b6b.jpg",
+    "vignette": "images/coupelle-20261206-3c4ae/43784cc91b6b_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "mini-20261206-6eee5",
   "type": "vase",
   "nom": "Les minis vases aux trait jaunes",
