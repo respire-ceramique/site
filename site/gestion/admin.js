@@ -635,8 +635,8 @@
       (isNew
         ? '<label for="f_photos">Photos</label><div class="pick"><input id="f_photos" type="file" accept="image/*" multiple><button type="button" id="gphotos">Choisir dans Google Photos</button></div><p class="hint" id="pickhint">La première photo est la principale. Jusqu\'à 12 photos et 3 vidéos (vidéos : depuis Google Photos) ; clique sur une miniature pour la retirer.</p><div class="ph" id="prev"></div>'
         : '<label>Photos publiées (cochées)</label><div class="ph" id="phs">' + p.photos.map(function (f) { return '<label' + (f.nouvelle ? ' class="neuve" title="Nouvelle photo du dossier Drive"' : "") + '><input type="checkbox" name="photo" value="' + e(f.id) + '"' + (f.garde ? " checked" : "") + '><img src="' + f.src + '" alt="">' + (f.nouvelle ? '<span class="vtag">nouvelle</span>' : "") + "</label>"; }).join("") + '<span id="ajouts"></span></div>' +
-          '<div class="pick"><input id="f_ajout" type="file" accept="image/*" multiple hidden><button type="button" data-ajout>+ Ajouter des photos</button></div>' +
-          '<p class="hint">Coche les photos à montrer sur le site ; la première cochée est la principale. Tu peux aussi déposer des photos dans le dossier Drive de la pièce : elles apparaissent ici, déjà cochées.</p>' +
+          '<div class="pick"><input id="f_ajout" type="file" accept="image/*" multiple hidden><button type="button" id="gphotos" data-lab="+ Depuis Google Photos">+ Depuis Google Photos</button><button type="button" data-ajout>+ Depuis l\'ordinateur</button></div>' +
+          '<p class="hint" id="ajhint">Coche les photos à montrer sur le site ; la première cochée est la principale. Tu peux aussi déposer des photos dans le dossier Drive de la pièce : elles apparaissent ici, déjà cochées.</p>' +
           (p.videos && p.videos.length ? '<label>Vidéos publiées (cochées)</label><div class="ph">' + p.videos.map(function (f) { return '<label><input type="checkbox" name="video" value="' + e(f.id) + '"' + (f.garde ? " checked" : "") + '>' + (f.src ? '<img src="' + f.src + '" alt="">' : '<span class="noimg">vidéo</span>') + '<span class="vtag">vidéo</span></label>'; }).join("") + "</div>" : "")) +
       '<div class="save">' +
       (isNew ? '<button class="go" data-create="1">Ajouter et publier</button><button data-create="0">Ajouter sans publier</button>'
@@ -681,12 +681,17 @@
     $("prev").innerHTML = picked.map(function (u, i) { return '<label data-unpick="' + i + '" title="Retirer"><img src="' + u + '" alt="" style="opacity:1;border-color:var(--b)"></label>'; }).join("") +
       pickedVideos.map(function (v, i) { return '<label data-unvid="' + i + '" title="Retirer">' + (v.poster ? '<img src="' + v.poster + '" alt="" style="opacity:1;border-color:var(--b)">' : '<span class="noimg">vidéo</span>') + '<span class="vtag">vidéo</span></label>'; }).join("");
   }
-  // « Corriger » : photos ajoutées depuis l'ordinateur, cochées d'office
+  // « Corriger » : photos ajoutées (ordinateur ou Google Photos), cochées d'office
+  function addAjout(u) {
+    if (ajouts.length >= 12 || !$("ajouts")) return;
+    ajouts.push(u);
+    $("ajouts").insertAdjacentHTML("beforeend", '<label class="neuve"><input type="checkbox" name="ajout" value="' + (ajouts.length - 1) + '" checked><img src="' + u + '" alt=""><span class="vtag">ajoutée</span></label>');
+  }
   document.addEventListener("change", function (ev) {
     if (ev.target.id !== "f_ajout") return;
     var files = [].slice.call(ev.target.files).slice(0, 12 - ajouts.length);
     Promise.all(files.map(shrink)).then(function (urls) {
-      urls.forEach(function (u) { ajouts.push(u); $("ajouts").insertAdjacentHTML("beforeend", '<label class="neuve"><input type="checkbox" name="ajout" value="' + (ajouts.length - 1) + '" checked><img src="' + u + '" alt=""><span class="vtag">ajoutée</span></label>'); });
+      urls.forEach(addAjout);
       ev.target.value = "";
     }, function (er) { toast(er.message, true); });
   });
@@ -699,13 +704,15 @@
   var gpTimer = null;
   function googlePhotos(btn) {
     var win = window.open("about:blank", "_blank");  // ouvert tout de suite, sinon le navigateur bloque l'onglet
+    var corr = !$("prev"), hint = function () { return $("pickhint") || $("ajhint"); }, aide = $("ajhint") && $("ajhint").innerHTML;
     var reset = function () {
-      clearTimeout(gpTimer); btn.disabled = false; btn.textContent = "Choisir dans Google Photos";
+      clearTimeout(gpTimer); btn.disabled = false; btn.textContent = btn.dataset.lab || "Choisir dans Google Photos";
+      if (aide && $("ajhint")) $("ajhint").innerHTML = aide;
       if ($("pickhint")) $("pickhint").textContent = "La première photo est la principale. Jusqu'à 12 photos et 3 vidéos (vidéos : depuis Google Photos) ; clique sur une miniature pour la retirer.";
     };
     btn.disabled = true; btn.textContent = "Ouverture de Google Photos…";
     run("adminPhotosStart", [T], function (s) {
-      if (win) win.location.href = s.uri; else { $("pickhint").innerHTML = 'Onglet bloqué : <a href="' + e(s.uri) + '" target="_blank">ouvrir Google Photos</a>'; }
+      if (win) win.location.href = s.uri; else { hint().innerHTML = 'Onglet bloqué : <a href="' + e(s.uri) + '" target="_blank">ouvrir Google Photos</a>'; }
       btn.textContent = "Choisis tes photos (ou vidéos) dans Google Photos, puis clique « OK »… (une vidéo met un peu plus de temps à arriver)";
       var started = Date.now();
       (function poll() {
@@ -715,9 +722,14 @@
           run("adminPhotosPoll", [T, s.id], function (r) {
             if (!r.done) { poll(); return; }
             reset();
+            var nv = (r.videos || []).length;
+            if (corr) {
+              r.photos.forEach(addAjout);
+              toast(r.photos.length ? r.photos.length + " photo(s) ajoutée(s) depuis Google Photos" + (nv ? " (les vidéos ne s'ajoutent qu'à une nouvelle pièce)." : ".") : "Rien n'a été choisi.", !r.photos.length);
+              return;
+            }
             pickedVideos = pickedVideos.concat(r.videos || []).slice(0, 3);
             addPicked(r.photos);
-            var nv = (r.videos || []).length;
             toast(r.photos.length || nv ? r.photos.length + " photo(s)" + (nv ? " et " + nv + " vidéo(s)" : "") + " ajoutée(s) depuis Google Photos." : "Rien n'a été choisi.", !(r.photos.length || nv));
           }, function (er) { reset(); toast(er.message, true); });
         }, 3000);
@@ -850,7 +862,7 @@
     var ed = t.closest("[data-edit]");
     if (ed) {
       openPanel('<header><h2>Corriger</h2><button class="x" data-close aria-label="Fermer">×</button></header><p class="empty">Chargement…</p>');
-      ajouts = [];
+      ajouts = []; clearTimeout(gpTimer);
       run("adminPiece", [T, ed.dataset.edit], function (p) { openPanel(form(p, false)); $("panel").dataset.id = p.id; }, function (er) { closePanel(); toast(er.message, true); });
       return;
     }

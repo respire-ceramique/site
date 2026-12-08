@@ -50,7 +50,7 @@ main { max-width: 1000px; margin: 0 auto; padding: 16px 20px 60px; }
 .ph input:checked + img { border-color: var(--b); opacity: 1; }
 #ajouts { display: contents; }
 .neuve .vtag { background: var(--r); color: var(--i); font-weight: 700; }
-.pick button[data-ajout] { font-family: inherit; font-size: 14px; padding: 8px 14px; margin-top: 8px; background: #fff; color: var(--b); border: 2px solid var(--b); cursor: pointer; font-weight: 700; }
+.pick button[data-ajout], .pick button[data-lab] { font-family: inherit; font-size: 14px; padding: 8px 14px; margin-top: 8px; background: #fff; color: var(--b); border: 2px solid var(--b); cursor: pointer; font-weight: 700; }
 .vtag { position: absolute; bottom: 6px; left: 6px; background: var(--b); color: #fff; font-size: 11px; padding: 1px 6px; }
 .noimg { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; background: #ddd; font-size: 12px; }
 .choix { margin: -4px 0 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
