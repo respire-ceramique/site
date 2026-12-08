@@ -14,7 +14,7 @@
     jour: '<path d="M3 11 12 4l9 7v9H5z"/>', resa: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
     valider: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
     pieces: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
-    depots: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>', stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', guide: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/>',
+    depots: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>', stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', comptes: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>', guide: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/>',
     todo: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>', postit: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/>',
     plus: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
     site: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
@@ -243,7 +243,7 @@
   function drawNav() {
     var items = [
       ["jour", "Aujourd'hui", ""], ["resa", "Réservations", D.reservations.length, true], ["mails", "Mails", nonLus(), true],
-      ["pieces", "Mes pièces", D.aValider.length, true], null, ["todo", "Todo", todoCompte().retard || todoCompte().ouvertes, todoCompte().retard > 0], ["postit", "Post-it", notes("postit").length], ["stats", "Statistiques", ""], null, ["guide", "Mode d'emploi", ""]
+      ["pieces", "Mes pièces", D.aValider.length, true], null, ["todo", "Todo", todoCompte().retard || todoCompte().ouvertes, todoCompte().retard > 0], ["postit", "Post-it", notes("postit").length], ["stats", "Statistiques", ""], ["comptes", "Comptes", CPT ? CPT.aVerifier : 0, true], null, ["guide", "Mode d'emploi", ""]
     ];
     $("nav").innerHTML = items.map(function (x) {
       if (!x) return "<hr>";
@@ -251,7 +251,7 @@
         (x[2] ? '<span class="n' + (x[3] ? "" : " soft") + '">' + x[2] + "</span>" : "") + "</button>";
     }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener" title="Voir le site">' + svg("site") + '<span class="lbl">Voir le site</span></a>';
     // téléphone : barre d'onglets en bas, comme une appli ; le reste dans « Plus »
-    var tc = todoCompte(), plusVues = ["mails", "postit", "stats", "guide"], nm = nonLus();
+    var tc = todoCompte(), plusVues = ["mails", "postit", "stats", "comptes", "guide"], nm = nonLus();
     var tabs = [["jour", "Aujourd'hui", 0], ["resa", "Réservations", D.reservations.length], ["pieces", "Mes pièces", D.aValider.length], ["todo", "Todo", tc.retard, true]];
     $("tabbar").innerHTML = tabs.map(function (x) {
       return '<button type="button" data-view="' + x[0] + '" class="' + (view === x[0] ? "on" : "") + '"' + (view === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[0]) + "<span>" + e(x[1]) + "</span>" + (x[2] ? '<b class="' + (x[3] ? "late" : "") + '">' + x[2] + "</b>" : "") + "</button>";
@@ -293,6 +293,8 @@
     var sous = "Bonjour Yara" + (n || v || nv ? " · " + [n ? n + " réservation" + (n > 1 ? "s" : "") : "", v ? v + " pièce" + (v > 1 ? "s" : "") + " à valider" : "", nv ? nv + " pièce" + (nv > 1 ? "s" : "") + " en ligne à revoir" : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " et $1") : " · rien d'urgent, tout est à jour");
     var vieilles = D.reservations.filter(function (r) { return r.jours >= 7; }), recentes = D.reservations.filter(function (r) { return r.jours < 7; });
     var todo = "";
+    if (!CPT && !cptCharge) { cptCharge = true; chargerComptes(); }
+    if (CPT && CPT.aVerifier) todo += '<div class="lab">Comptes · ' + CPT.aVerifier + " vente" + (CPT.aVerifier > 1 ? "s" : "") + ' à vérifier</div><div class="ln"><div class="txt"><div class="t2">Les ventes du site arrivent toutes seules dans tes comptes : confirme le montant encaissé (ou corrige-le).</div></div><button class="b1" data-view="comptes">Vérifier</button></div>';
     if (vieilles.length) todo += '<div class="lab late">En attente depuis longtemps · ' + vieilles.length + "</div>" + vieilles.map(resaLine).join("");
     if (recentes.length) todo += '<div class="lab">Réservations récentes · ' + recentes.length + "</div>" + recentes.map(resaLine).join("");
     if (aVoir.length) todo += '<div class="lab late">En ligne, à revoir · ' + aVoir.length + "</div>" + aVoir.map(function (p) {
@@ -311,7 +313,7 @@
     return hello(JOURS[now.getDay()] + " " + now.getDate() + " " + MOIS[now.getMonth()], sous) +
       '<div class="cards"><div class="col">' +
       (todo ? '<section class="card"><div class="card-h"><h2>À faire<span class="sub">les plus urgentes d\'abord</span></h2></div>' + todo + "</section>" : "") + carteTodo() +
-      '<section class="card"><div class="card-h"><h2>Dépôts en cours<span class="sub">ce qui arrive</span></h2><button class="lnk" data-view="depots">Tout voir ›</button></div>' + dep + "</section>" + '</div><div class="col">' + carteMails() +
+      '<section class="card"><div class="card-h"><h2>Dépôts en cours<span class="sub">ce qui arrive</span></h2><button class="lnk" data-view="depots">Tout voir ›</button></div>' + dep + "</section>" + '</div><div class="col">' + carteMails() + carteFournee() +
       '<section class="card"><div class="card-h"><h2>La boutique</h2><button class="lnk" data-view="enligne">Mes pièces ›</button></div>' +
       '<div class="stats"><button type="button" data-stat="publiee"><b>' + D.stats.enVente + "</b><span>en vente</span></button>" +
       '<button type="button" data-stat="resa"><b>' + D.stats.reservees + "</b><span>réservation" + (D.stats.reservees > 1 ? "s" : "") + " en cours</span></button>" +
@@ -423,16 +425,16 @@
   function draw() {
     if (view === "valider" || view === "depots" || view === "enligne") { piecesTab = view; view = "pieces"; }
     drawNav();
-    var V = { mails: vMails, jour: vJour, resa: vResa, pieces: vPieces, guide: vGuide, recherche: vRecherche, todo: vTodo, postit: vPostit, stats: vStats };
+    var V = { mails: vMails, jour: vJour, resa: vResa, pieces: vPieces, guide: vGuide, recherche: vRecherche, todo: vTodo, postit: vPostit, stats: vStats, comptes: vComptes };
     var html;
     try { html = (V[view] || vJour)(); } catch (er) {  // un écran en panne ne bloque pas tout l'atelier
       if (window.console) console.error(er);
       html = hello("Oups", "") + '<section class="card"><p class="empty">Cet écran n\'a pas pu s\'afficher (' + e(er.message) + '). Les autres onglets marchent.</p></section>';
     }
     $("m").innerHTML = html;
-    document.title = "Respire · " + ({ jour: "aujourd'hui", resa: "réservations", valider: "à valider", pieces: "mes pièces", depots: "dépôts", guide: "mode d'emploi", recherche: "recherche", todo: "todo", postit: "post-it", mails: "mails", stats: "statistiques" }[view] || "back-office");
+    document.title = "Respire · " + ({ jour: "aujourd'hui", resa: "réservations", valider: "à valider", pieces: "mes pièces", depots: "dépôts", guide: "mode d'emploi", recherche: "recherche", todo: "todo", postit: "post-it", mails: "mails", stats: "statistiques", comptes: "comptes" }[view] || "back-office");
   }
-  function go(v) { if (v === "mails" && D) chargerMails(mailsDossier); if (v === "stats") chargerStats(); view = v; if (v !== "guide") guideCible = ""; if (v !== "recherche") { query = ""; $("q").value = ""; } closePanel(); draw(); window.scrollTo(0, 0); }
+  function go(v) { if (v === "mails" && D) chargerMails(mailsDossier); if (v === "stats") chargerStats(); if (v === "comptes") chargerComptes(); view = v; if (v !== "guide") guideCible = ""; if (v !== "recherche") { query = ""; $("q").value = ""; } closePanel(); draw(); window.scrollTo(0, 0); }
 
   /* ---------- Statistiques : visites (service Cloudflare, compteurs anonymes) + ventes (registre) ---------- */
   var ST = null, VS = null, stPeriode = 30, stErr = "", stCharge = false;
@@ -767,6 +769,105 @@
   function drawFocus(id) { var el = $(id), pos = el ? el.selectionStart : 0; draw(); el = $(id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) { /* champ sans curseur */ } } }
 
   /* ---------- Panneau latéral ---------- */
+  /* ---------- Comptes : recettes (ventes du site à vérifier + saisies) et dépenses ---------- */
+  var CPT = null, cptCharge = false, cptAn = null, cptFiltre = "tout";
+  var MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+  function chargerComptes() {
+    run("adminComptes", [T], function (r) {
+      r.aVerifier = r.lignes.filter(function (l) { return l.statut === "a_verifier"; }).length;
+      CPT = r; if (view === "comptes" || view === "jour") draw(); else drawNav();
+    }, function (er) { if (view === "comptes") toast(er.message, true); });
+  }
+  function eur(n) { return (Math.round(n * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + " €"; }
+  function isoJour(t) { var d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function vComptes() {
+    if (!CPT) { if (!cptCharge) { cptCharge = true; chargerComptes(); } return hello("Comptes", "Chargement…"); }
+    var ans = {}; CPT.lignes.forEach(function (l) { if (l.date) ans[new Date(l.date).getFullYear()] = 1; });
+    var an0 = new Date(CPT.maintenant).getFullYear(); ans[an0] = 1;
+    if (!cptAn) cptAn = an0;
+    var duAn = CPT.lignes.filter(function (l) { return l.date && new Date(l.date).getFullYear() === cptAn; });
+    var som = function (ls, sens) { return ls.reduce(function (n, l) { return n + (l.sens === sens ? l.montant : 0); }, 0); };
+    var rec = som(duAn, "recette"), dep = som(duAn, "depense");
+    var aver = CPT.lignes.filter(function (l) { return l.statut === "a_verifier"; }).sort(function (a, b) { return b.date - a.date; });
+    var h = hello("Comptes", "Tes recettes et tes dépenses, au même endroit.") +
+      '<div class="stper" role="group" aria-label="Année">' + Object.keys(ans).sort().reverse().map(function (a) { return '<button type="button" data-cptan="' + a + '" class="' + (Number(a) === cptAn ? "on" : "") + '">' + a + "</button>"; }).join("") +
+      '<span class="cpt-acts"><button type="button" class="b1" data-cptnew="recette">+ Recette</button><button type="button" class="b1 dep" data-cptnew="depense">+ Dépense</button><button type="button" class="b2" data-cptcsv>Exporter (tableur)</button></span></div>' +
+      '<div class="kpis cpt3"><div class="kpi"><span>Recettes ' + cptAn + "</span><b>" + eur(rec) + '</b></div><div class="kpi"><span>Dépenses ' + cptAn + '</span><b class="neg">' + eur(dep) + '</b></div><div class="kpi"><span>Solde</span><b class="' + (rec - dep < 0 ? "neg" : "") + '">' + eur(rec - dep) + "</b></div></div>";
+    if (aver.length) h += '<section class="card"><div class="card-h"><h2>À vérifier<span class="sub">' + aver.length + " vente" + (aver.length > 1 ? "s" : "") + " du site</span></h2></div>" +
+      '<p class="q">Confirme le montant réellement encaissé, ou corrige-le (remise, prix négocié…).</p>' + aver.map(function (l) {
+        return '<div class="cpt-v"><div class="txt"><b>' + e(l.libelle) + '</b><span class="q">' + fmtD(isoJour(l.date), { day: "numeric", month: "long" }) + " · " + e(l.note) + '</span></div>' +
+          '<label class="cpt-m"><input type="text" inputmode="decimal" id="m_' + e(l.id) + '" value="' + String(l.montant).replace(".", ",") + '"> €</label>' +
+          '<button type="button" class="b1" data-cptok="' + e(l.id) + '">C\'est bon</button></div>';
+      }).join("") + "</section>";
+    // par mois
+    var mois = []; for (var i = 0; i < 12; i++) mois.push({ r: 0, d: 0 });
+    duAn.forEach(function (l) { var m = new Date(l.date).getMonth(); if (l.sens === "recette") mois[m].r += l.montant; else mois[m].d += l.montant; });
+    var maxM = Math.max(1, Math.max.apply(null, mois.map(function (m) { return Math.max(m.r, m.d); })));
+    h += '<div class="cards"><div class="col"><section class="card"><h2>Mois par mois</h2><table class="cpt-mois"><thead><tr><th></th><th>Recettes</th><th>Dépenses</th><th>Solde</th></tr></thead><tbody>' +
+      mois.map(function (m, i) {
+        if (!m.r && !m.d) return "";
+        return "<tr><td>" + MOIS_C[i] + '</td><td><i class="bar r" style="width:' + (m.r / maxM * 60).toFixed(0) + 'px"></i>' + eur(m.r) + '</td><td><i class="bar d" style="width:' + (m.d / maxM * 60).toFixed(0) + 'px"></i>' + eur(m.d) + '</td><td class="' + (m.r - m.d < 0 ? "neg" : "") + '">' + eur(m.r - m.d) + "</td></tr>";
+      }).join("") + "</tbody></table>" + (duAn.length ? "" : '<p class="empty">Rien de noté en ' + cptAn + ".</p>") + "</section></div>";
+    // toutes les lignes
+    var ls = duAn.filter(function (l) { return cptFiltre === "tout" || l.sens === cptFiltre; }).sort(function (a, b) { return b.date - a.date; });
+    h += '<div class="col"><section class="card"><div class="card-h"><h2>Les lignes</h2></div><div class="filters">' + [["tout", "Tout"], ["recette", "Recettes"], ["depense", "Dépenses"]].map(function (f) { return '<button type="button" data-cptf="' + f[0] + '" class="' + (cptFiltre === f[0] ? "on" : "") + '">' + f[1] + "</button>"; }).join("") + "</div>" +
+      (ls.length ? ls.map(function (l) {
+        return '<button type="button" class="cpt-l" data-cptedit="' + e(l.id) + '"><span class="d">' + fmtD(isoJour(l.date), { day: "numeric", month: "short" }) + '</span><span class="t">' + e(l.libelle) + '<small>' + e(l.categorie) + (l.statut === "a_verifier" ? " · à vérifier" : "") + '</small></span><b class="' + (l.sens === "depense" ? "neg" : "pos") + '">' + (l.sens === "depense" ? "− " : "+ ") + eur(l.montant) + "</b></button>";
+      }).join("") : '<p class="empty">Aucune ligne.</p>') + "</section></div></div>";
+    return h;
+  }
+  function panneauCompte(l, sens) {
+    l = l || { sens: sens, date: CPT.maintenant, libelle: "", categorie: sens === "depense" ? "Terre" : "Vente", montant: "", note: "" };
+    var nouv = !l.id, cats = CPT.categories[l.sens];
+    return '<header><h2>' + (nouv ? (l.sens === "depense" ? "Nouvelle dépense" : "Nouvelle recette") : (l.sens === "depense" ? "Dépense" : "Recette")) + '</h2><button class="x" data-close aria-label="Fermer">×</button></header>' +
+      '<form id="cptf" data-id="' + e(l.id || "") + '" data-sens="' + l.sens + '">' +
+      (l.sens === "recette" && !l.auto ? '<label for="c_piece">Une pièce du site (facultatif)</label><select id="c_piece"><option value="">— aucune, saisie libre —</option>' + CPT.pieces.map(function (p) { return '<option value="' + e(p.id) + '"' + (p.id === l.pieceId ? " selected" : "") + ">" + e(p.titre) + (p.prix ? " · " + p.prix + " €" : "") + "</option>"; }).join("") + "</select>" : "") +
+      '<label for="c_lib">Libellé</label><input id="c_lib" maxlength="120" value="' + e(l.libelle) + '" placeholder="' + (l.sens === "depense" ? "ex. Terre blanche 10 kg" : "ex. Marché de Noël de Saint-Didier") + '"' + (l.auto ? " readonly" : "") + ">" +
+      '<div class="two"><div><label for="c_date">Date</label><input id="c_date" type="date" value="' + isoJour(l.date) + '"></div><div><label for="c_m">Montant (€)</label><input id="c_m" inputmode="decimal" value="' + (l.montant === "" ? "" : String(l.montant).replace(".", ",")) + '" placeholder="0,00"></div></div>' +
+      (l.auto ? "" : '<label for="c_cat">Catégorie</label><select id="c_cat">' + cats.map(function (c) { return "<option" + (c === l.categorie ? " selected" : "") + ">" + e(c) + "</option>"; }).join("") + "</select>") +
+      '<label for="c_note">Note (facultatif)</label><input id="c_note" maxlength="300" value="' + e(l.note) + '" placeholder="' + (l.sens === "depense" ? "ex. payé par carte" : "ex. 6 pièces vendues, espèces") + '">' +
+      (l.auto ? '<p class="hint">Vente enregistrée par le site (' + e(l.note) + ") : tu peux corriger le montant, la date ou ajouter une note.</p>" : "") +
+      '<div class="pick"><button type="submit" class="b1">Enregistrer</button>' + (nouv ? "" : '<button type="button" class="b2 no" data-cptdel="' + e(l.id) + '">Supprimer</button>') + "</div></form>";
+  }
+  function exportComptes() {
+    var lignes = CPT.lignes.filter(function (l) { return l.date && new Date(l.date).getFullYear() === cptAn; }).sort(function (a, b) { return a.date - b.date; });
+    var q = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+    var csv = "\ufeff" + ["Date", "Type", "Libellé", "Catégorie", "Montant (€)", "Note", "Vérifiée"].join(";") + "\r\n" + lignes.map(function (l) {
+      return [isoJour(l.date), l.sens === "depense" ? "Dépense" : "Recette", q(l.libelle), q(l.categorie), (l.sens === "depense" ? -l.montant : l.montant).toFixed(2).replace(".", ","), q(l.note), l.statut === "a_verifier" ? "non" : "oui"].join(";");
+    }).join("\r\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "respire-comptes-" + cptAn + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  /* ---------- Prochaine fournée : inscrits et annonce ---------- */
+  var FN = null, fnCharge = false;
+  function chargerFournee() { run("adminFournee", [T], function (r) { FN = r; if (view === "jour") draw(); }, function () { /* carte masquée */ }); }
+  function carteFournee() {
+    if (!FN) { if (!fnCharge) { fnCharge = true; chargerFournee(); } return ""; }
+    var n = FN.inscrits, nv = FN.pieces.filter(function (p) { return p.nouvelle; }).length;
+    return '<section class="card"><div class="card-h"><h2>La prochaine fournée</h2></div>' +
+      '<div class="fn-big"><b>' + n + "</b> personne" + (n > 1 ? "s attendent" : " attend") + " la prochaine fournée</div>" +
+      '<p class="q">' + (FN.derniere ? "Dernière annonce le " + new Date(FN.derniere).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "Aucune annonce envoyée pour l'instant") +
+      (nv ? " · " + nv + " pièce" + (nv > 1 ? "s" : "") + " en ligne depuis" : "") + ".</p>" +
+      '<button type="button" class="b1" data-fournee' + (n ? "" : " disabled") + '>Annoncer la fournée</button></section>';
+  }
+  function panneauFournee() {
+    var choix = FN.pieces.filter(function (p) { return p.nouvelle; }), n = choix.length || FN.pieces.length;
+    return '<header><h2>Annoncer la fournée</h2><button class="x" data-close aria-label="Fermer">×</button></header>' +
+      '<label>Les pièces à montrer</label><div class="fn-list">' + FN.pieces.map(function (p) {
+        return '<label class="fn-p"><input type="checkbox" name="fn" value="' + e(p.id) + '"' + (p.nouvelle || !choix.length ? " checked" : "") + '>' +
+          (VIGN[p.id] || p.vignette ? '<img src="' + e(VIGN[p.id] || p.vignette) + '" alt="">' : '<span class="noimg"></span>') +
+          "<span>" + e(p.titre) + (p.prix ? " · " + p.prix + " €" : "") + (p.nouvelle ? ' <i class="vtag">nouvelle</i>' : "") + "</span></label>";
+      }).join("") + "</div>" +
+      '<label for="fn_objet">Objet du mail</label><input id="fn_objet" maxlength="120" value="' + e("Nouvelle fournée chez Respire : " + n + " pièce" + (n > 1 ? "s" : "") + " en ligne") + '">' +
+      '<label for="fn_msg">Ton message</label><textarea id="fn_msg" rows="6" maxlength="2000">Bonjour !\n\nLa nouvelle fournée vient de sortir du four, et elle est en ligne. Voici les pièces : premier arrivé, premier servi !\n\nÀ très vite,</textarea>' +
+      '<p class="hint">Sous ton message : les photos des pièces cochées (un clic ouvre la pièce sur le site), puis ta signature. Chaque inscrit reçoit son propre mail : personne ne voit les autres adresses, et chacun peut se désinscrire en un clic.</p>' +
+      '<div class="pick"><button type="button" class="b2" id="fn_apercu">M\'envoyer un aperçu</button><button type="button" class="b1" id="fn_go">Envoyer à ' + FN.inscrits + " personne" + (FN.inscrits > 1 ? "s" : "") + "</button></div>";
+  }
+  function donneesFournee(apercu) {
+    return { ids: [].slice.call(document.querySelectorAll('input[name="fn"]:checked')).map(function (x) { return x.value; }), objet: $("fn_objet").value, message: $("fn_msg").value, apercu: !!apercu };
+  }
+
   /* ---------- Partager · Instagram : lien de la pièce, image carrée, légende ---------- */
   function slug(p) {  // même découpage que pipeline/pages.py et le site
     var t = String(p.nom || p.type || "piece").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -949,8 +1050,20 @@
   document.addEventListener("dragover", function (ev) { var c = ev.target.closest && ev.target.closest("[data-drop]"); if (c) { ev.preventDefault(); c.classList.add("over"); } });
   document.addEventListener("dragleave", function (ev) { var c = ev.target.closest && ev.target.closest("[data-drop]"); if (c) c.classList.remove("over"); });
   document.addEventListener("drop", function (ev) { var c = ev.target.closest && ev.target.closest("[data-drop]"); if (!c) return; ev.preventDefault(); var tk = note(ev.dataTransfer.getData("text/plain")); if (tk && tk.statut !== c.dataset.drop) setStatut(tk, c.dataset.drop); else draw(); });
+  document.addEventListener("change", function (ev) {  // Comptes : choisir une pièce pré-remplit le libellé et le prix
+    if (ev.target.id !== "c_piece" || !CPT) return;
+    var p = CPT.pieces.filter(function (x) { return x.id === ev.target.value; })[0]; if (!p) return;
+    $("c_lib").value = p.titre; if (p.prix && !$("c_m").value) $("c_m").value = String(p.prix);
+  });
   document.addEventListener("submit", function (ev) {
     var f = ev.target;
+    if (f.id === "cptf") {
+      ev.preventDefault();
+      var b = f.querySelector('button[type="submit"]'); b.disabled = true;
+      run("adminCompteSave", [T, { id: f.dataset.id, sens: f.dataset.sens, pieceId: $("c_piece") ? $("c_piece").value : "", libelle: $("c_lib").value, date: $("c_date").value, montant: $("c_m").value, categorie: $("c_cat") ? $("c_cat").value : "", note: $("c_note").value }],
+        function (m) { toast(m); closePanel(); chargerComptes(); }, function (er) { b.disabled = false; toast(er.message, true); });
+      return;
+    }
     if (f.dataset.quick) {
       ev.preventDefault(); var inp = $(f.dataset.quick), q = parseQuick(inp.value); if (!q.titre) return;
       newTask(q); toast("Tâche ajoutée."); inp.value = ""; drawFocus(f.dataset.quick); return;
@@ -995,7 +1108,7 @@
     if (t.id === "veil" || t.closest("[data-close]")) { closePanel(); return; }
     if (t.closest("[data-plus]")) {
       openPanel('<header><h2>Plus</h2><button class="x" data-close aria-label="Fermer">×</button></header><div class="plusmenu">' +
-        [["mails", "Mails", nonLus()], ["postit", "Post-it", notes("postit").length], ["stats", "Statistiques", ""], ["guide", "Mode d'emploi", ""]].map(function (x) {
+        [["mails", "Mails", nonLus()], ["postit", "Post-it", notes("postit").length], ["stats", "Statistiques", ""], ["comptes", "Comptes", CPT ? CPT.aVerifier : 0], ["guide", "Mode d'emploi", ""]].map(function (x) {
           return '<button type="button" data-view="' + x[0] + '">' + svg(x[0]) + e(x[1]) + (x[2] ? "<b>" + x[2] + "</b>" : "") + "</button>";
         }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener">' + svg("site") + "Voir le site</a></div>");
       document.body.classList.add("sheet-open"); return;
@@ -1045,6 +1158,21 @@
           toast(act === "archive" ? "Archivé (dans Outlook aussi : dossier Archive)." : "Mis à la corbeille (récupérable dans Outlook, dossier Éléments supprimés).");
         }, function (er) { ma.disabled = false; toast(er.message, true); });
       }
+      return;
+    }
+    var ca = t.closest("[data-cptan]"); if (ca) { cptAn = Number(ca.dataset.cptan); draw(); return; }
+    var cf = t.closest("[data-cptf]"); if (cf) { cptFiltre = cf.dataset.cptf; draw(); return; }
+    var cn = t.closest("[data-cptnew]"); if (cn) { openPanel(panneauCompte(null, cn.dataset.cptnew)); return; }
+    if (t.closest("[data-cptcsv]")) { exportComptes(); return; }
+    var ce = t.closest("[data-cptedit]"); if (ce) { openPanel(panneauCompte(CPT.lignes.filter(function (l) { return l.id === ce.dataset.cptedit; })[0])); return; }
+    var ck = t.closest("[data-cptok]"); if (ck) { ck.disabled = true; run("adminCompteOk", [T, ck.dataset.cptok, $("m_" + ck.dataset.cptok).value], function (m) { toast(m); chargerComptes(); }, function (er) { ck.disabled = false; toast(er.message, true); }); return; }
+    var cd = t.closest("[data-cptdel]");
+    if (cd) { if (!cd.classList.contains("sure")) { cd.classList.add("sure"); cd.textContent = "Confirmer la suppression"; return; } run("adminCompteDelete", [T, cd.dataset.cptdel], function (m) { toast(m); closePanel(); chargerComptes(); }, function (er) { toast(er.message, true); }); return; }
+    if (t.closest("[data-fournee]")) { if (FN) openPanel(panneauFournee()); return; }
+    if (t.id === "fn_apercu" || t.id === "fn_go") {
+      if (t.id === "fn_go" && !t.classList.contains("sure")) { t.classList.add("sure"); t.dataset.lab = t.textContent; t.textContent = "Confirmer l'envoi à " + FN.inscrits + " personne" + (FN.inscrits > 1 ? "s" : ""); return; }
+      var lab = t.dataset.lab || t.textContent; t.disabled = true; t.textContent = "Envoi…";
+      run("adminFourneeEnvoi", [T, donneesFournee(t.id === "fn_apercu")], function (m) { toast(m); t.disabled = false; t.classList.remove("sure"); t.textContent = lab; if (t.id === "fn_go") { closePanel(); chargerFournee(); } }, function (er) { toast(er.message, true); t.disabled = false; t.classList.remove("sure"); t.textContent = lab; });
       return;
     }
     var ig = t.closest("[data-insta]");

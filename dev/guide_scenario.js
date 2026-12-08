@@ -60,6 +60,11 @@ const mailFile = (m, name) => {
   // statistiques de démo (visites inventées) pour la capture de l'onglet Statistiques
   const tout = await (await fetch(B + "/admin/call", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fn: "all_", args: ["Pieces"] }) })).json();
   await fetch(B + "/admin/call", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fn: "simStatsDemo", args: [tout.result.filter((p) => ["publiee", "reservee", "vendue"].includes(p.statut)).map((p) => p.id)] }) });
+  // quelques lignes de comptes (dépenses et un marché)
+  for (const l of [{ sens: "depense", libelle: "Terre blanche 10 kg", montant: "23,90", categorie: "Terre" }, { sens: "depense", libelle: "Émail bleu nuit", montant: "18,50", categorie: "Émail" },
+    { sens: "recette", libelle: "Marché de Noël de Saint-Didier", montant: "185", categorie: "Marché", note: "7 pièces, espèces et carte" }]) await call("adminCompteSave", [T, l]);
+  // deux inscrits à la prochaine fournée (carte et panneau « Annoncer la fournée »)
+  for (const email of ["zoe@exemple.test", "marc@exemple.test"]) await fetch(B + "/exec", { method: "POST", body: JSON.stringify({ action: "fournee", email }) });
   await sleep(9000); // laisser la synchronisation du site se faire
   fs.writeFileSync(path.join(OUT, "urls.json"), JSON.stringify(urls, null, 1));
   console.log("ok", Object.keys(urls));

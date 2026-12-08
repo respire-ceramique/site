@@ -1,0 +1,99 @@
+/**
+ * Onglet « Comptes » du back-office : recettes et dépenses de l'atelier.
+ * - Recettes du site : créées toutes seules à chaque vente (registre « Ventes »), « à vérifier » :
+ *   Yara confirme ou ajuste le montant (prix négocié, remise…).
+ * - Saisie à la main : une pièce vendue ailleurs, le total d'un marché, une dépense (terre, émail…).
+ */
+var COMPTES_CATEGORIES = {
+  recette: ['Vente', 'Marché', 'Commande', 'Atelier / cours', 'Autre'],
+  depense: ['Terre', 'Émail', 'Matériel', 'Cuisson', 'Emballage', 'Marché / stand', 'Transport', 'Autre']
+};
+
+function montant_(v) {
+  var n = Math.round(Number(String(v == null ? '' : v).replace(',', '.').replace(/[^\d.\-]/g, '')) * 100) / 100;
+  return isFinite(n) ? n : NaN;
+}
+
+/** Chaque vente du registre a sa ligne de recette (créée « à vérifier » la première fois qu'on ouvre les comptes). */
+function comptesSync_() {
+  venteInit_();
+  var deja = {};
+  all_('Compta').forEach(function (c) { if (c.venteId) deja[c.venteId] = true; });
+  var pieces = {};
+  all_('Pieces').forEach(function (p) { pieces[p.id] = p; });
+  all_('Ventes').forEach(function (v) {
+    if (deja[v.id]) return;
+    var p = pieces[v.pieceId], nb = Number(v.nb) || 1;
+    insert_('Compta', { id: newId_('cpt'), sens: 'recette', date: v.le || now_(), libelle: (p ? title_(p) : 'Pièce') + (nb > 1 ? ' (' + nb + ' ex.)' : ''),
+      categorie: v.canal === 'hors-site' ? 'Vente' : 'Vente', montant: (Number(v.prix) || 0) * nb, pieceId: v.pieceId, nb: nb, venteId: v.id,
+      statut: 'a_verifier', note: v.canal === 'hors-site' ? 'Vendue hors site' : 'Réservée sur le site', creeLe: now_(), majLe: now_() });
+  });
+}
+
+function ligneCompte_(c) {
+  return { id: c.id, sens: c.sens, date: c.date ? date_(c.date).getTime() : null, libelle: c.libelle || '', categorie: c.categorie || '',
+    montant: Number(c.montant) || 0, pieceId: c.pieceId || '', nb: Number(c.nb) || 1, auto: !!c.venteId, statut: c.statut || 'ok', note: c.note || '' };
+}
+
+function adminComptes(t) {
+  checkAdmin_(t);
+  withLock_(comptesSync_);
+  var pieces = all_('Pieces').filter(function (p) { return ['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0; })
+    .map(function (p) { return { id: p.id, titre: title_(p), prix: Number(p.prix) || null }; });
+  return { lignes: all_('Compta').filter(function (c) { return c.statut !== 'annulee'; }).map(ligneCompte_), categories: COMPTES_CATEGORIES, pieces: pieces, maintenant: now_().getTime() };
+}
+
+/** Ajout ou modification d'une ligne (d.id absent = nouvelle ligne). Une ligne vérifiée passe « ok ». */
+function adminCompteSave(t, d) {
+  checkAdmin_(t);
+  d = d || {};
+  var sens = d.sens === 'depense' ? 'depense' : 'recette';
+  var m = montant_(d.montant);
+  if (!(m > 0)) throw new Error('Indique un montant (en euros, plus grand que zéro).');
+  if (m > 100000) throw new Error('Montant trop grand : vérifie la saisie.');
+  var jour = d.date ? new Date(String(d.date) + 'T12:00:00') : now_();
+  if (isNaN(jour.getTime())) throw new Error('Date invalide.');
+  var cat = COMPTES_CATEGORIES[sens].indexOf(d.categorie) >= 0 ? d.categorie : 'Autre';
+  var p = d.pieceId ? get_('Pieces', String(d.pieceId)) : null;
+  var lib = clean_(d.libelle, 120) || (p ? title_(p) : '');
+  if (!lib) throw new Error('Ajoute un libellé (ex. « Terre blanche 10 kg » ou « Marché de Noël »).');
+  return withLock_(function () {
+    var o = { sens: sens, date: jour, libelle: lib, categorie: cat, montant: m, pieceId: p ? p.id : '', nb: Math.max(1, Math.floor(Number(d.nb)) || 1),
+      note: clean_(d.note, 300), statut: 'ok', majLe: now_() };
+    if (d.id) {
+      var c = get_('Compta', String(d.id));
+      if (!c) throw new Error('Ligne introuvable : recharge la page.');
+      if (c.venteId) { o.sens = 'recette'; o.pieceId = c.pieceId; o.nb = c.nb; }  // vente du site : seuls montant, date, libellé, note changent
+      update_('Compta', c, o);
+      return 'Enregistré.';
+    }
+    o.id = newId_('cpt'); o.creeLe = now_(); o.venteId = '';
+    insert_('Compta', o);
+    return sens === 'depense' ? 'Dépense notée.' : 'Recette notée.';
+  });
+}
+
+/** « C'est bon » sur une recette du site à vérifier, avec le montant éventuellement ajusté. */
+function adminCompteOk(t, id, montant) {
+  checkAdmin_(t);
+  return withLock_(function () {
+    var c = get_('Compta', String(id));
+    if (!c) throw new Error('Ligne introuvable : recharge la page.');
+    var m = montant == null || montant === '' ? Number(c.montant) : montant_(montant);
+    if (!(m >= 0)) throw new Error('Montant invalide.');
+    var avant = Number(c.montant);
+    update_('Compta', c, { montant: m, statut: 'ok', majLe: now_() });
+    return m === avant ? 'Vérifié.' : 'Montant corrigé : ' + String(m).replace('.', ',') + ' €.';
+  });
+}
+
+function adminCompteDelete(t, id) {
+  checkAdmin_(t);
+  return withLock_(function () {
+    var c = get_('Compta', String(id));
+    if (!c) return 'Déjà supprimée.';
+    if (c.venteId) update_('Compta', c, { statut: 'annulee', majLe: now_() });  // gardée cachée : sinon la vente la recréerait
+    else erase_('Compta', c);
+    return 'Ligne supprimée.';
+  });
+}

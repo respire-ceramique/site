@@ -55,6 +55,18 @@
     <div id="grid" class="grid" aria-live="polite"></div>
     <p id="empty" class="empty" hidden>Toutes les pièces ont trouvé preneur ! Les prochaines arrivent bientôt : suivez l'atelier sur <a href="https://www.instagram.com/respire.ceramique/" target="_blank" rel="noopener">Instagram</a>.</p>
   </section>
+
+  <section class="fournee" aria-labelledby="titre-fournee">
+    <h2 id="titre-fournee">La prochaine fournée arrive bientôt</h2>
+    <p>Laissez votre e-mail : je vous écris dès sa mise en ligne. Un seul mail par fournée, promis.</p>
+    <form id="fournee-form" class="f-form">
+      <input name="email" type="email" required maxlength="120" autocomplete="email" placeholder="Votre e-mail" aria-label="Votre e-mail">
+      <label class="hp" aria-hidden="true">Site web<input name="website" tabindex="-1" autocomplete="off"></label>
+      <button type="submit" class="btn">Me prévenir</button>
+    </form>
+    <p class="form-msg" id="fournee-msg" aria-live="polite"></p>
+    <p class="small">Désinscription en un clic dans chaque mail. <a href="confidentialite.html" target="_blank">En savoir plus</a></p>
+  </section>
 </main>
 
 <section class="bandes" aria-label="Écrire à Yara ou la suivre sur Instagram">

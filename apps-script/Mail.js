@@ -200,7 +200,7 @@ function sendCancelMail_(p, r) {
 
 /** Au visiteur qui avait demandé à être prévenu. */
 function sendAvailableMail_(p, email) {
-  var url = CFG.SITE_URL + '/#' + encodeURIComponent(p.id);
+  var url = lienPiece_(p);
   var html = layout_(
     '<p>Bonjour,</p><p>Bonne nouvelle : la pièce que vous attendiez, « ' + esc_(title_(p)) + ' », est de nouveau disponible.</p>' +
     button_('Voir la pièce', url, '#2f4aa0') +

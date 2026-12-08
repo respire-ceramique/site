@@ -35,7 +35,10 @@ function load() {
 }
 function save() {
   fs.mkdirSync(STATE_DIR, { recursive: true });
-  fs.writeFileSync(path.join(STATE_DIR, "state.json"), JSON.stringify(S, null, 1));
+  // écriture atomique : les tests lisent ce fichier pendant que le simulateur tourne
+  const f = path.join(STATE_DIR, "state.json"), tmp = f + "." + process.pid + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(S, null, 1));
+  fs.renameSync(tmp, f);
 }
 const now = () => new Date(Date.now() + S.offsetMs);
 
@@ -282,6 +285,8 @@ const sandbox = {
   }) },
   Utilities: {
     computeHmacSha256Signature: (v, k) => Array.from(crypto.createHmac("sha256", k).update(v).digest()),
+    computeDigest: (alg, v) => Array.from(crypto.createHash(String(alg).toLowerCase().replace("_", "")).update(String(v)).digest()).map((x) => (x > 127 ? x - 256 : x)),
+    DigestAlgorithm: { SHA_1: "SHA_1", SHA_256: "SHA_256", MD5: "MD5" }, Charset: { UTF_8: "UTF_8" },
     base64EncodeWebSafe: (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"),
     base64Encode: (b) => Buffer.from(b).toString("base64"),
     base64Decode: (s) => Array.from(Buffer.from(s, "base64")),

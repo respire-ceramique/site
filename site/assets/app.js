@@ -282,6 +282,15 @@
         if (res.ok) {
           btn.hidden = true; msg.textContent = typeof onOk === "function" ? onOk() : onOk;
           stat(action === "reserve" ? "reserve" : action === "notify" ? "alerte" : "contact", action === "contact" ? null : current);
+          // Après une réservation avec un e-mail : proposer la prochaine fournée en un clic
+          if (action === "reserve" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.contact || "").trim())) {
+            var fb = document.createElement("button"); fb.type = "button"; fb.className = "btn btn-ghost f-oui"; fb.textContent = "Me prévenir aussi de la prochaine fournée";
+            fb.onclick = function () {
+              fb.disabled = true;
+              post({ action: "fournee", email: String(data.contact).trim(), source: "reservation" }).then(function (r) { fb.replaceWith(document.createTextNode(r.ok ? " C'est noté pour la prochaine fournée !" : " " + (r.error || ""))); }, function () { fb.disabled = false; });
+            };
+            msg.appendChild(document.createElement("br")); msg.appendChild(fb);
+          }
           if (action === "reserve") {
             rememberMine(current.id, res.resa);
             current.dispo = res.dispo != null ? res.dispo : Math.max(0, dispo(current) - Number(data.nb || 1));
@@ -304,6 +313,16 @@
   }
   handle("want-form", "reserve", "Merci ! C'est noté, je vous recontacte très vite. Yara");
   handle("notify-form", "notify", function () { return "C'est noté : vous serez prévenu(e) " + libere(current) + "."; });
+  // Encart « La prochaine fournée arrive bientôt »
+  document.getElementById("fournee-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var f = ev.target, m = document.getElementById("fournee-msg"), b = f.querySelector("button");
+    b.disabled = true; m.className = "form-msg"; m.textContent = "Envoi…";
+    post({ action: "fournee", email: f.email.value, website: f.website.value, source: "encart" }).then(function (r) {
+      if (r.ok) { f.hidden = true; m.textContent = "C'est noté ! Vous recevrez un mail dès que la prochaine fournée sera en ligne."; return; }
+      m.className = "form-msg err"; m.textContent = r.error || "Une erreur est survenue."; b.disabled = false;
+    }, function () { m.className = "form-msg err"; m.textContent = "Connexion impossible : réessayez dans un instant."; b.disabled = false; });
+  });
   handle("contact-form", "contact", "Merci, votre message est bien parti ! Je vous réponds très vite. Yara");
   // Formulaire de contact (section en bas de page et lien du pied de page)
   document.querySelectorAll("[data-contact]").forEach(function (b) {

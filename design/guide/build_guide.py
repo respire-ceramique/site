@@ -241,6 +241,39 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <p>Un titre, un texte ou une <b>liste à cocher</b> (« ☑ Liste »), une couleur. 📌 épingle un post-it en haut. Sous chaque post-it : changer la couleur, ✎ modifier, <b>→✓ en faire une tâche</b>, 🗑 supprimer. Supprimé par erreur ? « Annuler » apparaît quelques secondes en bas de l'écran.</p>
 {foot()}</section>""")
 
+# Partager et Instagram, prochaine fournée
+pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Partager une pièce, et Instagram</h2>
+<p class="lead">Chaque pièce a son propre lien, qui ouvre le site directement sur elle. Partagé par message, il montre sa photo.</p>
+<div style="display:grid;grid-template-columns:1.1fr 1fr;gap:6mm;align-items:start"><div class="shot"><img src="ecrans/backoffice-insta.png"></div><div>
+<h3 style="margin-top:0">Depuis ton back-office</h3>
+<p>Dans <b>Mes pièces › En ligne</b>, menu ⋯ d'une pièce, <b>« Partager · Instagram »</b> :</p>
+<ul><li><b>Le lien de la pièce</b> : « Copier le lien », puis colle-le dans le sticker « Lien » d'une story, ou dans un message.</li>
+<li><b>L'image carrée</b> : la photo principale avec le nom, le prix et le logo. Sur ton téléphone, « Partager l'image » l'envoie directement dans Instagram ; sinon « Enregistrer l'image ».</li>
+<li><b>La légende</b> : elle reprend ton texte, avec le prix et quelques hashtags. Retouche-la, puis « Copier la légende ».</li></ul>
+<h3>Sur le site</h3>
+<p>Dans la fiche d'une pièce, le bouton <b>« Partager »</b> permet aussi aux visiteurs d'envoyer la pièce à une amie.</p></div></div>
+{foot()}</section>""")
+
+pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">La prochaine fournée</h2>
+<p class="lead">Les visiteurs laissent leur e-mail pour être prévenus. Quand tu mets de nouvelles pièces en ligne, tu leur écris en un clic.</p>
+<div style="display:grid;grid-template-columns:1.1fr 1fr;gap:6mm;align-items:start"><div class="shot"><img src="ecrans/backoffice-fournee.png"></div><div>
+<h3 style="margin-top:0">Qui s'inscrit</h3>
+<p>Sur le site, sous les pièces, l'encart <b>« La prochaine fournée arrive bientôt »</b>. Après une réservation, le client peut aussi s'inscrire d'un clic. Chaque inscrit reçoit un petit mail de bienvenue.</p>
+<h3>Annoncer la fournée</h3>
+<p>Sur « Aujourd'hui », la carte <b>La prochaine fournée</b> dit combien de personnes attendent. <b>« Annoncer la fournée »</b> : les pièces mises en ligne depuis la dernière annonce sont déjà cochées, l'objet et ton message sont pré-remplis. <b>« M'envoyer un aperçu »</b> pour voir le mail, puis <b>« Envoyer »</b> (deux clics, pour éviter les erreurs).</p>
+<div class="tip">Chacun reçoit son propre mail, avec les photos des pièces et un lien pour se désinscrire. Personne ne voit les autres adresses.</div></div></div>
+{foot()}</section>""")
+
+# Comptes
+pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Tes comptes</h2>
+<p class="lead">Menu <b>Comptes</b> : ce que tu encaisses et ce que tu dépenses, année par année.</p>
+<div class="shot"><img src="ecrans/backoffice-comptes.png"></div>
+<h3>Les ventes du site arrivent toutes seules</h3>
+<p>Chaque « C'est vendu » ou « Vendu hors site » crée une recette <b>à vérifier</b>, au prix affiché. Si tu as fait une remise, corrige le montant, puis <b>« C'est bon »</b>. Elles apparaissent aussi dans « À faire ».</p>
+<h3>Ce que tu notes toi-même</h3>
+<p><b>« + Recette »</b> : une pièce vendue ailleurs (choisis-la dans la liste, le prix se remplit) ou le total d'un marché. <b>« + Dépense »</b> : terre, émail, matériel, cuisson, emballage, stand… Clique une ligne pour la modifier ou la supprimer. <b>« Exporter (tableur) »</b> télécharge l'année pour Excel ou Numbers.</p>
+{foot()}</section>""")
+
 # Statistiques
 pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Tes statistiques</h2>
 <p class="lead">Menu <b>Statistiques</b> : ce qui se passe sur le site et ce qui se vend, sur 7 jours, 30 jours, 3 mois ou 12 mois.</p>

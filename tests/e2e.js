@@ -359,5 +359,45 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert(vs.ok && vs.lignes.some((r) => r.evt === "visite" && r.src === "instagram" && r.n >= 1) && vs.lignes.some((r) => r.evt === "piece" && r.piece === cible.id), "compteurs lus par le back-office, par jour, provenance et pièce");
   ok("relecture (corriger, écarter), registre des ventes, statistiques de visite sans donnée personnelle");
 
+  // Prochaine fournée : inscription, doublon, annonce, désinscription en un clic
+  assert((await api({ action: "fournee", email: "pas-un-mail" })).code === "champ", "fournée : e-mail invalide refusé");
+  assert((await api({ action: "fournee", email: "Zoe@Exemple.test", source: "encart" })).ok, "fournée : inscription");
+  const bienvenue = state().outbox.filter((m) => m.to === "zoe@exemple.test").length;
+  assert(bienvenue === 1 && (await api({ action: "fournee", email: "zoe@exemple.test" })).ok && state().outbox.filter((m) => m.to === "zoe@exemple.test").length === 1, "fournée : un seul mail de bienvenue, même inscrit deux fois");
+  const fn = (await rpcR("adminFournee", T2)).result;
+  assert(fn.inscrits === 1 && fn.pieces.length >= 1, "fournée : le back-office voit 1 inscrit et les pièces en ligne");
+  assert((await rpcR("adminFournee", "faux")).ok === false, "fournée : liste illisible sans la clé");
+  const idsF = fn.pieces.slice(0, 2).map((p) => p.id);
+  await rpcR("adminFourneeEnvoi", T2, { ids: idsF, objet: "Nouvelle fournée", message: "Bonjour !\nVoici les pièces.", apercu: true });
+  assert(lastMail((m) => /^\[Aperçu\] Nouvelle fournée/.test(m.subject)), "fournée : aperçu envoyé à Yara seule");
+  const envoiF = (await rpcR("adminFourneeEnvoi", T2, { ids: idsF, objet: "Nouvelle fournée", message: "Bonjour !\nVoici les pièces." })).result;
+  const annonce = lastMail((m) => m.to === "zoe@exemple.test" && m.subject === "Nouvelle fournée");
+  assert(/1 personne/.test(envoiF) && annonce && /Bonjour !<br>Voici les pièces/.test(annonce.html) && /\/p\/[a-z0-9-]+-[a-z0-9]{5}\//.test(annonce.html), "fournée : annonce envoyée, message et liens vers les pièces");
+  const desabo = (annonce.html.match(/href="([^"]*action=desabo[^"]*)"/) || [])[1].replace(/&amp;/g, "&");
+  const u = new URL(desabo);
+  const pg = await (await fetch(B + "/exec" + u.search)).text();
+  assert(/plus les annonces/.test(pg) && (await rpcR("adminFournee", T2)).result.inscrits === 0, "fournée : désinscription en un clic");
+  ok("prochaine fournée : inscription, aperçu, annonce, désinscription");
+
+  // Comptes : ventes du site reprises « à vérifier », montant ajusté, saisies à la main, suppression
+  let cpt = (await rpcR("adminComptes", T2)).result;
+  const auto = cpt.lignes.filter((l) => l.auto);
+  assert(auto.length >= 1 && auto.every((l) => l.sens === "recette" && l.statut === "a_verifier"), "comptes : chaque vente du site arrive « à vérifier »");
+  assert(!JSON.stringify(cpt).match(/@exemple|prenom/), "comptes : aucune donnée d'acheteur");
+  const ajuste = auto[0].montant + 1.5;
+  const rOk = await rpcR("adminCompteOk", T2, auto[0].id, String(ajuste).replace(".", ","));
+  assert(new RegExp("Montant corrigé : " + String(ajuste).replace(".", ",") + " €").test(rOk.result), "comptes : « C'est bon » avec le montant ajusté " + JSON.stringify(rOk) + " " + JSON.stringify(auto[0]));
+  assert((await rpcR("adminCompteSave", T2, { sens: "depense", libelle: "Terre blanche 10 kg", montant: "23,90", categorie: "Terre", date: "2026-12-10" })).ok, "comptes : dépense saisie");
+  assert((await rpcR("adminCompteSave", T2, { sens: "recette", libelle: "Marché de Noël", montant: "185", categorie: "Marché" })).ok, "comptes : total d'un marché saisi");
+  assert((await rpcR("adminCompteSave", T2, { sens: "depense", libelle: "x", montant: "0" })).ok === false, "comptes : montant nul refusé");
+  cpt = (await rpcR("adminComptes", T2)).result;
+  const terre = cpt.lignes.find((l) => l.libelle === "Terre blanche 10 kg");
+  assert(terre && terre.montant === 23.9 && terre.sens === "depense" && cpt.lignes.find((l) => l.id === auto[0].id).montant === ajuste && cpt.lignes.find((l) => l.id === auto[0].id).statut === "ok", "comptes : lignes relues avec les bons montants");
+  await rpcR("adminCompteDelete", T2, auto[0].id);
+  cpt = (await rpcR("adminComptes", T2)).result;
+  assert(!cpt.lignes.find((l) => l.id === auto[0].id) && cpt.lignes.filter((l) => l.auto).length === auto.length - 1, "comptes : une vente du site supprimée ne revient pas");
+  assert((await rpcR("adminComptes", "faux")).ok === false, "comptes : illisibles sans la clé");
+  ok("comptes : ventes du site à vérifier, montant ajusté, dépenses et marché saisis, suppression");
+
   console.log(`\n${n} vérifications réussies.`);
 })().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });

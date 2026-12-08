@@ -21,6 +21,7 @@ function doGet(e) {
     if (q.action === 'confirm') return confirmPage_(q.op, q.id, q.sig);
     if (q.action === 'correct') return correctPage_(q.id, q.sig);
     if (q.action === 'admin') return adminPage_(q.t);
+    if (q.action === 'desabo') return desaboPage_(q.id, q.sig);
     return jsonOut_({ ok: true, service: 'Respire' });
   } catch (err) {
     return page_('Oups', '<p>' + esc_(err.message) + '</p>');
@@ -34,6 +35,7 @@ function doPost(e) {
     switch (d.action) {
       case 'reserve': return jsonOut_(reserve_(d));
       case 'notify': return jsonOut_(notify_(d));
+      case 'fournee': return jsonOut_(fournee_(d));
       case 'contact': return jsonOut_(contact_(d));
       case 'rpc':
         if (!Object.prototype.hasOwnProperty.call(RPC, d.fn)) throw new Error('Action inconnue.');
@@ -58,6 +60,12 @@ function doPost(e) {
 /** Fonctions appelables depuis les pages de gestion du site (chacune vérifie jeton ou signature). */
 var RPC = {
   adminStats: function (t) { return adminStats(t); },
+  adminFournee: function (t) { return adminFournee(t); },
+  adminComptes: function (t) { return adminComptes(t); },
+  adminCompteSave: function (t, d) { return adminCompteSave(t, d); },
+  adminCompteOk: function (t, id, m) { return adminCompteOk(t, id, m); },
+  adminCompteDelete: function (t, id) { return adminCompteDelete(t, id); },
+  adminFourneeEnvoi: function (t, d) { return adminFourneeEnvoi(t, d); },
   adminData: function (t) { return adminData(t); },
   adminAction: function (t, op, id, o) { return adminAction(t, op, id, o); },
   adminPiece: function (t, id) { return adminPiece(t, id); },

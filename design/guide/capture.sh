@@ -23,6 +23,16 @@ shot backoffice 1100,1150 "$(url admin)"
 shot backoffice-todo 1100,1000 "$(url admin)&v=todo"
 shot backoffice-postit 1100,1100 "$(url admin)&v=postit"
 VTB=9000 shot backoffice-stats 1100,1500 "$(url admin)&v=stats"
+VTB=9000 shot backoffice-comptes 1100,1250 "$(url admin)&v=comptes"
+# panneaux « Partager · Instagram » et « Annoncer la fournée »
+for m in insta fournee; do
+  if [ $m = insta ]; then GO="d.querySelector('[data-view=pieces]').click();setTimeout(function(){[].slice.call(d.querySelectorAll('button')).filter(function(x){return /En ligne/.test(x.textContent)})[0].click();setTimeout(function(){d.querySelectorAll('[data-insta]')[1].click()},800)},800)"; else GO="d.querySelector('[data-fournee]').click()"; fi
+  cat > site/_g.html <<EOF
+<!DOCTYPE html><html><body style="margin:0"><iframe id="f" src="$(url admin)" style="width:1100px;height:1300px;border:0"></iframe>
+<script>document.getElementById('f').onload=function(){var d=this.contentDocument;setTimeout(function(){$GO},3000)}</script></body></html>
+EOF
+  VTB=12000 shot backoffice-$m 1100,1300 "http://localhost:8787/_g.html"
+done
 # téléphone : dans un cadre de 390 px (Chrome sans écran refuse une fenêtre aussi étroite)
 for m in "mobile:" "mobile-pieces:&v=enligne"; do
   echo '<!DOCTYPE html><html><body style="margin:0"><iframe src="'"$(url admin)${m#*:}"'" style="width:390px;height:844px;border:0"></iframe></body></html>' > site/_g.html
