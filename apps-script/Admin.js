@@ -74,7 +74,7 @@ function adminData(t) {
     return { id: p.id, titre: title_(p), type: p.type, statut: p.statut, prix: Number(p.prix) || null, dims: dimsText_(p),
       description: p.description || '', total: s.total, vendus: s.vendus, reserves: s.reserves, dispo: s.dispo,
       corriger: actionUrl_('correct', p.id), photo: thumb(p),
-      publieLe: p.publieLe ? date_(p.publieLe).getTime() : null, defauts: defauts_(p), choix: Number(p.prix) > 0 ? [] : choixPrix_(p.type) };
+      publieLe: p.publieLe ? date_(p.publieLe).getTime() : null, defauts: defauts_(p), fautes: fautes_(p), choix: Number(p.prix) > 0 ? [] : choixPrix_(p.type) };
   };
   var reservations = resas.filter(function (r) { return r.statut === 'ouverte' && byId[r.pieceId]; })
     .sort(function (a, b) { return date_(a.creeLe) - date_(b.creeLe); })
@@ -200,6 +200,8 @@ function adminAction(t, op, id, opts) {
     case 'analyse': return analyseNow_(id);
     case 'reanalyse': return reanalyse_(id);
     case 'price': return publishAtPrice_(id);
+    case 'relecture-ok': return relectureAction_(id, true);
+    case 'relecture-non': return relectureAction_(id, false);
   }
   throw new Error('Action inconnue.');
 }
@@ -306,6 +308,7 @@ function soldOffline_(pieceId) {
     if (s.dispo <= 0) throw new Error('Aucun exemplaire libre : clique plutôt « Vendue » sur la réservation concernée.');
     var vendus = s.vendus + 1;
     update_('Pieces', p, { vendus: vendus });
+    noteVente_(p, 1, 'hors-site', '');
     if (vendus >= s.total) {
       markSold_(p, 'vendue');
       try { DriveApp.getFolderById(p.dossierId).moveTo(DriveApp.getFolderById(prop_('SOLD_ID'))); } catch (e) { console.warn(e); }

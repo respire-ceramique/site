@@ -325,5 +325,34 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   await call("simMailReset");
   ok("boîte mail : clé + code, essais limités, lu/non lu synchronisés, pièce jointe, images, réponse dans le fil, archiver / corbeille");
 
+  // Relecture des textes, alertes de cohérence, statistiques et registre des ventes
+  const rpcR = async (fn, ...args) => (await (await post("/exec", { action: "rpc", fn, args })).json());
+  const enVente2 = (await call("all_", "Pieces")).filter((p) => p.statut === "publiee" && p.description);
+  const cible = enVente2[0], extrait = cible.description.split(" ").slice(0, 2).join(" ");
+  await call("receiveRelecture_", [{ id: cible.id, champ: "description", avant: extrait, apres: extrait + " (corrigé)", raison: "test" }, { id: cible.id, champ: "description", avant: "texte absent", apres: "x" }],
+    [{ id: cible.id, message: "Deux pièces sur la photo, un seul exemplaire : prix pour une ou pour deux ?" }]);
+  let dd = (await rpcR("adminData", T2)).result, pc = dd.enLigne.find((p) => p.id === cible.id);
+  assert(pc.fautes.length === 2 && pc.fautes[0].alerte && pc.fautes[1].apres === extrait + " (corrigé)", "relecture : une alerte et une correction (l'extrait introuvable est écarté)");
+  const okR = (await rpcR("adminAction", T2, "relecture-ok", pc.fautes[1].cle)).result;
+  assert(/Corrigé/.test(okR) && (await call("get_", "Pieces", cible.id)).description.startsWith(extrait + " (corrigé)"), "« Appliquer » corrige le texte en ligne");
+  assert(!(await rpcR("adminAction", T2, "relecture-ok", pc.fautes[1].cle)).ok, "une correction déjà faite ne s'applique pas deux fois");
+  await rpcR("adminAction", T2, "relecture-non", pc.fautes[0].cle);
+  dd = (await rpcR("adminData", T2)).result; pc = dd.enLigne.find((p) => p.id === cible.id);
+  assert(!pc.fautes.length, "« C'est voulu » fait taire l'alerte");
+  await call("receiveRelecture_", [], [{ id: cible.id, message: "Deux pièces sur la photo, un seul exemplaire : prix pour une ou pour deux ?" }]);
+  assert(!(await rpcR("adminData", T2)).result.enLigne.find((p) => p.id === cible.id).fautes.length, "une alerte écartée ne revient pas à la relecture suivante");
+  assert((await rpcR("adminData", "faux")).ok === false && (await rpcR("adminStats", "faux")).ok === false, "statistiques refusées sans la clé");
+  const avantV = (await rpcR("adminStats", T2)).result.ventes.length;
+  await call("soldOffline_", cible.id);
+  const stv = (await rpcR("adminStats", T2)).result;
+  assert(stv.ventes.length === avantV + 1 && stv.ventes.at(-1).canal === "hors-site" && stv.ventes.at(-1).prix === Number(cible.prix), "vente hors site inscrite au registre, avec son prix");
+  assert(!JSON.stringify(stv).match(/@|prenom|contact/), "les statistiques ne contiennent aucune donnée d'acheteur");
+  assert((await mp("/stat", { e: "visite", s: "instagram", a: "mobile" })).j.ok && (await mp("/stat", { e: "piece", p: cible.id, s: "instagram", a: "mobile" })).j.ok, "compteurs de visite reçus");
+  assert((await mp("/stat", { e: "pirate" })).status === 400, "événement inconnu refusé");
+  assert((await mp("/stats", { t: "faux" })).status === 401, "compteurs illisibles sans la clé du back-office");
+  const vs = (await mp("/stats", { t: T2 })).j;
+  assert(vs.ok && vs.lignes.some((r) => r.evt === "visite" && r.src === "instagram" && r.n >= 1) && vs.lignes.some((r) => r.evt === "piece" && r.piece === cible.id), "compteurs lus par le back-office, par jour, provenance et pièce");
+  ok("relecture (corriger, écarter), registre des ventes, statistiques de visite sans donnée personnelle");
+
   console.log(`\n${n} vérifications réussies.`);
 })().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });

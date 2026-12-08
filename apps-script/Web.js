@@ -45,7 +45,8 @@ function doPost(e) {
       case 'file': return jsonOut_(Object.assign({ ok: true }, fileData_(d.id)));
       case 'chunk': return jsonOut_(Object.assign({ ok: true }, fileChunk_(d.id, d.start)));
       case 'analysis': return jsonOut_({ ok: true, stored: receiveAnalysis_(d.id, d.result || {}) });
-      case 'catalogue': return jsonOut_({ ok: true, pieces: catalogue_() });
+      case 'catalogue': migrations_(); return jsonOut_({ ok: true, pieces: catalogue_() });
+      case 'relecture': return jsonOut_({ ok: true, stored: receiveRelecture_(d.suggestions, d.alertes) });
     }
     return jsonOut_({ ok: false, error: 'Action inconnue.' });
   } catch (err) {
@@ -56,6 +57,7 @@ function doPost(e) {
 
 /** Fonctions appelables depuis les pages de gestion du site (chacune vérifie jeton ou signature). */
 var RPC = {
+  adminStats: function (t) { return adminStats(t); },
   adminData: function (t) { return adminData(t); },
   adminAction: function (t, op, id, o) { return adminAction(t, op, id, o); },
   adminPiece: function (t, id) { return adminPiece(t, id); },

@@ -14,7 +14,7 @@
     jour: '<path d="M3 11 12 4l9 7v9H5z"/>', resa: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
     valider: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
     pieces: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
-    depots: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>', guide: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/>',
+    depots: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>', stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', guide: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/>',
     todo: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>', postit: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/>',
     plus: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
     site: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
@@ -243,7 +243,7 @@
   function drawNav() {
     var items = [
       ["jour", "Aujourd'hui", ""], ["resa", "Réservations", D.reservations.length, true], ["mails", "Mails", nonLus(), true],
-      ["pieces", "Mes pièces", D.aValider.length, true], null, ["todo", "Todo", todoCompte().retard || todoCompte().ouvertes, todoCompte().retard > 0], ["postit", "Post-it", notes("postit").length], null, ["guide", "Mode d'emploi", ""]
+      ["pieces", "Mes pièces", D.aValider.length, true], null, ["todo", "Todo", todoCompte().retard || todoCompte().ouvertes, todoCompte().retard > 0], ["postit", "Post-it", notes("postit").length], ["stats", "Statistiques", ""], null, ["guide", "Mode d'emploi", ""]
     ];
     $("nav").innerHTML = items.map(function (x) {
       if (!x) return "<hr>";
@@ -251,7 +251,7 @@
         (x[2] ? '<span class="n' + (x[3] ? "" : " soft") + '">' + x[2] + "</span>" : "") + "</button>";
     }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener" title="Voir le site">' + svg("site") + '<span class="lbl">Voir le site</span></a>';
     // téléphone : barre d'onglets en bas, comme une appli ; le reste dans « Plus »
-    var tc = todoCompte(), plusVues = ["mails", "postit", "guide"], nm = nonLus();
+    var tc = todoCompte(), plusVues = ["mails", "postit", "stats", "guide"], nm = nonLus();
     var tabs = [["jour", "Aujourd'hui", 0], ["resa", "Réservations", D.reservations.length], ["pieces", "Mes pièces", D.aValider.length], ["todo", "Todo", tc.retard, true]];
     $("tabbar").innerHTML = tabs.map(function (x) {
       return '<button type="button" data-view="' + x[0] + '" class="' + (view === x[0] ? "on" : "") + '"' + (view === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[0]) + "<span>" + e(x[1]) + "</span>" + (x[2] ? '<b class="' + (x[3] ? "late" : "") + '">' + x[2] + "</b>" : "") + "</button>";
@@ -289,14 +289,20 @@
   /* ---------- Écrans ---------- */
   function vJour() {
     var now = new Date(D.maintenant), n = D.reservations.length, v = D.aValider.length;
-    var aVoir = D.enLigne.filter(function (p) { return defauts(p).length; }), nv = aVoir.length;
-    var sous = "Bonjour Yara" + (n || v || nv ? " · " + [n ? n + " réservation" + (n > 1 ? "s" : "") : "", v ? v + " pièce" + (v > 1 ? "s" : "") + " à valider" : "", nv ? nv + " pièce" + (nv > 1 ? "s" : "") + " à compléter" : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " et $1") : " · rien d'urgent, tout est à jour");
+    var aVoir = D.enLigne.filter(function (p) { return defauts(p).length || (p.fautes || []).length; }), nv = aVoir.length;
+    var sous = "Bonjour Yara" + (n || v || nv ? " · " + [n ? n + " réservation" + (n > 1 ? "s" : "") : "", v ? v + " pièce" + (v > 1 ? "s" : "") + " à valider" : "", nv ? nv + " pièce" + (nv > 1 ? "s" : "") + " en ligne à revoir" : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " et $1") : " · rien d'urgent, tout est à jour");
     var vieilles = D.reservations.filter(function (r) { return r.jours >= 7; }), recentes = D.reservations.filter(function (r) { return r.jours < 7; });
     var todo = "";
     if (vieilles.length) todo += '<div class="lab late">En attente depuis longtemps · ' + vieilles.length + "</div>" + vieilles.map(resaLine).join("");
     if (recentes.length) todo += '<div class="lab">Réservations récentes · ' + recentes.length + "</div>" + recentes.map(resaLine).join("");
-    if (aVoir.length) todo += '<div class="lab late">En ligne, à compléter · ' + aVoir.length + "</div>" + aVoir.map(function (p) {
-      return '<div class="ln">' + photo(p) + '<div class="txt"><div class="t1">' + e(p.titre) + '</div><div class="t2 warn2">' + e(defauts(p).join(" · ")) + "</div></div>" + edit(p, "Corriger") + "</div>";
+    if (aVoir.length) todo += '<div class="lab late">En ligne, à revoir · ' + aVoir.length + "</div>" + aVoir.map(function (p) {
+      var d = defauts(p);
+      return '<div class="ln">' + photo(p) + '<div class="txt"><div class="t1">' + e(p.titre) + "</div>" + (d.length ? '<div class="t2 warn2">' + e(d.join(" · ")) + "</div>" : "") +
+        (p.fautes || []).map(function (f) {
+          if (f.alerte) return '<div class="faute"><span class="warn2">' + e(f.alerte) + '</span><div class="acts2">' + btn("relecture-non", f.cle, "C'est voulu", "b2", "ne plus le signaler") + "</div></div>";
+          return '<div class="faute"><span class="q">' + (f.champ === "nom" ? "Titre" : "Texte") + " :</span> <del>" + e(f.avant) + "</del> → <ins>" + e(f.apres) + "</ins>" + (f.raison ? ' <span class="q">(' + e(f.raison) + ")</span>" : "") +
+            '<div class="acts2">' + btn("relecture-ok", f.cle, "Appliquer", "b1", "corriger le texte en ligne") + btn("relecture-non", f.cle, "Ignorer", "b2", "ne plus le proposer") + "</div></div>";
+        }).join("") + "</div>" + (d.length || (p.fautes || []).some(function (f) { return f.alerte; }) ? edit(p, "Corriger") : "") + "</div>";
     }).join("");
     if (v) todo += '<div class="lab">À valider · ' + v + "</div>" + D.aValider.slice(0, 5).map(validerLine).join("") + (v > 5 ? '<p><button class="lnk b2" data-view="valider">Voir les ' + v + " pièces à valider</button></p>" : "");
     var dep = D.enCours.length ? D.enCours.map(depLine).join("") : '<p class="empty">Aucun dépôt en cours.</p>';
@@ -350,7 +356,7 @@
         '<span class="tag t-' + p.statut + '">' + LIB[p.statut] + "</span></div>" +
         '<div class="tb"><h3>' + e(p.titre) + '</h3><div class="meta">' + (p.prix ? "<b>" + p.prix + " €</b> · " : "") + e(p.dims) + "</div>" +
         (stockTxt ? '<div class="meta">' + e(stockTxt) + "</div>" : "") +
-        defauts(p).map(function (a) { return '<div class="alerte">' + e(a) + "</div>"; }).join("") +
+        defauts(p).concat((p.fautes || []).length ? ["Faute possible dans le texte (voir « Aujourd'hui »)"] : []).map(function (a) { return '<div class="alerte">' + e(a) + "</div>"; }).join("") +
         '<div class="acts2">' + edit(p) +
         '<details class="more"><summary aria-label="Autres actions pour ' + e(p.titre) + '">⋯</summary><div class="menu">' +
         (on && p.dispo > 0 ? btn("offline", p.id, p.total > 1 ? "Vendu hors site (1 ex.)" : "Vendu hors site", "") : "") +
@@ -364,7 +370,7 @@
     var types = Object.keys(counts).sort();
     if (typeF !== "tout" && !counts[typeF]) typeF = "tout";
     var liste = parStatut.filter(function (p) { return typeF === "tout" || tp(p) === typeF; });
-    var pluriel = function (t) { var w = t.charAt(0).toUpperCase() + t.slice(1); return /[sx]$/.test(w) ? w : w + "s"; };
+    var pluriel = function (t) { if (t === "deco") return "Décos"; var w = t.charAt(0).toUpperCase() + t.slice(1); return /[sx]$/.test(w) ? w : w + "s"; };
     var typeHtml = types.length < 2 ? "" : '<label class="fstatut' + (typeF !== "tout" ? " on" : "") + '"><span class="sr">Type de pièce</span><select id="ftype">' +
       [["tout", "Tous les types", parStatut.length]].concat(types.map(function (t) { return [t, pluriel(t), counts[t]]; })).map(function (x) {
         return '<option value="' + e(x[0]) + '"' + (typeF === x[0] ? " selected" : "") + ">" + e(x[1]) + " (" + x[2] + ")</option>";
@@ -416,16 +422,140 @@
   function draw() {
     if (view === "valider" || view === "depots" || view === "enligne") { piecesTab = view; view = "pieces"; }
     drawNav();
-    var V = { mails: vMails, jour: vJour, resa: vResa, pieces: vPieces, guide: vGuide, recherche: vRecherche, todo: vTodo, postit: vPostit };
+    var V = { mails: vMails, jour: vJour, resa: vResa, pieces: vPieces, guide: vGuide, recherche: vRecherche, todo: vTodo, postit: vPostit, stats: vStats };
     var html;
     try { html = (V[view] || vJour)(); } catch (er) {  // un écran en panne ne bloque pas tout l'atelier
       if (window.console) console.error(er);
       html = hello("Oups", "") + '<section class="card"><p class="empty">Cet écran n\'a pas pu s\'afficher (' + e(er.message) + '). Les autres onglets marchent.</p></section>';
     }
     $("m").innerHTML = html;
-    document.title = "Respire · " + ({ jour: "aujourd'hui", resa: "réservations", valider: "à valider", pieces: "mes pièces", depots: "dépôts", guide: "mode d'emploi", recherche: "recherche", todo: "todo", postit: "post-it", mails: "mails" }[view] || "back-office");
+    document.title = "Respire · " + ({ jour: "aujourd'hui", resa: "réservations", valider: "à valider", pieces: "mes pièces", depots: "dépôts", guide: "mode d'emploi", recherche: "recherche", todo: "todo", postit: "post-it", mails: "mails", stats: "statistiques" }[view] || "back-office");
   }
-  function go(v) { if (v === "mails" && D) chargerMails(mailsDossier); view = v; if (v !== "guide") guideCible = ""; if (v !== "recherche") { query = ""; $("q").value = ""; } closePanel(); draw(); window.scrollTo(0, 0); }
+  function go(v) { if (v === "mails" && D) chargerMails(mailsDossier); if (v === "stats") chargerStats(); view = v; if (v !== "guide") guideCible = ""; if (v !== "recherche") { query = ""; $("q").value = ""; } closePanel(); draw(); window.scrollTo(0, 0); }
+
+  /* ---------- Statistiques : visites (service Cloudflare, compteurs anonymes) + ventes (registre) ---------- */
+  var ST = null, VS = null, stPeriode = 30, stErr = "", stCharge = false;
+  var SRC_LIB = [["instagram", "Instagram", "#e0508f"], ["google", "Google", "#2442ce"], ["direct", "Direct", "#d99a00"], ["autre", "Autres sites", "#3aa37a"]];
+  function chargerStats() {
+    stErr = "";
+    run("adminStats", [T], function (r) { ST = r; if (view === "stats") draw(); }, function (er) { stErr = er.message; if (view === "stats") draw(); });
+    if (!mailBranche()) { VS = { lignes: [] }; return; }
+    fetch(window.RESPIRE.mail + "/stats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: T, jours: 400 }) })
+      .then(function (r) { return r.json(); }).then(function (r) { VS = r.ok ? r : { lignes: [], err: r.error }; if (view === "stats") draw(); }, function () { VS = { lignes: [], err: "Service des visites injoignable." }; if (view === "stats") draw(); });
+  }
+  function jourISO(t) { return new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); }
+  function euros(n) { return Math.round(n).toLocaleString("fr-FR") + " €"; }
+  function evol(a, b) { if (!b) return ""; var d = Math.round((a - b) / b * 100); return '<i class="' + (d >= 0 ? "up" : "down") + '">' + (d >= 0 ? "+" : "") + d + " %</i>"; }
+  function vStats() {
+    if (!ST && !stErr && !stCharge) { stCharge = true; chargerStats(); }
+    if (!ST || !VS) return hello("Statistiques", "Chargement…") + (stErr ? '<section class="card"><p class="empty">' + e(stErr) + "</p></section>" : "");
+    var now = ST.maintenant, N = stPeriode, debut = jourISO(now - (N - 1) * 864e5), avant = jourISO(now - (2 * N - 1) * 864e5);
+    var L = VS.lignes || [], dans = L.filter(function (r) { return r.jour >= debut; }), prec = L.filter(function (r) { return r.jour >= avant && r.jour < debut; });
+    var somme = function (rs, ev) { return rs.reduce(function (n, r) { return n + (r.evt === ev ? r.n : 0); }, 0); };
+    var vSt = ST.ventes.filter(function (v) { return v.le && v.le >= now - N * 864e5; }), vPr = ST.ventes.filter(function (v) { return v.le && v.le >= now - 2 * N * 864e5 && v.le < now - N * 864e5; });
+    var ca = function (vs) { return vs.reduce(function (n, v) { return n + v.nb * v.prix; }, 0); }, nbv = function (vs) { return vs.reduce(function (n, v) { return n + v.nb; }, 0); };
+    var resaP = ST.resas.filter(function (r) { return r.creeLe && r.creeLe >= now - N * 864e5; });
+    var premier = L.length ? L[0].jour : null;
+    var tiles = [["Visites", somme(dans, "visite"), evol(somme(dans, "visite"), somme(prec, "visite"))], ["Pièces regardées", somme(dans, "piece"), evol(somme(dans, "piece"), somme(prec, "piece"))],
+      ["« Je la veux »", somme(dans, "veux"), ""], ["Réservations", resaP.length, ""], ["Exemplaires vendus", nbv(vSt), evol(nbv(vSt), nbv(vPr))], ["Chiffre d'affaires", euros(ca(vSt)), evol(ca(vSt), ca(vPr))]];
+    var h = hello("Statistiques", "Ce qui se passe sur le site et ce qui se vend.") +
+      '<div class="stper" role="group" aria-label="Période">' + [[7, "7 jours"], [30, "30 jours"], [90, "3 mois"], [365, "12 mois"]].map(function (x) { return '<button type="button" data-stper="' + x[0] + '" class="' + (N === x[0] ? "on" : "") + '">' + x[1] + "</button>"; }).join("") +
+      (premier ? '<span class="q">Visites comptées depuis le ' + fmtD(premier, { day: "numeric", month: "long", year: "numeric" }) + "</span>" : '<span class="q">Les visites sont comptées à partir d\'aujourd\'hui.</span>') + "</div>" +
+      '<div class="kpis">' + tiles.map(function (t) { return '<div class="kpi"><span>' + e(t[0]) + "</span><b>" + e(t[1]) + "</b>" + t[2] + "</div>"; }).join("") + "</div>" +
+      '<div class="cards"><div class="col">' + carteVisites(dans, debut, N) + carteEntonnoir(dans, resaP, vSt) + carteTop(dans) + '</div><div class="col">' + carteCA(now) + carteSources(dans) + carteTypes() + carteResas() + "</div></div>";
+    if (VS.err) h += '<p class="q">' + e(VS.err) + "</p>";
+    return h;
+  }
+  // Visites par jour (ou par semaine au-delà de 3 mois), empilées par provenance
+  function carteVisites(rs, debut, N) {
+    var pas = N > 90 ? 7 : 1, nb = Math.ceil(N / pas), t0 = parseISO(debut).getTime(), seaux = [];
+    for (var i = 0; i < nb; i++) seaux.push({ t: t0 + i * pas * 864e5, s: { instagram: 0, google: 0, direct: 0, autre: 0 }, n: 0 });
+    rs.forEach(function (r) { if (r.evt !== "visite") return; var k = Math.floor(dayDiff(r.jour, debut) / pas); if (seaux[k]) { seaux[k].s[r.src] = (seaux[k].s[r.src] || 0) + r.n; seaux[k].n += r.n; } });
+    var max = Math.max(1, Math.max.apply(null, seaux.map(function (b) { return b.n; }))), W = 640, H = 180, bw = W / nb, g = Math.min(2, bw * 0.2);
+    var bars = seaux.map(function (b, i) {
+      var y = H, d = new Date(b.t), lab = d.toLocaleDateString("fr-FR", { weekday: pas === 1 ? "short" : undefined, day: "numeric", month: "short" });
+      var segs = SRC_LIB.map(function (sx) { var v = b.s[sx[0]], hh = v / max * (H - 8); if (!v) return ""; y -= hh; return '<rect x="' + (i * bw + g / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + Math.max(1, bw - g).toFixed(1) + '" height="' + Math.max(0, hh - 1).toFixed(1) + '" rx="2" fill="' + sx[2] + '"/>'; }).join("");
+      var tip = (pas === 1 ? lab : "semaine du " + lab) + " : " + b.n + " visite" + (b.n > 1 ? "s" : "") + (b.n ? " (" + SRC_LIB.filter(function (sx) { return b.s[sx[0]]; }).map(function (sx) { return sx[1] + " " + b.s[sx[0]]; }).join(", ") + ")" : "");
+      return '<g class="hov"><title>' + e(tip) + '</title><rect x="' + (i * bw) + '" y="0" width="' + bw + '" height="' + H + '" fill="transparent"/>' + segs + "</g>";
+    }).join("");
+    var axe = [0, Math.floor(nb / 2), nb - 1].map(function (i) { var d = new Date(seaux[i].t); return '<text x="' + (i * bw + bw / 2) + '" y="' + (H + 16) + '" text-anchor="' + (i === 0 ? "start" : i === nb - 1 ? "end" : "middle") + '">' + d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + "</text>"; }).join("");
+    return '<section class="card"><div class="card-h"><h2>Visites<span class="sub">par ' + (pas === 1 ? "jour" : "semaine") + ", selon d'où elles viennent</span></h2></div>" + legende() +
+      '<svg class="ch" viewBox="0 0 ' + W + " " + (H + 22) + '" role="img" aria-label="Visites par jour, par provenance"><line x1="0" x2="' + W + '" y1="' + H + '" y2="' + H + '" class="ax"/><text x="0" y="10" class="mx">' + max + "</text>" + bars + axe + "</svg></section>";
+  }
+  function legende() { return '<div class="leg">' + SRC_LIB.map(function (sx) { return '<span><i style="background:' + sx[2] + '"></i>' + sx[1] + "</span>"; }).join("") + "</div>"; }
+  // Du regard à la vente : chaque étape, sa largeur relative à la première, et la part qui continue
+  function carteEntonnoir(rs, resaP, vSt) {
+    var som = function (ev) { return rs.reduce(function (n, r) { return n + (r.evt === ev ? r.n : 0); }, 0); };
+    var et = [["Visites", som("visite")], ["Ont ouvert une pièce", som("piece")], ["Ont cliqué « Je la veux »", som("veux")], ["Ont réservé", resaP.length], ["Ventes (site et hors site)", vSt.length]];
+    var max = Math.max(1, et[0][1]);
+    return '<section class="card"><div class="card-h"><h2>Du regard à la vente<span class="sub">sur la période</span></h2></div><div class="funnel">' + et.map(function (x, i) {
+      var pc = i && et[i - 1][1] && x[1] <= et[i - 1][1] ? Math.round(x[1] / et[i - 1][1] * 100) + " % de l'étape d'avant" : "";
+      return '<div class="fn"><div class="fl"><b>' + x[1] + "</b> " + e(x[0]) + (pc ? ' <span class="q">· ' + pc + "</span>" : "") + '</div><div class="fb"><i style="width:' + Math.max(0.6, x[1] / max * 100).toFixed(1) + '%"></i></div></div>';
+    }).join("") + '</div><p class="q">Les réservations et ventes comptent aussi les clients venus par Instagram ou en direct.</p></section>';
+  }
+  // Chiffre d'affaires des 12 derniers mois
+  function carteCA(now) {
+    var d = new Date(now), mois = [];
+    for (var i = 11; i >= 0; i--) { var m = new Date(d.getFullYear(), d.getMonth() - i, 1); mois.push({ y: m.getFullYear(), m: m.getMonth(), ca: 0, nb: 0 }); }
+    ST.ventes.forEach(function (v) { if (!v.le) return; var x = new Date(v.le); mois.forEach(function (m) { if (m.y === x.getFullYear() && m.m === x.getMonth()) { m.ca += v.nb * v.prix; m.nb += v.nb; } }); });
+    var max = Math.max(1, Math.max.apply(null, mois.map(function (m) { return m.ca; }))), W = 640, H = 160, bw = W / 12, an = mois.filter(function (m) { return m.y === d.getFullYear(); }).reduce(function (n, m) { return n + m.ca; }, 0);
+    var MC = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+    var bars = mois.map(function (m, i) {
+      var hh = m.ca / max * (H - 20), x = i * bw + 6, last = i === 11;
+      return '<g class="hov"><title>' + e(MC[m.m] + " " + m.y + " : " + euros(m.ca) + " · " + m.nb + " exemplaire" + (m.nb > 1 ? "s" : "")) + '</title><rect x="' + (i * bw) + '" y="0" width="' + bw + '" height="' + H + '" fill="transparent"/>' +
+        (m.ca ? '<rect x="' + x + '" y="' + (H - hh) + '" width="' + (bw - 12) + '" height="' + hh + '" rx="3" fill="' + (last ? "#2442ce" : "#9aa8e8") + '"/>' : "") +
+        ((m.ca === max && m.ca) || (last && m.ca) ? '<text x="' + (x + (bw - 12) / 2) + '" y="' + (H - hh - 5) + '" text-anchor="middle" class="vl">' + euros(m.ca) + "</text>" : "") +
+        '<text x="' + (i * bw + bw / 2) + '" y="' + (H + 16) + '" text-anchor="middle">' + MC[m.m] + "</text></g>";
+    }).join("");
+    return '<section class="card"><div class="card-h"><h2>Chiffre d\'affaires<span class="sub">par mois · ' + euros(an) + " depuis janvier</span></h2></div>" +
+      '<svg class="ch" viewBox="0 0 ' + W + " " + (H + 22) + '" role="img" aria-label="Chiffre d\'affaires par mois"><line x1="0" x2="' + W + '" y1="' + H + '" y2="' + H + '" class="ax"/>' + bars + "</svg>" +
+      '<p class="q">Ventes notées par « C\'est vendu » et « Vendu hors site », au prix affiché.</p></section>';
+  }
+  function carteSources(rs) {
+    var parSrc = {}, parApp = { mobile: 0, ordi: 0 }, tot = 0;
+    rs.forEach(function (r) { if (r.evt !== "visite") return; parSrc[r.src] = (parSrc[r.src] || 0) + r.n; parApp[r.app] = (parApp[r.app] || 0) + r.n; tot += r.n; });
+    if (!tot) return '<section class="card"><h2>D\'où viennent les visiteurs</h2><p class="empty">Pas encore de visite comptée sur la période.</p></section>';
+    var barre = function (parts) { return '<div class="part">' + parts.map(function (p) { return p[1] ? '<i style="flex:' + p[1] + ";background:" + p[2] + '" title="' + e(p[0] + " : " + Math.round(p[1] / tot * 100) + " %") + '"></i>' : ""; }).join("") + "</div>"; };
+    var lignes = function (parts) { return '<div class="partl">' + parts.map(function (p) { return '<span><i style="background:' + p[2] + '"></i>' + e(p[0]) + " <b>" + Math.round(p[1] / tot * 100) + " %</b></span>"; }).join("") + "</div>"; };
+    var src = SRC_LIB.map(function (sx) { return [sx[1], parSrc[sx[0]] || 0, sx[2]]; }), app = [["Téléphone", parApp.mobile, "#2442ce"], ["Ordinateur", parApp.ordi, "#d99a00"]];
+    return '<section class="card"><h2>D\'où viennent les visiteurs</h2>' + barre(src) + lignes(src) + '<div class="lab">Sur quel appareil</div>' + barre(app) + lignes(app) + "</section>";
+  }
+  // Les pièces les plus regardées, avec les clics « Je la veux »
+  function carteTop(rs) {
+    var vues = {}, veux = {};
+    rs.forEach(function (r) { if (!r.piece) return; if (r.evt === "piece") vues[r.piece] = (vues[r.piece] || 0) + r.n; if (r.evt === "veux") veux[r.piece] = (veux[r.piece] || 0) + r.n; });
+    var noms = {}; ST.pieces.forEach(function (p) { noms[p.id] = p; });
+    var top = Object.keys(vues).filter(function (id) { return noms[id]; }).sort(function (a, b) { return vues[b] - vues[a]; }).slice(0, 8);
+    if (!top.length) return '<section class="card"><h2>Les pièces les plus regardées</h2><p class="empty">Rien encore sur la période.</p></section>';
+    var max = vues[top[0]];
+    return '<section class="card"><div class="card-h"><h2>Les pièces les plus regardées<span class="sub">ouvertures · « Je la veux »</span></h2></div>' + top.map(function (id) {
+      var p = noms[id];
+      return '<div class="tp">' + (VIGN[id] ? '<img src="' + VIGN[id] + '" alt="">' : "<span></span>") + '<div class="tpx"><div class="t1">' + e(p.titre) + (p.statut === "vendue" ? ' <span class="pill">vendue</span>' : "") + '</div><div class="fb"><i style="width:' + (vues[id] / max * 100).toFixed(1) + '%"></i></div></div><b>' + vues[id] + '</b><span class="q">' + (veux[id] || 0) + "</span></div>";
+    }).join("") + "</section>";
+  }
+  // Ce qui se vend : par type, exemplaires vendus sur mis en ligne, et délai moyen avant la première vente
+  function carteTypes() {
+    var T2 = {};
+    ST.pieces.forEach(function (p) { var t = T2[p.type] = T2[p.type] || { total: 0, vendus: 0, delais: [] }; t.total += p.total; t.vendus += Math.min(p.vendus, p.total); });
+    var prem = {}; ST.ventes.forEach(function (v) { if (v.le && (!prem[v.pieceId] || v.le < prem[v.pieceId])) prem[v.pieceId] = v.le; });
+    ST.pieces.forEach(function (p) { if (prem[p.id] && p.publieLe && T2[p.type]) T2[p.type].delais.push((prem[p.id] - p.publieLe) / 864e5); });
+    var types = Object.keys(T2).sort(function (a, b) { return T2[b].total - T2[a].total; });
+    if (!types.length) return "";
+    var piv = function (t) { if (t === "deco") return "Décos"; var w = t.charAt(0).toUpperCase() + t.slice(1); return /[sx]$/.test(w) ? w : w + "s"; };
+    return '<section class="card"><div class="card-h"><h2>Ce qui se vend<span class="sub">exemplaires vendus sur mis en ligne</span></h2></div>' + types.map(function (t) {
+      var x = T2[t], dl = x.delais.length ? Math.max(0, Math.round(x.delais.reduce(function (a, b) { return a + b; }, 0) / x.delais.length)) : null;
+      return '<div class="tp ty"><div class="tpx"><div class="t1">' + e(piv(t)) + '</div><div class="fb vend"><i style="width:' + (x.total ? x.vendus / x.total * 100 : 0).toFixed(1) + '%"></i></div></div><b>' + x.vendus + " / " + x.total + '</b><span class="q">' + (dl != null ? "vendu en " + dl + " j" : "") + "</span></div>";
+    }).join("") + '<p class="q">« vendu en » : temps moyen entre la mise en ligne et la première vente.</p></section>';
+  }
+  function carteResas() {
+    var c = { vendue: 0, annulee: 0, ouverte: 0 }, dl = [];
+    ST.resas.forEach(function (r) { c[r.statut] = (c[r.statut] || 0) + 1; if (r.statut === "vendue" && r.closLe && r.creeLe) dl.push((r.closLe - r.creeLe) / 864e5); });
+    var tot = c.vendue + c.annulee + c.ouverte; if (!tot) return "";
+    var parts = [["Devenues des ventes", c.vendue, "#2442ce"], ["Annulées", c.annulee, "#e0508f"], ["En cours", c.ouverte, "#d99a00"]];
+    return '<section class="card"><h2>Que deviennent les réservations</h2><div class="part">' + parts.map(function (p) { return p[1] ? '<i style="flex:' + p[1] + ";background:" + p[2] + '"></i>' : ""; }).join("") + "</div>" +
+      '<div class="partl">' + parts.map(function (p) { return '<span><i style="background:' + p[2] + '"></i>' + e(p[0]) + " <b>" + p[1] + "</b></span>"; }).join("") + "</div>" +
+      (dl.length ? '<p class="q">Entre la réservation et la vente : ' + Math.round(dl.reduce(function (a, b) { return a + b; }, 0) / dl.length * 10) / 10 + " jours en moyenne. " + (ST.alertes ? ST.alertes + " personne" + (ST.alertes > 1 ? "s attendent" : " attend") + " qu'une pièce réservée se libère." : "") + "</p>" : "") + "</section>";
+  }
 
   /* ---------- Todo et Post-it (repris de l'appli Pilotage, enregistrés dans le registre) ---------- */
   var TSTAT = ["À faire", "En cours", "Terminé"], PRIO = ["Haute", "Moyenne", "Basse"];
@@ -856,6 +986,7 @@
       }
       return;
     }
+    var sp = t.closest("[data-stper]"); if (sp) { stPeriode = Number(sp.dataset.stper); draw(); return; }
     var vw = t.closest("[data-view]"); if (vw) { ev.preventDefault(); go(vw.dataset.view); return; }
     var fl = t.closest("[data-filtre]"); if (fl) { filtre = fl.dataset.filtre; draw(); return; }
     var cp = t.closest("[data-copy]");
@@ -908,7 +1039,7 @@
       b.classList.add("sure"); b.textContent = "Confirmer : " + (b.dataset.confirm || b.dataset.label); return;
     }
     b.disabled = true; b.textContent = "…";
-    var nt = document.querySelector('[data-notify="' + b.dataset.id + '"]');
+    var nt = document.querySelector('[data-notify="' + CSS.escape(b.dataset.id) + '"]');
     run("adminAction", [T, b.dataset.op, b.dataset.id, { notify: !!(nt && nt.checked) }], function (m) { toast(m); load(); }, function (er) { toast(er.message, true); load(); });
   });
   if (!T) { $("splash-msg").innerHTML = "Ouvre le back-office depuis le lien « Ouvrir le back-office Respire », en bas d'un mail Respire."; }

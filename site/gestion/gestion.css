@@ -471,3 +471,42 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 .save a.go { background: var(--b); color: #fff; }
 @media (max-width: 760px) { .mtools { padding-left: 6px; } .ptabs .mtools button { padding: 7px 9px; } .mhtml { height: 50vh; } }
 .tile .ph0 .nophoto { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #b3261e; font-weight: 700; font-size: 15px; line-height: 1.4; }
+.faute { font-size: 14px; margin-top: 8px; line-height: 1.5; }
+.faute del { color: #b3261e; text-decoration-thickness: 1.5px; }
+.faute ins { color: #1d6b3a; text-decoration: none; font-weight: 600; background: #e3f3e8; padding: 0 3px; }
+.faute .acts2 { margin-top: 6px; }
+/* Statistiques */
+.stper { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 14px; }
+.stper button { font: inherit; font-size: 14px; padding: 7px 14px; background: #fff; color: var(--b); border: 2px solid var(--b); cursor: pointer; font-weight: 600; }
+.stper button.on { background: var(--b); color: #fff; }
+.stper .q { margin-left: 6px; }
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.kpi { background: #fff; padding: 14px 16px; }
+.kpi span { display: block; font-size: 13px; color: var(--g); }
+.kpi b { display: block; font-size: 28px; font-weight: 800; color: var(--b); margin-top: 2px; }
+.kpi i { font-style: normal; font-size: 12.5px; font-weight: 700; }
+.kpi i.up { color: #1d6b3a; } .kpi i.down { color: #b3261e; }
+.ch { width: 100%; height: auto; display: block; margin-top: 10px; overflow: visible; }
+.ch text { font-size: 11.5px; fill: var(--g); }
+.ch text.vl { fill: var(--i); font-weight: 700; }
+.ch text.mx { fill: var(--g); }
+.ch .ax { stroke: var(--line); }
+.ch .hov:hover rect[fill]:not([fill="transparent"]) { opacity: .8; }
+.leg, .partl { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--i); margin-top: 6px; }
+.leg i, .partl i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.funnel { margin-top: 8px; }
+.fn { margin: 10px 0; }
+.fl { font-size: 14px; color: var(--i); margin-bottom: 4px; }
+.fl b { font-size: 16px; color: var(--b); }
+.fb { background: var(--c); height: 12px; border-radius: 3px; overflow: hidden; }
+.fb i { display: block; height: 100%; background: var(--b); border-radius: 0 3px 3px 0; }
+.fb.vend i { background: #e0508f; }
+.part { display: flex; gap: 2px; height: 18px; margin: 10px 0 4px; border-radius: 3px; overflow: hidden; }
+.part i { display: block; }
+.tp { display: grid; grid-template-columns: 44px 1fr 44px 36px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.tp.ty { grid-template-columns: 1fr 64px 96px; }
+.tp img, .tp > span:first-child { width: 44px; height: 44px; object-fit: cover; background: var(--c); }
+.tp .t1 { font-size: 14px; font-weight: 600; color: var(--i); margin-bottom: 4px; }
+.tp > b { text-align: right; color: var(--b); }
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi b { font-size: 22px; } }

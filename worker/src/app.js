@@ -191,7 +191,30 @@ async function envoyer(env, deps, d) {
   });
 }
 
-const ACTIONS = { "/session": [session, false], "/liste": [liste, true], "/lire": [lire, true], "/lu": [marquer, true], "/pj": [pieceJointe, true], "/ranger": [ranger, true], "/envoyer": [envoyer, true] };
+/* ---------- Statistiques de visite (sans cookie, sans adresse IP) ----------
+ * Le site envoie un événement (visite, pièce ouverte, « Je la veux », réservation…) ; on ne garde que
+ * des compteurs par jour × événement × pièce × provenance × appareil. Lecture : clé du back-office. */
+const EVTS = ["visite", "piece", "veux", "reserve", "alerte", "contact", "insta", "partage"];
+const SOURCES = ["instagram", "google", "direct", "autre"], APPAREILS = ["mobile", "ordi"];
+const JOURS_STATS = 400;
+function jourParis(t) { return new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); }
+async function stat(env, deps, d) {
+  if (!deps.db) return {};
+  const evt = EVTS.includes(d.e) ? d.e : null;
+  if (!evt) throw new ErreurHttp(400, "Événement inconnu.");
+  const piece = /^[a-z0-9-]{3,60}$/.test(String(d.p || "")) ? String(d.p) : "";
+  const src = SOURCES.includes(d.s) ? d.s : "autre", app = APPAREILS.includes(d.a) ? d.a : "ordi";
+  await deps.db.ajoute(jourParis(Date.now()), evt, piece, src, app);
+  return {};
+}
+async function stats(env, deps, d) {
+  if (!d.t || !(await deps.verifAdmin(d.t))) throw new ErreurHttp(401, "Clé du back-office refusée : rouvre-le depuis un mail Respire.");
+  const jours = Math.min(JOURS_STATS, Math.max(7, Number(d.jours) || 120));
+  const depuis = jourParis(Date.now() - jours * 86400000);
+  return { depuis, lignes: deps.db ? await deps.db.lit(depuis) : [] };
+}
+
+const ACTIONS = { "/stat": [stat, false], "/stats": [stats, false], "/session": [session, false], "/liste": [liste, true], "/lire": [lire, true], "/lu": [marquer, true], "/pj": [pieceJointe, true], "/ranger": [ranger, true], "/envoyer": [envoyer, true] };
 
 export async function handle(req, env, deps, base = "") {
   const origine = req.headers.get("Origin") || "";

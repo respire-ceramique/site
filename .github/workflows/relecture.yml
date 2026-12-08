@@ -1,0 +1,32 @@
+# Relecture quotidienne des textes en ligne : propositions de corrections montrées dans le back-office.
+# Ne modifie rien : c'est Yara qui applique ou ignore chaque proposition.
+name: Relecture des textes
+on:
+  schedule:
+    - cron: "40 5 * * *"
+  workflow_dispatch:
+  push:   # première relecture tout de suite après une modification de la relecture elle-même
+    branches: [main]
+    paths: ["pipeline/relecture.py", ".github/workflows/relecture.yml"]
+concurrency:
+  group: relecture
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  relecture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+      - run: pip install -r pipeline/requirements.txt
+      - run: python pipeline/relecture.py
+        env:
+          RESPIRE_WEBAPP_URL: ${{ secrets.RESPIRE_WEBAPP_URL }}
+          RESPIRE_KEY: ${{ secrets.RESPIRE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

@@ -1,6 +1,20 @@
 (function () {
   "use strict";
   var API = (window.RESPIRE || {}).api;
+  // Statistiques de visite : compteurs anonymes (aucun cookie, aucune donnée personnelle), lus dans le back-office
+  var STAT = (window.RESPIRE || {}).mail, SRC = (function () {
+    var q = location.search + " " + document.referrer;
+    if (/instagram|igshid|ig_/i.test(q)) return "instagram";
+    if (/google\./i.test(document.referrer) || /utm_source=google/i.test(q)) return "google";
+    if (!document.referrer || document.referrer.indexOf(location.host) >= 0) return "direct";
+    return "autre";
+  })(), APP = matchMedia("(pointer: coarse)").matches ? "mobile" : "ordi";
+  function stat(e, p) {
+    if (!STAT || /^(localhost|127\.)/.test(location.hostname) && !/\/mail$/.test(STAT)) return;
+    try { navigator.sendBeacon(STAT + "/stat", JSON.stringify({ e: e, p: p ? p.id : "", s: SRC, a: APP })); } catch (x) { /* statistique perdue : sans gravité */ }
+  }
+  try { if (!sessionStorage.getItem("respire-v")) { sessionStorage.setItem("respire-v", "1"); stat("visite"); } } catch (x) { stat("visite"); }
+  document.addEventListener("click", function (ev) { var a = ev.target.closest && ev.target.closest('a[href*="instagram.com"]'); if (a) stat("insta"); });
   var pieces = [];
   // Pièces réservées depuis ce navigateur (pour afficher « Réservée pour vous »)
   var mine = {};
@@ -21,7 +35,25 @@
   var onlyAvailable = false;
   var ORDER = { publiee: 0, reservee: 0, vendue: 1 };  // les vendues en fin de liste
 
+  // Le / la selon la pièce : « Je le veux » pour un vase, « Je la veux » pour une tasse.
+  // On lit le titre (après « Déco de Noël - » s'il y en a un), sinon le type ; « la pièce » par défaut.
+  var MASC = /^(vase|bol|soliflore|porte-savon|pot|mug|plat|pichet|sapin|bougeoir|photophore|saladier|gobelet|vide-poche|cache-pot|objet|ensemble|duo|lot|set|plateau|bougeoir|coquetier|beurrier|sucrier|cendrier|miroir|cadre|tableau|bijou|pendentif|santon|ange|cœur|coeur|oiseau|poisson)$/;
+  var FEM = /^(tasse|assiette|coupe|coupelle|suspension|étoile|etoile|déco|deco|décoration|theiere|théière|carafe|boîte|boite|lampe|cuillère|cuillere|tirelire|pièce|piece|jarre|cruche|soucoupe|écuelle|ecuelle|gourde|bougie|boule|guirlande|planche|plaque|applique|statuette|figurine)$/;
+  function genre(p) {
+    var nom = String(p.nom || ""), i = nom.lastIndexOf(" - ");
+    var mots = (i >= 0 ? nom.slice(i + 3) : nom).toLowerCase().split(/[\s']+/).concat(String(p.type || "").toLowerCase());
+    for (var k = 0; k < mots.length; k++) {
+      var m = mots[k].replace(/[^a-zàâçéèêëîïôûùüÿœ-]/g, ""), sg = m.replace(/[sx]$/, "");
+      if (MASC.test(m) || MASC.test(sg)) return "m";
+      if (FEM.test(m) || FEM.test(sg)) return "f";
+    }
+    return "f";
+  }
+  function jeVeux(p) { return genre(p) === "m" ? "Je le veux" : "Je la veux"; }
+  function libere(p) { return genre(p) === "m" ? "s'il se libère" : "si elle se libère"; }
   function plural(t) {
+    var LIB = { deco: "Décos" };
+    if (LIB[t]) return LIB[t];
     var w = t.charAt(0).toUpperCase() + t.slice(1);
     return /[sx]$/.test(w) ? w : w + "s";
   }
@@ -99,11 +131,11 @@
       var meta = [dims(p), p.prix ? p.prix + " €" : ""].filter(Boolean).join(" · ");
       if (meta) body.appendChild(el("p", "dims", meta));
       if (stockText(p)) body.appendChild(el("p", "stock", stockText(p)));
-      if (mine[p.id] && !sold) body.appendChild(el("p", "mine", "Réservée pour vous"));
+      if (mine[p.id] && !sold) body.appendChild(el("p", "mine", genre(p) === "m" ? "Réservé pour vous" : "Réservée pour vous"));
       if (p.description) body.appendChild(el("p", "desc", p.description));
       if (sold) { card.appendChild(body); grid.appendChild(card); return; }
       var btn = el("button", "btn" + (p.statut === "reservee" ? " btn-ghost" : ""),
-        p.statut === "reservee" ? "Me prévenir" : "Je la veux");
+        p.statut === "reservee" ? "Me prévenir" : jeVeux(p));
       btn.type = "button";
       btn.onclick = function () { p.statut === "reservee" ? openForm("notify", p) : openForm("want", p); };
       body.appendChild(btn);
@@ -126,6 +158,7 @@
     return p.photos.slice(0, 1).concat(v, p.photos.slice(1));
   }
   function openViewer(p, i) {
+    stat("piece", p);
     vPiece = p; vIndex = i; vMedia = media(p);
     document.getElementById("v-title").textContent = title(p);
     document.getElementById("v-meta").textContent = [dims(p), p.prix ? p.prix + " €" : "", stockText(p)].filter(Boolean).join(" · ");
@@ -133,7 +166,7 @@
     var sold = p.statut === "vendue", vb = document.getElementById("v-btn");
     vb.hidden = sold;
     document.getElementById("v-sold").hidden = !sold;
-    vb.textContent = p.statut === "reservee" ? "Me prévenir si elle se libère" : "Je la veux";
+    vb.textContent = p.statut === "reservee" ? "Me prévenir " + libere(p) : jeVeux(p);
     vb.onclick = function () { document.getElementById("viewer").close(); openForm(p.statut === "reservee" ? "notify" : "want", p); };
     showPhoto();
     document.getElementById("viewer").showModal();
@@ -174,7 +207,9 @@
     if (thumb) thumb.src = p.photos[0] ? p.photos[0].vignette : "";
     var label = document.getElementById("want-piece");
     if (label) label.textContent = title(p) + (p.prix ? " · " + p.prix + " €" : "") + (dims(p) ? " · " + dims(p) : "");
-    if (kind === "want") choixNb(dispo(p));
+    if (kind === "want") { choixNb(dispo(p)); stat("veux", p); }
+    var h2 = dlg.querySelector("h2");
+    if (h2) h2.textContent = kind === "want" ? jeVeux(p) : kind === "notify" ? "Me prévenir " + libere(p) : h2.textContent;
     dlg.showModal();
   }
   // Choix du nombre d'exemplaires, seulement s'il en reste plusieurs
@@ -210,7 +245,8 @@
       msg.textContent = "Envoi…";
       post(data).then(function (res) {
         if (res.ok) {
-          btn.hidden = true; msg.textContent = onOk;
+          btn.hidden = true; msg.textContent = typeof onOk === "function" ? onOk() : onOk;
+          stat(action === "reserve" ? "reserve" : action === "notify" ? "alerte" : "contact", action === "contact" ? null : current);
           if (action === "reserve") {
             rememberMine(current.id, res.resa);
             current.dispo = res.dispo != null ? res.dispo : Math.max(0, dispo(current) - Number(data.nb || 1));
@@ -232,7 +268,7 @@
     });
   }
   handle("want-form", "reserve", "Merci ! C'est noté, je vous recontacte très vite. Yara");
-  handle("notify-form", "notify", "C'est noté : vous serez prévenu(e) si elle se libère.");
+  handle("notify-form", "notify", function () { return "C'est noté : vous serez prévenu(e) " + libere(current) + "."; });
   handle("contact-form", "contact", "Merci, votre message est bien parti ! Je vous réponds très vite. Yara");
   // Formulaire de contact (section en bas de page et lien du pied de page)
   document.querySelectorAll("[data-contact]").forEach(function (b) {

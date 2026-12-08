@@ -109,6 +109,7 @@ function sold_(resaId) {
     update_('Reservations', r, { statut: 'vendue', closLe: now_() });
     var nb = nbResa_(r), total = qty_(p), vendus = Math.min(total, (Number(p.vendus) || 0) + nb);
     update_('Pieces', p, { vendus: vendus });
+    noteVente_(p, nb, 'site', r.id);
     if (vendus < total) {
       refreshStatut_(p);
       dispatch_('sync');

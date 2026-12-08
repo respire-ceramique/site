@@ -207,7 +207,7 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <ol class="legend" style="margin-top:3mm">
 <li><span class="n">1</span><span><b>Le menu</b> : Aujourd'hui, Réservations, <b>Mails</b>, <b>Mes pièces</b> (trois onglets : à valider, en ligne, dépôts en cours), puis ta <b>Todo</b> et tes <b>Post-it</b>. Les pastilles comptent ce qui t'attend.</span></li>
 <li><span class="n">2</span><span><b>Ajouter une pièce</b> depuis Google Photos ou l'ordinateur, sans passer par Drive (page suivante).</span></li>
-<li><span class="n">3</span><span><b>À faire</b> : les réservations qui attendent depuis 7 jours, les nouvelles, les pièces en ligne <b>à compléter</b> (sans photo, sans prix, sans texte, sans dimensions, ou absentes du site : <span class="btn bl">Corriger</span>), puis les pièces à valider. Quand il n'y a rien, la carte disparaît et « Ma todo » passe en haut. <span class="btn bl">Répondre</span> écrit à l'acheteur, <span class="btn bl">Publier</span> met en ligne.</span></li>
+<li><span class="n">3</span><span><b>À faire</b> : les réservations qui attendent depuis 7 jours, les nouvelles, les pièces en ligne <b>à revoir</b> : sans photo, sans prix, sans texte, sans dimensions, absentes du site (<span class="btn bl">Corriger</span>), une faute repérée par la relecture de chaque matin (<span class="btn bl">Appliquer</span> ou « Ignorer ») ou une incohérence entre photo, texte, exemplaires et prix (« C'est voulu » la fait taire), puis les pièces à valider. Quand il n'y a rien, la carte disparaît et « Ma todo » passe en haut. <span class="btn bl">Répondre</span> écrit à l'acheteur, <span class="btn bl">Publier</span> met en ligne.</span></li>
 <li><span class="n">4</span><span><b>Le bouton ⋯</b> : copier l'adresse, « C'est vendu », « Annuler » (avec une case pour <b>prévenir l'acheteur par mail</b>).</span></li>
 <li><span class="n">5</span><span><b>Mesure impossible ?</b> Un clic sur la taille publie au prix de ta grille, après confirmation.</span></li>
 <li><span class="n">6</span><span><b>Mode d'emploi</b> (ce guide, toujours à jour). En haut du menu, la <b>recherche</b> trouve une pièce, un prénom, une tâche, un post-it… et les pages de ce mode d'emploi. Les petites flèches <b>«</b> replient le menu en une colonne d'icônes.</span></li></ol>
@@ -239,6 +239,14 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <p>Coche la case quand c'est fait. Clique la tâche pour l'ouvrir : statut, priorité, échéance (avec des raccourcis « Demain », « Vendredi », « +1 sem. »), notes, ou « Supprimer ». La vue <b>Kanban</b> range les tâches en trois colonnes (À faire, En cours, Terminé) : fais-les glisser de l'une à l'autre. Sur « Aujourd'hui », la carte <b>Ma todo</b> montre toutes tes tâches ouvertes : en retard, pour aujourd'hui, pour la semaine, plus tard et sans échéance.</p>
 <h3>Les post-it</h3>
 <p>Un titre, un texte ou une <b>liste à cocher</b> (« ☑ Liste »), une couleur. 📌 épingle un post-it en haut. Sous chaque post-it : changer la couleur, ✎ modifier, <b>→✓ en faire une tâche</b>, 🗑 supprimer. Supprimé par erreur ? « Annuler » apparaît quelques secondes en bas de l'écran.</p>
+{foot()}</section>""")
+
+# Statistiques
+pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Tes statistiques</h2>
+<p class="lead">Menu <b>Statistiques</b> : ce qui se passe sur le site et ce qui se vend, sur 7 jours, 30 jours, 3 mois ou 12 mois.</p>
+<div class="shot"><img src="ecrans/backoffice-stats.png"></div>
+<p>En haut, les chiffres clés avec leur évolution par rapport à la période d'avant. Puis les <b>visites</b> jour par jour, selon d'où elles viennent (Instagram, Google, en direct, autres sites), le chemin <b>du regard à la vente</b> (visites, pièces ouvertes, « Je la veux », réservations, ventes), ton <b>chiffre d'affaires</b> mois par mois, les <b>pièces les plus regardées</b>, <b>ce qui se vend</b> par type et ce que deviennent les réservations. Passe la souris sur une barre pour voir le détail.</p>
+<p class="tip">Les visites sont comptées sans cookie ni donnée personnelle, depuis le 8 décembre 2026. Les ventes viennent de « C'est vendu » et « Vendu hors site ».</p>
 {foot()}</section>""")
 
 # Mails

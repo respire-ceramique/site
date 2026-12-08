@@ -445,15 +445,37 @@ const IMAP_PORT = PORT + 206, SMTP_PORT = PORT + 212, SMTP_RECUS = [];
 let BOITE = fauxMail.demo(Date.now()), mailApp = null;
 const MAIL_ENV = { IMAP_HOST: "127.0.0.1", IMAP_PORT: String(IMAP_PORT), IMAP_TLS: "off", SMTP_HOST: "127.0.0.1", SMTP_PORT: String(SMTP_PORT), SMTP_TLS: "off",
   MAIL_USER: "yara@respire-ceramique.fr", MAIL_PASS: "mdp-simulation", MAIL_NOM: "Yara · Respire", MAIL_CODE: "1234", SESSION_KEY: "cle-session-simulation", ORIGINES: BASE };
-const kvMem = new Map();
+const kvMem = new Map(), STATS_MEM = new Map();
 const MAIL_DEPS = {
   connect: ({ hostname, port }) => { const { Readable, Writable } = require("stream"); const s = require("net").connect(port, hostname); s.on("error", () => {}); return { readable: Readable.toWeb(s), writable: Writable.toWeb(s), close: () => { s.end(); return Promise.resolve(); } }; },
   kv: { get: async (k) => { const v = kvMem.get(k); return v && v.exp > Date.now() ? v.v : null; }, put: async (k, v, o) => { kvMem.set(k, { v, exp: Date.now() + ((o && o.expirationTtl) || 86400) * 1000 }); }, delete: async (k) => { kvMem.delete(k); } },
+  db: {  // statistiques de visite : la même table que D1, en mémoire (+ sandbox.simStats pour les tests)
+    ajoute: async (jour, evt, piece, src, app) => { const k = [jour, evt, piece, src, app].join("|"); STATS_MEM.set(k, (STATS_MEM.get(k) || 0) + 1); },
+    lit: async (depuis) => [...STATS_MEM].map(([k, n]) => { const [jour, evt, piece, src, app] = k.split("|"); return { jour, evt, piece, src, app, n }; }).filter((r) => r.jour >= depuis).sort((a, b) => a.jour.localeCompare(b.jour)),
+  },
   verifAdmin: async (t) => { try { sandbox.checkAdmin_(t); return true; } catch (e) { return false; } },
 };
 // tests : boîte de démo remise à zéro, mails partis par le faux SMTP
 sandbox.simMailReset = () => { BOITE = fauxMail.demo(Date.now()); SMTP_RECUS.length = 0; kvMem.clear(); return true; };
 sandbox.simSmtp = () => SMTP_RECUS;
+// statistiques de démo : 60 jours de visites inventées (simulateur et captures du guide uniquement)
+sandbox.simStatsDemo = (ids) => {
+  STATS_MEM.clear();
+  const src = ["instagram", "instagram", "instagram", "google", "direct", "direct", "autre"];
+  let g = 7; const rnd = () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
+  for (let j = 59; j >= 0; j--) {
+    const jour = new Date(sandbox.now_().getTime() - j * 864e5).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+    const visites = Math.round(6 + 14 * rnd() + (j < 20 ? 10 : 0) + (j % 7 === 3 ? 18 : 0));
+    for (let v = 0; v < visites; v++) {
+      const s = src[Math.floor(rnd() * src.length)], a = rnd() < 0.72 ? "mobile" : "ordi";
+      const add = (e, p) => { const k = [jour, e, p || "", s, a].join("|"); STATS_MEM.set(k, (STATS_MEM.get(k) || 0) + 1); };
+      add("visite");
+      if (rnd() < 0.7) { const p = ids[Math.floor(Math.pow(rnd(), 1.8) * ids.length)]; add("piece", p); if (rnd() < 0.12) { add("veux", p); if (rnd() < 0.6) add("reserve", p); } }
+      if (rnd() < 0.05) add("insta");
+    }
+  }
+  return STATS_MEM.size;
+};
 async function routeMail(req, res, url) {
   if (!mailApp) mailApp = await import(require("url").pathToFileURL(path.join(ROOT, "worker/src/app.js")).href);
   const b = req.method === "POST" ? await body(req) : undefined;

@@ -12,7 +12,7 @@ shot vendue 640,500 "$(url vendue)"
 shot annuler 640,500 "$(url annuler)"
 shot site 1280,1500 "http://localhost:8787/"
 for mode in want notify; do
-  if [ $mode = want ]; then BTN="Je la veux"; FILL="var f=d.getElementById('want-form');f.prenom.value='Léa';f.contact.value='lea@exemple.fr';f.message.value='Je peux passer samedi ?';"; else BTN="Me prévenir"; FILL=""; fi
+  if [ $mode = want ]; then BTN="Je l[ae] veux"; FILL="var f=d.getElementById('want-form');f.prenom.value='Léa';f.contact.value='lea@exemple.fr';f.message.value='Je peux passer samedi ?';"; else BTN="Me prévenir"; FILL=""; fi
   cat > site/_g.html <<EOF
 <!DOCTYPE html><html><body style="margin:0"><iframe id="f" src="/" style="width:390px;height:844px;border:0"></iframe>
 <script>document.getElementById('f').onload=function(){var d=this.contentDocument;setTimeout(function(){var b=[].slice.call(d.querySelectorAll('.piece .btn')).find(function(x){return /$BTN/.test(x.textContent)});b.click();$FILL},1500)}</script></body></html>
@@ -22,6 +22,7 @@ done
 shot backoffice 1100,1150 "$(url admin)"
 shot backoffice-todo 1100,1000 "$(url admin)&v=todo"
 shot backoffice-postit 1100,1100 "$(url admin)&v=postit"
+VTB=9000 shot backoffice-stats 1100,1500 "$(url admin)&v=stats"
 # téléphone : dans un cadre de 390 px (Chrome sans écran refuse une fenêtre aussi étroite)
 for m in "mobile:" "mobile-pieces:&v=enligne"; do
   echo '<!DOCTYPE html><html><body style="margin:0"><iframe src="'"$(url admin)${m#*:}"'" style="width:390px;height:844px;border:0"></iframe></body></html>' > site/_g.html

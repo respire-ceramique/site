@@ -6,6 +6,8 @@ var SCHEMA = {
   Reservations: ['id', 'pieceId', 'prenom', 'contact', 'message', 'creeLe', 'statut',
     'derniereRelance', 'nbRelances', 'closLe', 'nb'],
   Alertes: ['id', 'pieceId', 'email', 'creeLe'],
+  // Registre des ventes (statistiques, futur livre des recettes) : canal = site | hors-site
+  Ventes: ['id', 'pieceId', 'nb', 'prix', 'le', 'canal', 'resaId'],
   // Todo et Post-it du back-office (genre : todo | postit)
   Notes: ['id', 'genre', 'titre', 'texte', 'items', 'couleur', 'epingle', 'statut', 'priorite', 'echeance',
     'creeLe', 'majLe', 'faitLe']

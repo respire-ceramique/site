@@ -57,6 +57,9 @@ const mailFile = (m, name) => {
     ["Idées de formes", "Coupe ondulée plus grande\nPichet à bec pincé\nSuspension avec motif carreaux", null, "c", false],
     ["", "Demander à Cyril pour les étiquettes du marché", null, "", false], ["Marché de Noël", "Samedi 19, 9 h – 18 h\nPrévoir la caisse et le papier de soie", null, "b", false]];
   for (const [i, [titre, texte, items, couleur, epingle]] of postits.entries()) await call("noteSave", [T, { id: id("p" + i), genre: "postit", titre, texte, items, couleur, epingle }]);
+  // statistiques de démo (visites inventées) pour la capture de l'onglet Statistiques
+  const tout = await (await fetch(B + "/admin/call", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fn: "all_", args: ["Pieces"] }) })).json();
+  await fetch(B + "/admin/call", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fn: "simStatsDemo", args: [tout.result.filter((p) => ["publiee", "reservee", "vendue"].includes(p.statut)).map((p) => p.id)] }) });
   await sleep(9000); // laisser la synchronisation du site se faire
   fs.writeFileSync(path.join(OUT, "urls.json"), JSON.stringify(urls, null, 1));
   console.log("ok", Object.keys(urls));
