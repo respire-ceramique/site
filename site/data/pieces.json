@@ -1,5 +1,39 @@
 [
  {
+  "id": "porte-savon-20261208-f2642",
+  "type": "porte-savon",
+  "nom": "Coupelle Coquille Saint-Jacques",
+  "statut": "publiee",
+  "hauteur_mm": 95,
+  "diametre_mm": 80,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 18,
+  "description": "Coupelle en forme de coquille Saint-Jacques avec un quadrillage au crayon graphite bleu. On y met ce qu'on veut ! Un savon, des bijoux ou même des condiments ou un bout de pain sur une jolie table. ",
+  "publieLe": "2026-12-08T08:41:14.313Z",
+  "quantite": 2,
+  "dispo": 2,
+  "photos": [
+   {
+    "src": "images/porte-savon-20261208-f2642/f2c9b739e238.jpg",
+    "vignette": "images/porte-savon-20261208-f2642/f2c9b739e238_v.jpg"
+   },
+   {
+    "src": "images/porte-savon-20261208-f2642/52c43aa88c21.jpg",
+    "vignette": "images/porte-savon-20261208-f2642/52c43aa88c21_v.jpg"
+   },
+   {
+    "src": "images/porte-savon-20261208-f2642/37baa3c77ef8.jpg",
+    "vignette": "images/porte-savon-20261208-f2642/37baa3c77ef8_v.jpg"
+   },
+   {
+    "src": "images/porte-savon-20261208-f2642/063c0cd2cd67.jpg",
+    "vignette": "images/porte-savon-20261208-f2642/063c0cd2cd67_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "tasse-20261208-143fe",
   "type": "tasse",
   "nom": "Tasse Espresso blanc touché mat et texturé",
