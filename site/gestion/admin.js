@@ -296,7 +296,13 @@
     var vieilles = D.reservations.filter(function (r) { return r.jours >= 7; }), recentes = D.reservations.filter(function (r) { return r.jours < 7; });
     var todo = "";
     if (!CPT && !cptCharge) { cptCharge = true; chargerComptes(); }
-    if (CPT && CPT.aVerifier) todo += '<div class="lab">Comptes · ' + CPT.aVerifier + " vente" + (CPT.aVerifier > 1 ? "s" : "") + ' à vérifier</div><div class="ln"><div class="txt"><div class="t2">Les ventes du site arrivent toutes seules dans tes comptes : confirme le montant encaissé (ou corrige-le).</div></div><button class="b1" data-view="comptes">Vérifier</button></div>';
+    if (CPT && CPT.aVerifier) {
+      var avR = CPT.lignes.filter(function (l) { return l.statut === "a_verifier" && l.sens === "recette"; }).length, avD = CPT.aVerifier - avR;
+      var quoi = [avR ? avR + " vente" + (avR > 1 ? "s" : "") : "", avD ? avD + " dépense" + (avD > 1 ? "s" : "") : ""].filter(Boolean).join(" et ");
+      todo += '<div class="lab">Comptes · ' + quoi + ' à vérifier</div><div class="ln"><div class="txt"><div class="t2">' +
+        (avR && avD ? "Les ventes du site et les tickets photographiés arrivent dans tes comptes : confirme chaque montant (ou corrige-le)." : avR ? "Les ventes du site arrivent toutes seules dans tes comptes : confirme le montant encaissé (ou corrige-le)." : "Tes tickets photographiés ont été lus : vérifie les montants et les catégories.") +
+        '</div></div><button class="b1" data-view="comptes">Vérifier</button></div>';
+    }
     if (vieilles.length) todo += '<div class="lab late">En attente depuis longtemps · ' + vieilles.length + "</div>" + vieilles.map(resaLine).join("");
     if (recentes.length) todo += '<div class="lab">Réservations récentes · ' + recentes.length + "</div>" + recentes.map(resaLine).join("");
     if (aVoir.length) todo += '<div class="lab late">En ligne, à revoir · ' + aVoir.length + "</div>" + aVoir.map(function (p) {
