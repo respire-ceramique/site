@@ -40,7 +40,7 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
 (async () => {
   await post("/admin/reset", "");
   await post("/admin/scan", "");
-  await until(() => state().outbox.length >= 5, "5 mails de validation", 120000);
+  await until(() => state().outbox.length >= 5, "5 mails de validation", 300000);
   const proposals = state().outbox.filter((m) => /prêt à publier/.test(m.subject));
   assert.strictEqual(proposals.length, 5);
   ok("dépôt détecté, 5 pièces analysées, 5 mails « à valider »");

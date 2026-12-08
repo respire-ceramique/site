@@ -511,8 +511,9 @@
     if (late.length) h += '<div class="lab late">En retard · ' + late.length + "</div>" + late.map(function (t) { return taskRow(t, true); }).join("");
     h += '<div class="lab">Aujourd\'hui · ' + tod.length + "</div>" + (tod.length ? tod.map(function (t) { return taskRow(t, true); }).join("") : '<p class="q0">Rien à échéance aujourd\'hui.</p>');
     if (soon.length) h += '<div class="lab">Dans les 7 jours · ' + soon.length + "</div>" + soon.map(function (t) { return taskRow(t, true); }).join("");
-    var autres = o.length - late.length - tod.length - soon.length;
-    if (autres) h += '<p class="q0">+ ' + autres + " autre" + (autres > 1 ? "s" : "") + " tâche" + (autres > 1 ? "s" : "") + " plus tard ou sans échéance.</p>";
+    var tard = o.filter(function (t) { return t.echeance && !dueKind(t); }), sans = o.filter(function (t) { return !t.echeance; });
+    if (tard.length) h += '<div class="lab">Plus tard · ' + tard.length + "</div>" + tard.map(function (t) { return taskRow(t, true); }).join("");
+    if (sans.length) h += '<div class="lab">Sans échéance · ' + sans.length + "</div>" + sans.map(function (t) { return taskRow(t, true); }).join("");
     return '<section class="card"><div class="card-h"><h2>Ma todo<span class="sub">' + o.length + " ouverte" + (o.length > 1 ? "s" : "") + '</span></h2><button class="lnk" data-view="todo">Tout voir ›</button></div>' + quickBar("qj") + h + "</section>";
   }
   function vTodo() {
