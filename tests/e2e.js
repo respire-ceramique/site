@@ -399,5 +399,20 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert((await rpcR("adminComptes", "faux")).ok === false, "comptes : illisibles sans la clé");
   ok("comptes : ventes du site à vérifier, montant ajusté, dépenses et marché saisis, suppression");
 
+  // Ticket de caisse : photo → lecture (simulée) → dépenses à vérifier ; ticket illisible signalé
+  const photoTk = fs.readFileSync(path.join(__dirname, "..", "site", "assets", "img", "logo-respire.jpg")).toString("base64");
+  const envoiTk = (await rpcR("adminTicket", T2, { data: photoTk, mime: "image/jpeg" })).result;
+  assert(/en cours de lecture/.test(envoiTk.msg), "ticket : photo reçue");
+  await until(async () => (await rpcR("adminComptes", T2)).result.lignes.some((l) => l.libelle === "Grès chamotté 10 kg"), "ticket lu", 120000);
+  cpt = (await rpcR("adminComptes", T2)).result;
+  const tkL = cpt.lignes.filter((l) => /Ticket Céramique & Co/.test(l.note));
+  assert(tkL.length === 2 && tkL.every((l) => l.sens === "depense" && l.statut === "a_verifier" && /drive\.google\.com/.test(l.justificatif)) && tkL.find((l) => l.categorie === "Terre").montant === 38.9, "ticket : deux dépenses à vérifier, par catégorie, avec la photo");
+  assert(!cpt.tickets.some((k) => k.statut === "attente"), "ticket : plus en attente une fois lu");
+  const tk2 = (await rpcR("adminTicket", T2, { data: photoTk, mime: "image/jpeg" })).result;
+  await call("ticketResultat_", tk2.id, { erreur: "Ce n'est pas un ticket." });
+  assert((await rpcR("adminComptes", T2)).result.tickets.some((k) => k.id === tk2.id && k.statut === "erreur"), "ticket : illisible signalé");
+  assert((await rpcR("adminTicket", "faux", { data: photoTk, mime: "image/jpeg" })).ok === false, "ticket : refusé sans la clé");
+  ok("ticket de caisse : lecture, dépenses par catégorie à vérifier, ticket illisible signalé");
+
   console.log(`\n${n} vérifications réussies.`);
 })().catch((e) => { console.error("\nÉCHEC :", e.message); process.exit(1); });

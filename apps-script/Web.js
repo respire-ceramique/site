@@ -48,6 +48,8 @@ function doPost(e) {
       case 'chunk': return jsonOut_(Object.assign({ ok: true }, fileChunk_(d.id, d.start)));
       case 'analysis': return jsonOut_({ ok: true, stored: receiveAnalysis_(d.id, d.result || {}) });
       case 'catalogue': migrations_(); return jsonOut_({ ok: true, pieces: catalogue_() });
+      case 'tickets': return jsonOut_({ ok: true, tickets: ticketsAttente_() });
+      case 'ticket_resultat': return jsonOut_({ ok: true, lignes: ticketResultat_(d.id, d.resultat) });
       case 'relecture': return jsonOut_({ ok: true, stored: receiveRelecture_(d.suggestions, d.alertes) });
     }
     return jsonOut_({ ok: false, error: 'Action inconnue.' });
@@ -62,6 +64,8 @@ var RPC = {
   adminStats: function (t) { return adminStats(t); },
   adminFournee: function (t) { return adminFournee(t); },
   adminComptes: function (t) { return adminComptes(t); },
+  adminTicket: function (t, d) { return adminTicket(t, d); },
+  adminTicketOublier: function (t, id) { return adminTicketOublier(t, id); },
   adminCompteSave: function (t, d) { return adminCompteSave(t, d); },
   adminCompteOk: function (t, id, m) { return adminCompteOk(t, id, m); },
   adminCompteDelete: function (t, id) { return adminCompteDelete(t, id); },

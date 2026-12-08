@@ -772,10 +772,14 @@
   /* ---------- Comptes : recettes (ventes du site à vérifier + saisies) et dépenses ---------- */
   var CPT = null, cptCharge = false, cptAn = null, cptFiltre = "tout";
   var MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+  var tkTimer = null;
   function chargerComptes() {
     run("adminComptes", [T], function (r) {
       r.aVerifier = r.lignes.filter(function (l) { return l.statut === "a_verifier"; }).length;
       CPT = r; if (view === "comptes" || view === "jour") draw(); else drawNav();
+      // un ticket en cours de lecture : on regarde à nouveau dans 15 s, tant que l'onglet est ouvert
+      clearTimeout(tkTimer);
+      if ((r.tickets || []).some(function (k) { return k.statut === "attente" && Date.now() - k.creeLe < 15 * 60000; })) tkTimer = setTimeout(function () { if (view === "comptes") chargerComptes(); }, 15000);
     }, function (er) { if (view === "comptes") toast(er.message, true); });
   }
   function eur(n) { return (Math.round(n * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + " €"; }
@@ -791,11 +795,17 @@
     var aver = CPT.lignes.filter(function (l) { return l.statut === "a_verifier"; }).sort(function (a, b) { return b.date - a.date; });
     var h = hello("Comptes", "Tes recettes et tes dépenses, au même endroit.") +
       '<div class="stper" role="group" aria-label="Année">' + Object.keys(ans).sort().reverse().map(function (a) { return '<button type="button" data-cptan="' + a + '" class="' + (Number(a) === cptAn ? "on" : "") + '">' + a + "</button>"; }).join("") +
-      '<span class="cpt-acts"><button type="button" class="b1" data-cptnew="recette">+ Recette</button><button type="button" class="b1 dep" data-cptnew="depense">+ Dépense</button><button type="button" class="b2" data-cptcsv>Exporter (tableur)</button></span></div>' +
+      '<span class="cpt-acts"><button type="button" class="b1 tk" data-ticket>Ticket de caisse</button><input type="file" id="f_ticket" accept="image/*" hidden><button type="button" class="b1" data-cptnew="recette">+ Recette</button><button type="button" class="b1 dep" data-cptnew="depense">+ Dépense</button><button type="button" class="b2" data-cptcsv>Exporter (tableur)</button></span></div>' +
       '<div class="kpis cpt3"><div class="kpi"><span>Recettes ' + cptAn + "</span><b>" + eur(rec) + '</b></div><div class="kpi"><span>Dépenses ' + cptAn + '</span><b class="neg">' + eur(dep) + '</b></div><div class="kpi"><span>Solde</span><b class="' + (rec - dep < 0 ? "neg" : "") + '">' + eur(rec - dep) + "</b></div></div>";
-    if (aver.length) h += '<section class="card"><div class="card-h"><h2>À vérifier<span class="sub">' + aver.length + " vente" + (aver.length > 1 ? "s" : "") + " du site</span></h2></div>" +
-      '<p class="q">Confirme le montant réellement encaissé, ou corrige-le (remise, prix négocié…).</p>' + aver.map(function (l) {
-        return '<div class="cpt-v"><div class="txt"><b>' + e(l.libelle) + '</b><span class="q">' + fmtD(isoJour(l.date), { day: "numeric", month: "long" }) + " · " + e(l.note) + '</span></div>' +
+    var tks = CPT.tickets || [];
+    if (aver.length || tks.length) h += '<section class="card"><div class="card-h"><h2>À vérifier<span class="sub">' + aver.length + " ligne" + (aver.length > 1 ? "s" : "") + "</span></h2></div>" +
+      tks.map(function (k) {
+        return k.statut === "attente" ? '<div class="cpt-v tkw"><div class="txt"><b>Ticket en cours de lecture…</b><span class="q">Envoyé à ' + heure(k.creeLe) + " : les dépenses arrivent ici dans une minute environ.</span></div></div>"
+          : '<div class="cpt-v tke"><div class="txt"><b>Ticket illisible</b><span class="q">' + e(k.erreur) + ' · <a href="https://drive.google.com/file/d/' + e(k.fichierId) + '/view" target="_blank" rel="noopener">voir la photo</a></span></div><button type="button" class="b2" data-tkmain="' + e(k.id) + '">Saisir à la main</button></div>';
+      }).join("") +
+      (aver.length ? '<p class="q">Confirme chaque montant (ou corrige-le : remise, prix négocié, ticket mal lu…). Clique le libellé pour changer la catégorie.</p>' : "") + aver.map(function (l) {
+        return '<div class="cpt-v"><button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + (l.sens === "depense" ? "− " : "+ ") + e(l.libelle) + '</b><span class="q">' + fmtD(isoJour(l.date), { day: "numeric", month: "long" }) + " · " + e(l.categorie) + " · " + e(l.note) + "</span></button>" +
+          (l.justificatif ? '<a class="tkl" href="' + e(l.justificatif) + '" target="_blank" rel="noopener">ticket</a>' : "") +
           '<label class="cpt-m"><input type="text" inputmode="decimal" id="m_' + e(l.id) + '" value="' + String(l.montant).replace(".", ",") + '"> €</label>' +
           '<button type="button" class="b1" data-cptok="' + e(l.id) + '">C\'est bon</button></div>';
       }).join("") + "</section>";
@@ -1050,6 +1060,14 @@
   document.addEventListener("dragover", function (ev) { var c = ev.target.closest && ev.target.closest("[data-drop]"); if (c) { ev.preventDefault(); c.classList.add("over"); } });
   document.addEventListener("dragleave", function (ev) { var c = ev.target.closest && ev.target.closest("[data-drop]"); if (c) c.classList.remove("over"); });
   document.addEventListener("drop", function (ev) { var c = ev.target.closest && ev.target.closest("[data-drop]"); if (!c) return; ev.preventDefault(); var tk = note(ev.dataTransfer.getData("text/plain")); if (tk && tk.statut !== c.dataset.drop) setStatut(tk, c.dataset.drop); else draw(); });
+  document.addEventListener("change", function (ev) {  // Comptes : photo d'un ticket de caisse
+    if (ev.target.id !== "f_ticket" || !ev.target.files[0]) return;
+    var f = ev.target.files[0]; ev.target.value = "";
+    toast("Envoi du ticket…");
+    shrink(f).then(function (u) {
+      run("adminTicket", [T, { data: u.split(",")[1], mime: "image/jpeg" }], function (r) { toast(r.msg); chargerComptes(); }, function (er) { toast(er.message, true); });
+    }, function (er) { toast(er.message, true); });
+  });
   document.addEventListener("change", function (ev) {  // Comptes : choisir une pièce pré-remplit le libellé et le prix
     if (ev.target.id !== "c_piece" || !CPT) return;
     var p = CPT.pieces.filter(function (x) { return x.id === ev.target.value; })[0]; if (!p) return;
@@ -1164,6 +1182,8 @@
     var cf = t.closest("[data-cptf]"); if (cf) { cptFiltre = cf.dataset.cptf; draw(); return; }
     var cn = t.closest("[data-cptnew]"); if (cn) { openPanel(panneauCompte(null, cn.dataset.cptnew)); return; }
     if (t.closest("[data-cptcsv]")) { exportComptes(); return; }
+    if (t.closest("[data-ticket]")) { $("f_ticket").click(); return; }
+    var tm = t.closest("[data-tkmain]"); if (tm) { run("adminTicketOublier", [T, tm.dataset.tkmain], function () { chargerComptes(); }, function () {}); openPanel(panneauCompte(null, "depense")); return; }
     var ce = t.closest("[data-cptedit]"); if (ce) { openPanel(panneauCompte(CPT.lignes.filter(function (l) { return l.id === ce.dataset.cptedit; })[0])); return; }
     var ck = t.closest("[data-cptok]"); if (ck) { ck.disabled = true; run("adminCompteOk", [T, ck.dataset.cptok, $("m_" + ck.dataset.cptok).value], function (m) { toast(m); chargerComptes(); }, function (er) { ck.disabled = false; toast(er.message, true); }); return; }
     var cd = t.closest("[data-cptdel]");

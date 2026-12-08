@@ -11,7 +11,9 @@ var SCHEMA = {
   // Registre des ventes (statistiques, futur livre des recettes) : canal = site | hors-site
   Ventes: ['id', 'pieceId', 'nb', 'prix', 'le', 'canal', 'resaId'],
   // Comptes : recettes (dont ventes du site, « a_verifier » puis « ok ») et dépenses
-  Compta: ['id', 'sens', 'date', 'libelle', 'categorie', 'montant', 'pieceId', 'nb', 'venteId', 'statut', 'note', 'creeLe', 'majLe'],
+  Compta: ['id', 'sens', 'date', 'libelle', 'categorie', 'montant', 'pieceId', 'nb', 'venteId', 'statut', 'note', 'creeLe', 'majLe', 'justificatif'],
+  // Tickets de caisse photographiés (statut : attente | fait | erreur | abandonne)
+  Tickets: ['id', 'fichierId', 'statut', 'creeLe', 'resultat', 'erreur'],
   // Todo et Post-it du back-office (genre : todo | postit)
   Notes: ['id', 'genre', 'titre', 'texte', 'items', 'couleur', 'epingle', 'statut', 'priorite', 'echeance',
     'creeLe', 'majLe', 'faitLe']

@@ -172,7 +172,7 @@ const GmailApp = {
 let queue = Promise.resolve();
 function runPipeline(kind) {
   queue = queue.then(() => new Promise((resolve) => {
-    const script = kind === "analyse" ? "pipeline/analyse.py" : "pipeline/sync.py";
+    const script = { analyse: "pipeline/analyse.py", ticket: "pipeline/ticket.py", relecture: "pipeline/relecture.py" }[kind] || "pipeline/sync.py";
     log(`GitHub Actions (simulé) : ${kind} démarre`);
     const child = spawn(PY, [script], {
       cwd: ROOT,

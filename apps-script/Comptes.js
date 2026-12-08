@@ -6,7 +6,7 @@
  */
 var COMPTES_CATEGORIES = {
   recette: ['Vente', 'Marché', 'Commande', 'Atelier / cours', 'Autre'],
-  depense: ['Terre', 'Émail', 'Matériel', 'Cuisson', 'Emballage', 'Marché / stand', 'Transport', 'Autre']
+  depense: ['Terre', 'Émail', 'Matériel', 'Cuisson', 'Emballage', 'Communication', 'Marché / stand', 'Transport', 'Autre']
 };
 
 function montant_(v) {
@@ -32,7 +32,8 @@ function comptesSync_() {
 
 function ligneCompte_(c) {
   return { id: c.id, sens: c.sens, date: c.date ? date_(c.date).getTime() : null, libelle: c.libelle || '', categorie: c.categorie || '',
-    montant: Number(c.montant) || 0, pieceId: c.pieceId || '', nb: Number(c.nb) || 1, auto: !!c.venteId, statut: c.statut || 'ok', note: c.note || '' };
+    montant: Number(c.montant) || 0, pieceId: c.pieceId || '', nb: Number(c.nb) || 1, auto: !!c.venteId, statut: c.statut || 'ok', note: c.note || '',
+    justificatif: c.justificatif ? 'https://drive.google.com/file/d/' + c.justificatif + '/view' : '' };
 }
 
 function adminComptes(t) {
@@ -40,7 +41,7 @@ function adminComptes(t) {
   withLock_(comptesSync_);
   var pieces = all_('Pieces').filter(function (p) { return ['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0; })
     .map(function (p) { return { id: p.id, titre: title_(p), prix: Number(p.prix) || null }; });
-  return { lignes: all_('Compta').filter(function (c) { return c.statut !== 'annulee'; }).map(ligneCompte_), categories: COMPTES_CATEGORIES, pieces: pieces, maintenant: now_().getTime() };
+  return { lignes: all_('Compta').filter(function (c) { return c.statut !== 'annulee'; }).map(ligneCompte_), categories: COMPTES_CATEGORIES, pieces: pieces, tickets: ticketsEtat_(), maintenant: now_().getTime() };
 }
 
 /** Ajout ou modification d'une ligne (d.id absent = nouvelle ligne). Une ligne vérifiée passe « ok ». */

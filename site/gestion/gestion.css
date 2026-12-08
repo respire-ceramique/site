@@ -548,3 +548,8 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 .panel label.fn-p, .sheet label.fn-p { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; font-weight: 500; color: var(--i); }
 .fn-p .vtag { position: static; font-style: normal; margin-left: 4px; }
 .fn-p span:last-child { flex: 1; }
+.stper .cpt-acts .b1.tk { background: #fff; color: var(--b); border: 2px solid var(--b); }
+.cpt-v .lnkt { all: unset; cursor: pointer; flex: 1 1 200px; display: flex; flex-direction: column; }
+.cpt-v .lnkt:hover b { text-decoration: underline; }
+.cpt-v .tkl { font-size: 13px; color: var(--b); }
+.cpt-v.tkw b { color: var(--b); } .cpt-v.tke b { color: #b3261e; }
