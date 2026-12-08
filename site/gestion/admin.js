@@ -796,7 +796,7 @@
     var h = hello("Comptes", "Tes recettes et tes dépenses, au même endroit.") +
       '<div class="stper" role="group" aria-label="Année">' + Object.keys(ans).sort().reverse().map(function (a) { return '<button type="button" data-cptan="' + a + '" class="' + (Number(a) === cptAn ? "on" : "") + '">' + a + "</button>"; }).join("") +
       '<span class="cpt-acts"><button type="button" class="b1 tk" data-ticket>Ticket de caisse</button><input type="file" id="f_ticket" accept="image/*" hidden><button type="button" class="b1" data-cptnew="recette">+ Recette</button><button type="button" class="b1 dep" data-cptnew="depense">+ Dépense</button><button type="button" class="b2" data-cptcsv>Exporter (tableur)</button></span></div>' +
-      '<div class="kpis cpt3"><div class="kpi"><span>Recettes ' + cptAn + "</span><b>" + eur(rec) + '</b></div><div class="kpi"><span>Dépenses ' + cptAn + '</span><b class="neg">' + eur(dep) + '</b></div><div class="kpi"><span>Solde</span><b class="' + (rec - dep < 0 ? "neg" : "") + '">' + eur(rec - dep) + "</b></div></div>";
+      '<div class="kpis cpt3"><div class="kpi"><span>Recettes ' + cptAn + "</span><b>" + eur(rec) + '</b></div><div class="kpi"><span>Dépenses ' + cptAn + '</span><b class="neg">' + eur(dep) + '</b></div><div class="kpi"><span>Solde</span><b class="' + (rec - dep < 0 ? "neg" : "") + '">' + eur(rec - dep) + '</b></div></div><div class="cpt-pile">';
     var tks = CPT.tickets || [];
     if (aver.length || tks.length) h += '<section class="card"><div class="card-h"><h2>À vérifier<span class="sub">' + aver.length + " ligne" + (aver.length > 1 ? "s" : "") + "</span></h2></div>" +
       tks.map(function (k) {
@@ -813,18 +813,18 @@
     var mois = []; for (var i = 0; i < 12; i++) mois.push({ r: 0, d: 0 });
     duAn.forEach(function (l) { var m = new Date(l.date).getMonth(); if (l.sens === "recette") mois[m].r += l.montant; else mois[m].d += l.montant; });
     var maxM = Math.max(1, Math.max.apply(null, mois.map(function (m) { return Math.max(m.r, m.d); })));
-    h += '<div class="cards"><div class="col"><section class="card"><h2>Mois par mois</h2><table class="cpt-mois"><thead><tr><th></th><th>Recettes</th><th>Dépenses</th><th>Solde</th></tr></thead><tbody>' +
+    var cMois = '<section class="card"><h2>Mois par mois</h2><table class="cpt-mois"><thead><tr><th></th><th>Recettes</th><th>Dépenses</th><th>Solde</th></tr></thead><tbody>' +
       mois.map(function (m, i) {
         if (!m.r && !m.d) return "";
         return "<tr><td>" + MOIS_C[i] + '</td><td><i class="bar r" style="width:' + (m.r / maxM * 60).toFixed(0) + 'px"></i>' + eur(m.r) + '</td><td><i class="bar d" style="width:' + (m.d / maxM * 60).toFixed(0) + 'px"></i>' + eur(m.d) + '</td><td class="' + (m.r - m.d < 0 ? "neg" : "") + '">' + eur(m.r - m.d) + "</td></tr>";
-      }).join("") + "</tbody></table>" + (duAn.length ? "" : '<p class="empty">Rien de noté en ' + cptAn + ".</p>") + "</section></div>";
+      }).join("") + "</tbody></table>" + (duAn.length ? "" : '<p class="empty">Rien de noté en ' + cptAn + ".</p>") + "</section>";
     // toutes les lignes
     var ls = duAn.filter(function (l) { return cptFiltre === "tout" || l.sens === cptFiltre; }).sort(function (a, b) { return b.date - a.date; });
-    h += '<div class="col"><section class="card"><div class="card-h"><h2>Les lignes</h2></div><div class="filters">' + [["tout", "Tout"], ["recette", "Recettes"], ["depense", "Dépenses"]].map(function (f) { return '<button type="button" data-cptf="' + f[0] + '" class="' + (cptFiltre === f[0] ? "on" : "") + '">' + f[1] + "</button>"; }).join("") + "</div>" +
+    var cLignes = '<section class="card"><div class="card-h"><h2>Les lignes</h2></div><div class="filters">' + [["tout", "Tout"], ["recette", "Recettes"], ["depense", "Dépenses"]].map(function (f) { return '<button type="button" data-cptf="' + f[0] + '" class="' + (cptFiltre === f[0] ? "on" : "") + '">' + f[1] + "</button>"; }).join("") + "</div>" +
       (ls.length ? ls.map(function (l) {
         return '<button type="button" class="cpt-l" data-cptedit="' + e(l.id) + '"><span class="d">' + fmtD(isoJour(l.date), { day: "numeric", month: "short" }) + '</span><span class="t">' + e(l.libelle) + '<small>' + e(l.categorie) + (l.statut === "a_verifier" ? " · à vérifier" : "") + '</small></span><b class="' + (l.sens === "depense" ? "neg" : "pos") + '">' + (l.sens === "depense" ? "− " : "+ ") + eur(l.montant) + "</b></button>";
-      }).join("") : '<p class="empty">Aucune ligne.</p>') + "</section></div></div>";
-    return h;
+      }).join("") : '<p class="empty">Aucune ligne.</p>') + "</section>";
+    return h + cLignes + cMois + "</div>";
   }
   function panneauCompte(l, sens) {
     l = l || { sens: sens, date: CPT.maintenant, libelle: "", categorie: sens === "depense" ? "Terre" : "Vente", montant: "", note: "" };
