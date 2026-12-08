@@ -1,5 +1,35 @@
 [
  {
+  "id": "tasse-20261208-143fe",
+  "type": "tasse",
+  "nom": "Tasse Espresso blanc touché mat et texturé",
+  "statut": "publiee",
+  "hauteur_mm": 65,
+  "diametre_mm": 60,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 13,
+  "description": "J'aime beaucoup cet émail blanc mat et légèrement texturé avec de minuscules aspérités. Le pied laisse apparaître la terre brute.",
+  "publieLe": "2026-12-08T08:38:10.599Z",
+  "quantite": 6,
+  "dispo": 6,
+  "photos": [
+   {
+    "src": "images/tasse-20261208-143fe/61c57e9e1bbc.jpg",
+    "vignette": "images/tasse-20261208-143fe/61c57e9e1bbc_v.jpg"
+   },
+   {
+    "src": "images/tasse-20261208-143fe/5ccb78a7b465.jpg",
+    "vignette": "images/tasse-20261208-143fe/5ccb78a7b465_v.jpg"
+   },
+   {
+    "src": "images/tasse-20261208-143fe/13ac8c6ca0c5.jpg",
+    "vignette": "images/tasse-20261208-143fe/13ac8c6ca0c5_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "soliflore-20261206-c0853",
   "type": "soliflore",
   "nom": "Soliflore liseré jaune",
