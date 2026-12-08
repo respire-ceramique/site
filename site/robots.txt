@@ -1,3 +1,5 @@
 User-agent: *
 Disallow: /guide.pdf
 Disallow: /gestion/
+
+Sitemap: https://respire-ceramique.fr/sitemap.xml

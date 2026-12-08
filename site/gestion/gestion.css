@@ -470,3 +470,4 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 .save a { font-family: inherit; font-size: 14px; font-weight: 600; border: 2px solid var(--b); background: #fff; color: var(--b); padding: 10px 14px; text-decoration: none; }
 .save a.go { background: var(--b); color: #fff; }
 @media (max-width: 760px) { .mtools { padding-left: 6px; } .ptabs .mtools button { padding: 7px 9px; } .mhtml { height: 50vh; } }
+.tile .ph0 .nophoto { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #b3261e; font-weight: 700; font-size: 15px; line-height: 1.4; }

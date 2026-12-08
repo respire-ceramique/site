@@ -41,6 +41,19 @@ function adminRevoke() {
   return 'Anciens liens du back-office révoqués.';
 }
 
+/** Contrôle d'une pièce en vente : ce qui manque ou cloche sur sa fiche (affiché dans « À faire »). */
+function defauts_(p) {
+  if (p.statut !== 'publiee' && p.statut !== 'reservee') return [];
+  var d = [];
+  if (!json_(p.photos, []).length) d.push('Pas de photo : elle apparaît vide sur le site');
+  if (!(Number(p.prix) > 0)) d.push('Pas de prix');
+  if (!String(p.nom || '').trim()) d.push('Pas de titre');
+  if (!String(p.type || '').trim()) d.push('Pas de type : elle n\'apparaît dans aucun filtre');
+  if (!String(p.description || '').trim()) d.push('Pas de texte');
+  if (!p.hauteur_mm && !p.diametre_mm && !p.longueur_mm && !p.largeur_mm) d.push('Pas de dimensions');
+  return d;
+}
+
 /** Données de la page (appelée par google.script.run). */
 function adminData(t) {
   checkAdmin_(t);
@@ -60,7 +73,8 @@ function adminData(t) {
     var s = stock_(p, resas);
     return { id: p.id, titre: title_(p), type: p.type, statut: p.statut, prix: Number(p.prix) || null, dims: dimsText_(p),
       description: p.description || '', total: s.total, vendus: s.vendus, reserves: s.reserves, dispo: s.dispo,
-      corriger: actionUrl_('correct', p.id), photo: thumb(p), choix: Number(p.prix) > 0 ? [] : choixPrix_(p.type) };
+      corriger: actionUrl_('correct', p.id), photo: thumb(p),
+      publieLe: p.publieLe ? date_(p.publieLe).getTime() : null, defauts: defauts_(p), choix: Number(p.prix) > 0 ? [] : choixPrix_(p.type) };
   };
   var reservations = resas.filter(function (r) { return r.statut === 'ouverte' && byId[r.pieceId]; })
     .sort(function (a, b) { return date_(a.creeLe) - date_(b.creeLe); })

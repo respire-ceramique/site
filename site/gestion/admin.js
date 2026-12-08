@@ -50,7 +50,8 @@
   }
   function catalogue() {
     fetch("../data/pieces.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (l) {
-      (l || []).forEach(function (p) { if (p.photos && p.photos[0]) VIGN[p.id] = "../" + p.photos[0].vignette; });
+      CAT = {};
+      (l || []).forEach(function (p) { CAT[p.id] = p; if (p.photos && p.photos[0]) VIGN[p.id] = "../" + p.photos[0].vignette; });
       redessine();
     }, function () { /* sans catalogue : pas de vignette pour les pièces en ligne */ });
   }
@@ -193,7 +194,18 @@
   function stock(p) { return p.total < 2 ? "" : " · " + p.total + " ex. : " + p.dispo + " dispo, " + p.reserves + " réservé(s), " + p.vendus + " vendu(s)"; }
   function btn(op, id, label, cls, confirm) { return '<button class="' + (cls || "b2") + '" data-op="' + op + '" data-id="' + e(id) + '" data-label="' + e(label) + '"' + (confirm ? ' data-confirm="' + e(confirm) + '"' : "") + ">" + e(label) + "</button>"; }
   // Vignette : celle du site public pour les pièces en ligne (rapide), sinon la miniature envoyée par le serveur
-  var VIGN = {};
+  var VIGN = {}, CAT = null;
+  // Contrôle des pièces en vente : la fiche (serveur) et ce que montre vraiment le site (catalogue public).
+  // Le site se met à jour toutes les 10 min environ : on ne compare qu'au-delà de 30 min après la mise en ligne.
+  function defauts(p) {
+    var d = (p.defauts || []).slice();
+    if (CAT && (p.statut === "publiee" || p.statut === "reservee") && p.publieLe && D && new Date(D.maintenant).getTime() - p.publieLe > 30 * 60000) {
+      var c = CAT[p.id];
+      if (!c) d.push("Absente du site");
+      else if (!(c.photos || []).length && !d.some(function (x) { return /^Pas de photo/.test(x); })) d.push("Pas de photo sur le site");
+    }
+    return d;
+  }
   function src(p) { return p.photo || VIGN[p.id] || ""; }
   function photo(p) { return src(p) ? '<img src="' + src(p) + '" alt="">' : '<img alt="">'; }
   // « vers 21 h 50 » (heure estimée) ; « d'une minute à l'autre » si l'estimation est déjà passée
@@ -277,11 +289,15 @@
   /* ---------- Écrans ---------- */
   function vJour() {
     var now = new Date(D.maintenant), n = D.reservations.length, v = D.aValider.length;
-    var sous = "Bonjour Yara" + (n || v ? " · " + [n ? n + " réservation" + (n > 1 ? "s" : "") : "", v ? v + " pièce" + (v > 1 ? "s" : "") + " à valider" : ""].filter(Boolean).join(" et ") : " · rien d'urgent, tout est à jour");
+    var aVoir = D.enLigne.filter(function (p) { return defauts(p).length; }), nv = aVoir.length;
+    var sous = "Bonjour Yara" + (n || v || nv ? " · " + [n ? n + " réservation" + (n > 1 ? "s" : "") : "", v ? v + " pièce" + (v > 1 ? "s" : "") + " à valider" : "", nv ? nv + " pièce" + (nv > 1 ? "s" : "") + " à compléter" : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " et $1") : " · rien d'urgent, tout est à jour");
     var vieilles = D.reservations.filter(function (r) { return r.jours >= 7; }), recentes = D.reservations.filter(function (r) { return r.jours < 7; });
     var todo = "";
     if (vieilles.length) todo += '<div class="lab late">En attente depuis longtemps · ' + vieilles.length + "</div>" + vieilles.map(resaLine).join("");
     if (recentes.length) todo += '<div class="lab">Réservations récentes · ' + recentes.length + "</div>" + recentes.map(resaLine).join("");
+    if (aVoir.length) todo += '<div class="lab late">En ligne, à compléter · ' + aVoir.length + "</div>" + aVoir.map(function (p) {
+      return '<div class="ln">' + photo(p) + '<div class="txt"><div class="t1">' + e(p.titre) + '</div><div class="t2 warn2">' + e(defauts(p).join(" · ")) + "</div></div>" + edit(p, "Corriger") + "</div>";
+    }).join("");
     if (v) todo += '<div class="lab">À valider · ' + v + "</div>" + D.aValider.slice(0, 5).map(validerLine).join("") + (v > 5 ? '<p><button class="lnk b2" data-view="valider">Voir les ' + v + " pièces à valider</button></p>" : "");
     var dep = D.enCours.length ? D.enCours.map(depLine).join("") : '<p class="empty">Aucun dépôt en cours.</p>';
     var news = D.activite.length ? D.activite.map(function (a) { return "<div><b>" + e(a.qui) + "</b> " + e(a.quoi) + ' <span class="q">· ' + depuis(a.t, D.maintenant) + "</span></div>"; }).join("") : '<div class="q">Pas de nouvelles cette semaine.</div>';
@@ -330,10 +346,11 @@
     return liste.length ? '<div class="gal">' + liste.map(function (p) {
       var on = p.statut !== "vendue";
       var stockTxt = p.total > 1 ? p.dispo + " dispo sur " + p.total + (p.reserves ? " · " + p.reserves + " réservé" + (p.reserves > 1 ? "s" : "") : "") : "";
-      return '<article class="tile' + (on ? "" : " sold") + '"><div class="ph0">' + (src(p) ? '<img src="' + src(p) + '" alt="" loading="lazy">' : "") +
+      return '<article class="tile' + (on ? "" : " sold") + '"><div class="ph0">' + (src(p) ? '<img src="' + src(p) + '" alt="" loading="lazy">' : defauts(p).some(function (x) { return /photo/.test(x); }) ? '<span class="nophoto">Pas de photo :<br>elle apparaît vide sur le site</span>' : "") +
         '<span class="tag t-' + p.statut + '">' + LIB[p.statut] + "</span></div>" +
         '<div class="tb"><h3>' + e(p.titre) + '</h3><div class="meta">' + (p.prix ? "<b>" + p.prix + " €</b> · " : "") + e(p.dims) + "</div>" +
         (stockTxt ? '<div class="meta">' + e(stockTxt) + "</div>" : "") +
+        defauts(p).map(function (a) { return '<div class="alerte">' + e(a) + "</div>"; }).join("") +
         '<div class="acts2">' + edit(p) +
         '<details class="more"><summary aria-label="Autres actions pour ' + e(p.titre) + '">⋯</summary><div class="menu">' +
         (on && p.dispo > 0 ? btn("offline", p.id, p.total > 1 ? "Vendu hors site (1 ex.)" : "Vendu hors site", "") : "") +
