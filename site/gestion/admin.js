@@ -283,13 +283,12 @@
     if (vieilles.length) todo += '<div class="lab late">En attente depuis longtemps · ' + vieilles.length + "</div>" + vieilles.map(resaLine).join("");
     if (recentes.length) todo += '<div class="lab">Réservations récentes · ' + recentes.length + "</div>" + recentes.map(resaLine).join("");
     if (v) todo += '<div class="lab">À valider · ' + v + "</div>" + D.aValider.slice(0, 5).map(validerLine).join("") + (v > 5 ? '<p><button class="lnk b2" data-view="valider">Voir les ' + v + " pièces à valider</button></p>" : "");
-    if (!todo) todo = '<p class="empty">Rien à faire pour l\'instant. Profite de l\'atelier !</p>';
     var dep = D.enCours.length ? D.enCours.map(depLine).join("") : '<p class="empty">Aucun dépôt en cours.</p>';
     var news = D.activite.length ? D.activite.map(function (a) { return "<div><b>" + e(a.qui) + "</b> " + e(a.quoi) + ' <span class="q">· ' + depuis(a.t, D.maintenant) + "</span></div>"; }).join("") : '<div class="q">Pas de nouvelles cette semaine.</div>';
     var L = D.liens || {};
     return hello(JOURS[now.getDay()] + " " + now.getDate() + " " + MOIS[now.getMonth()], sous) +
       '<div class="cards"><div class="col">' +
-      '<section class="card"><div class="card-h"><h2>À faire<span class="sub">les plus urgentes d\'abord</span></h2></div>' + todo + "</section>" + carteTodo() +
+      (todo ? '<section class="card"><div class="card-h"><h2>À faire<span class="sub">les plus urgentes d\'abord</span></h2></div>' + todo + "</section>" : "") + carteTodo() +
       '<section class="card"><div class="card-h"><h2>Dépôts en cours<span class="sub">ce qui arrive</span></h2><button class="lnk" data-view="depots">Tout voir ›</button></div>' + dep + "</section>" + '</div><div class="col">' + carteMails() +
       '<section class="card"><div class="card-h"><h2>La boutique</h2><button class="lnk" data-view="enligne">Mes pièces ›</button></div>' +
       '<div class="stats"><button type="button" data-stat="publiee"><b>' + D.stats.enVente + "</b><span>en vente</span></button>" +
