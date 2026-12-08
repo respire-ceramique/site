@@ -259,9 +259,11 @@
     $("veille").innerHTML = D.lastScan ? "<i></i>Dépôts surveillés · " + depuis(D.lastScan, D.maintenant) : "";
   }
   function hello(titre, sous) {
-    return '<div class="hello"><div><h1>' + titre + "</h1>" + (sous ? "<p>" + sous + "</p>" : "") + "</div>" +
+    // « Ajouter une pièce » seulement là où l'on parle des pièces : Aujourd'hui et Mes pièces
+    var ajout = view === "jour" || view === "pieces";
+    return '<div class="hello"><div><h1>' + titre + "</h1>" + (sous ? "<p>" + sous + "</p>" : "") + "</div>" + (!ajout ? "</div>" :
       '<div class="addbar"><span class="plus" aria-hidden="true">+</span><button type="button" class="lbl" id="add">Ajouter une pièce…</button>' +
-      '<button type="button" class="src" data-add="photos">Google Photos</button><button type="button" class="src" data-add="pc">Ordinateur</button></div></div>';
+      '<button type="button" class="src" data-add="photos">Google Photos</button><button type="button" class="src" data-add="pc">Ordinateur</button></div></div>');
   }
 
   /* ---------- Lignes réutilisées ---------- */
