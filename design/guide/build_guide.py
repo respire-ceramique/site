@@ -246,7 +246,7 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <p class="lead">Menu <b>Statistiques</b> : ce qui se passe sur le site et ce qui se vend, sur 7 jours, 30 jours, 3 mois ou 12 mois.</p>
 <div class="shot"><img src="ecrans/backoffice-stats.png"></div>
 <p>En haut, les chiffres clés avec leur évolution par rapport à la période d'avant. Puis les <b>visites</b> jour par jour, selon d'où elles viennent (Instagram, Google, en direct, autres sites), le chemin <b>du regard à la vente</b> (visites, pièces ouvertes, « Je la veux », réservations, ventes), ton <b>chiffre d'affaires</b> mois par mois, les <b>pièces les plus regardées</b>, <b>ce qui se vend</b> par type et ce que deviennent les réservations. Passe la souris sur une barre pour voir le détail.</p>
-<p class="tip">Les visites sont comptées sans cookie ni donnée personnelle, depuis le 8 décembre 2026. Les ventes viennent de « C'est vendu » et « Vendu hors site ».</p>
+<p class="tip">Les visites sont comptées sans cookie ni donnée personnelle, depuis le 8 décembre 2026. Tes propres visites ne comptent pas : un téléphone ou un ordinateur où tu as ouvert le back-office est reconnu comme celui de l'atelier. Les ventes viennent de « C'est vendu » et « Vendu hors site ».</p>
 {foot()}</section>""")
 
 # Mails
