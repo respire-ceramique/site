@@ -183,7 +183,7 @@
     document.getElementById("v-sold").hidden = !sold;
     vb.textContent = p.statut === "reservee" ? "Me prévenir " + libere(p) : jeVeux(p);
     vb.onclick = function () { document.getElementById("viewer").close(); openForm(p.statut === "reservee" ? "notify" : "want", p); };
-    document.getElementById("v-share-msg").textContent = "";
+    document.getElementById("v-envoi-msg").textContent = "";
     showPhoto();
     document.getElementById("viewer").showModal();
     if (EN_LIGNE && history.replaceState) history.replaceState(null, "", "/p/" + slug(p) + "/");  // l'adresse affichée = le lien de la pièce
@@ -214,8 +214,8 @@
     if (EN_LIGNE && history.replaceState && /^\/p\//.test(location.pathname)) history.replaceState(null, "", "/");
   });
   // « Partager » : la feuille de partage du téléphone, sinon le lien copié
-  document.getElementById("v-share").onclick = function () {
-    var p = vPiece, url = lienPiece(p), msg = document.getElementById("v-share-msg");
+  document.getElementById("v-envoi").onclick = function () {
+    var p = vPiece, url = lienPiece(p), msg = document.getElementById("v-envoi-msg");
     stat("partage", p);
     if (navigator.share) { navigator.share({ title: title(p) + " · Respire", url: url }).catch(function () { /* partage annulé */ }); return; }
     var fin = function () { msg.textContent = "Lien copié : collez-le où vous voulez."; };
