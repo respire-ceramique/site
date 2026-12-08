@@ -12,14 +12,18 @@
 <meta property="og:title" content="Respire · céramiques faites main par Yara">
 <meta property="og:description" content="Céramiques faites à la main par Yara, atelier Respire à Saint-Didier-au-Mont-d'Or. Pièces uniques disponibles.">
 <meta property="og:url" content="https://respire-ceramique.fr/">
-<meta property="og:image" content="https://respire-ceramique.fr/assets/img/logo-respire.jpg">
+<meta property="og:image" content="https://respire-ceramique.fr/assets/img/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Respire céramique">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:locale" content="fr_FR">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Store","name":"Respire céramique","description":"Céramiques faites à la main par Yara : tasses, bols, vases, coupelles, pièces uniques.","url":"https://respire-ceramique.fr/","logo":"https://respire-ceramique.fr/assets/img/logo-respire.jpg","image":"https://respire-ceramique.fr/assets/img/logo-respire.jpg","email":"contact@respire-ceramique.fr","address":{"@type":"PostalAddress","addressLocality":"Saint-Didier-au-Mont-d'Or","postalCode":"69370","addressCountry":"FR"},"sameAs":["https://www.instagram.com/respire.ceramique/"]}
 </script>
 <link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png?v=2">
-<link rel="stylesheet" href="assets/style.css?v=202612080900">
+<link rel="stylesheet" href="assets/style.css?v=202612090900">
 </head>
 <body>
 <header class="top">
@@ -80,7 +84,8 @@
     <button id="prev" aria-label="Photo précédente">‹</button><button id="next" aria-label="Photo suivante">›</button>
     <span class="v-count" id="v-count"></span></div>
   <div class="v-info"><h2 id="v-title"></h2><p class="dims" id="v-meta"></p><p class="desc" id="v-desc"></p>
-    <button class="btn" type="button" id="v-btn"></button><p class="v-sold" id="v-sold" hidden>Cette pièce a trouvé preneur.</p></div>
+    <div class="v-acts"><button class="btn" type="button" id="v-btn"></button><button class="btn btn-ghost v-share" type="button" id="v-share" aria-label="Partager cette pièce"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg>Partager</button></div>
+    <p class="v-share-msg" id="v-share-msg" aria-live="polite"></p><p class="v-sold" id="v-sold" hidden>Cette pièce a trouvé preneur.</p></div>
 </dialog>
 
 <dialog id="want">
@@ -134,6 +139,6 @@
 </dialog>
 
 <script src="assets/config.js?v=202612062230"></script>
-<script src="assets/app.js?v=202612090830"></script>
+<script src="assets/app.js?v=202612090900"></script>
 </body>
 </html>

@@ -512,3 +512,6 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi b { font-size: 22px; } }
 .more .menu.up { top: auto; bottom: 44px; }
 .more .menu.gauche { right: auto; left: 0; }
+.igimg { width: 100%; max-width: 420px; display: block; border: 1px solid var(--line); margin: 6px 0 10px; }
+#ig_leg { width: 100%; font: inherit; font-size: 14px; }
+.pick button.b1, .pick button.b2 { margin-top: 0; }

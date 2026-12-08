@@ -359,6 +359,7 @@
         defauts(p).concat((p.fautes || []).length ? ["Faute possible dans le texte (voir « Aujourd'hui »)"] : []).map(function (a) { return '<div class="alerte">' + e(a) + "</div>"; }).join("") +
         '<div class="acts2">' + edit(p) +
         '<details class="more"><summary aria-label="Autres actions pour ' + e(p.titre) + '">⋯</summary><div class="menu">' +
+        (on ? '<button type="button" data-insta="' + e(p.id) + '">Partager · Instagram</button>' : "") +
         (on && p.dispo > 0 ? btn("offline", p.id, p.total > 1 ? "Vendu hors site (1 ex.)" : "Vendu hors site", "") : "") +
         btn("retire", p.id, "Retirer du site", "no") + "</div></details></div></div></article>";
     }).join("") + "</div>" : '<section class="card"><p class="empty">Aucune pièce dans cette catégorie.</p></section>';
@@ -766,6 +767,53 @@
   function drawFocus(id) { var el = $(id), pos = el ? el.selectionStart : 0; draw(); el = $(id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) { /* champ sans curseur */ } } }
 
   /* ---------- Panneau latéral ---------- */
+  /* ---------- Partager · Instagram : lien de la pièce, image carrée, légende ---------- */
+  function slug(p) {  // même découpage que pipeline/pages.py et le site
+    var t = String(p.nom || p.type || "piece").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50).replace(/-+$/g, "") || "piece";
+    return t + "-" + p.id.slice(-5);
+  }
+  function legende(p, c) {
+    var ex = p.total > 1 && p.dispo > 1 ? " · " + p.dispo + " exemplaires" : "";
+    return p.titre + "\n\n" + (c.description || p.description || "").trim() + "\n\n" +
+      [c.dims || p.dims, p.prix ? p.prix + " €" : ""].filter(Boolean).join(" · ") + ex + "\n" +
+      "À découvrir sur respire-ceramique.fr (lien en story)\n\n#ceramique #faitmain #poterie #respireceramique";
+  }
+  function panneauInsta(p) {
+    var c = CAT && CAT[p.id];
+    if (!c || !(c.photos || []).length) return '<header><h2>Partager</h2><button class="x" data-close aria-label="Fermer">×</button></header><p class="empty">La pièce n\'est pas encore sur le site, ou n\'a pas de photo. Réessaie quelques minutes après la publication.</p>';
+    var url = "https://respire-ceramique.fr/p/" + slug(c) + "/";
+    return '<header><h2>Partager · ' + e(p.titre) + '</h2><button class="x" data-close aria-label="Fermer">×</button></header>' +
+      '<label for="ig_lien">Le lien de la pièce</label><div class="pick"><input id="ig_lien" readonly value="' + e(url) + '"><button type="button" class="b2" data-copie="ig_lien">Copier le lien</button></div>' +
+      '<p class="hint">Pour le sticker « Lien » d\'une story, ou à envoyer par message : il ouvre le site directement sur la pièce.</p>' +
+      '<label>L\'image carrée</label><canvas id="ig_img" width="1080" height="1080" class="igimg" aria-label="Image à poster"></canvas>' +
+      '<div class="pick">' + (navigator.share ? '<button type="button" class="b1" id="ig_partage">Partager l\'image</button>' : "") + '<button type="button" class="b2" id="ig_dl">Enregistrer l\'image</button></div>' +
+      '<label for="ig_leg">La légende</label><textarea id="ig_leg" rows="9">' + e(legende(p, c)) + '</textarea>' +
+      '<div class="pick"><button type="button" class="b2" data-copie="ig_leg">Copier la légende</button></div>' +
+      '<p class="hint">Elle reprend ton texte : retouche-la à ta façon avant de la coller dans Instagram.</p>';
+  }
+  // Photo principale recadrée en carré, bandeau crème avec le nom, le prix et le logo
+  function dessineInsta(p) {
+    var c = CAT[p.id], cv = $("ig_img"); if (!cv) return;
+    var g = cv.getContext("2d"), photo = new Image(), logo = new Image(), police = getComputedStyle(document.body).fontFamily, n = 0;
+    var fini = function () {
+      if (++n < 2) return;
+      var s = Math.min(photo.width, photo.height);
+      g.drawImage(photo, (photo.width - s) / 2, (photo.height - s) / 2, s, s, 0, 0, 1080, 1080);
+      g.fillStyle = "#f6f1e8"; g.fillRect(0, 856, 1080, 224);
+      g.fillStyle = "#2442ce"; g.font = "700 58px " + police;
+      var t = p.titre; while (g.measureText(t).width > 760 && t.length > 4) t = t.slice(0, -2).trim() + "…";
+      g.fillText(t, 60, 950);
+      g.fillStyle = "#1d2346"; g.font = "500 36px " + police;
+      g.fillText([p.prix ? p.prix + " €" : "", "respire-ceramique.fr"].filter(Boolean).join("  ·  "), 60, 1012);
+      g.save(); g.beginPath(); g.arc(964, 968, 86, 0, Math.PI * 2); g.clip();
+      g.drawImage(logo, 878, 882, 172, 172); g.restore();
+    };
+    photo.onload = logo.onload = fini;
+    photo.onerror = function () { toast("Photo introuvable sur le site.", true); };
+    photo.src = "../" + c.photos[0].src; logo.src = "../assets/img/logo-respire.jpg";
+  }
+  function imageInsta(cb) { $("ig_img").toBlob(function (b) { cb(b); }, "image/jpeg", 0.92); }
   function openPanel(html) { $("panel").innerHTML = html; document.body.classList.add("open"); $("panel").setAttribute("aria-hidden", "false"); }
   function closePanel() { document.body.classList.remove("open", "sheet-open"); $("panel").setAttribute("aria-hidden", "true"); }
   function field(name, label, val, extra) { return "<div><label for=f_" + name + ">" + label + "</label><input id=f_" + name + ' name="' + name + '" value="' + e(val) + '" ' + (extra || "") + "></div>"; }
@@ -999,6 +1047,12 @@
       }
       return;
     }
+    var ig = t.closest("[data-insta]");
+    if (ig) { var pi = D.enLigne.filter(function (x) { return x.id === ig.dataset.insta; })[0]; ig.closest("details").open = false; if (pi) { openPanel(panneauInsta(pi)); if (CAT && CAT[pi.id]) dessineInsta(pi); } return; }
+    var cp = t.closest("[data-copie]");
+    if (cp) { var v = $(cp.dataset.copie).value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast(cp.dataset.copie === "ig_lien" ? "Lien copié." : "Légende copiée."); }, function () { $(cp.dataset.copie).select(); toast("Sélectionné : copie-le avec le menu de ton téléphone."); }); return; }
+    if (t.id === "ig_dl") { imageInsta(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "respire-" + ($("ig_lien").value.split("/p/")[1] || "piece").replace(/\/$/, "") + ".jpg"; document.body.appendChild(a); a.click(); a.remove(); }); return; }
+    if (t.id === "ig_partage") { imageInsta(function (b) { var f = new File([b], "respire.jpg", { type: "image/jpeg" }); var d = { files: [f] }; if (navigator.canShare && !navigator.canShare(d)) { toast("Ce navigateur ne sait pas partager une image : utilise « Enregistrer l'image ».", true); return; } navigator.share(d).catch(function () { /* partage annulé */ }); }); return; }
     var sp = t.closest("[data-stper]"); if (sp) { stPeriode = Number(sp.dataset.stper); draw(); return; }
     var vw = t.closest("[data-view]"); if (vw) { ev.preventDefault(); go(vw.dataset.view); return; }
     var fl = t.closest("[data-filtre]"); if (fl) { filtre = fl.dataset.filtre; draw(); return; }

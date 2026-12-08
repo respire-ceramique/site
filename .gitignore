@@ -14,3 +14,5 @@ design/*.png
 design/artefact/
 dev/photos-reelles/
 dev/videos-test/
+# pages des pièces : générées à la publication (pipeline/pages.py)
+site/p/

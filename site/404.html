@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Respire céramique</title>
+<script>
+  // Lien de pièce dont le titre a changé (/p/ancien-titre-1a2b3/) : la fin du lien suffit à retrouver la pièce
+  var m = location.pathname.match(/^\/p\/[^/]*?([a-z0-9]{5})\/?$/);
+  location.replace("/" + (m ? "#p=" + m[1] : ""));
+</script></head>
+<body><p><a href="/">Respire céramique</a></p></body></html>

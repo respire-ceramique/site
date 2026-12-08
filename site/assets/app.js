@@ -159,6 +159,14 @@
 
   // Visionneuse
   var vIndex = 0, vPiece = null, vMedia = [];
+  // Lien d'une pièce : /p/<nom>-<5 dernières lettres de l'id>/ (même découpage que pipeline/pages.py)
+  function slug(p) {
+    var t = String(p.nom || p.type || "piece").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50).replace(/-+$/g, "") || "piece";
+    return t + "-" + p.id.slice(-5);
+  }
+  function lienPiece(p) { return "https://respire-ceramique.fr/p/" + slug(p) + "/"; }
+  var EN_LIGNE = /(^|\.)respire-ceramique\.fr$/.test(location.hostname);
   // Photos et vidéos dans la même visionneuse : les vidéos juste après la photo principale
   function media(p) {
     var v = (p.videos || []).map(function (x) { return { video: x.src, poster: x.poster }; });
@@ -175,8 +183,10 @@
     document.getElementById("v-sold").hidden = !sold;
     vb.textContent = p.statut === "reservee" ? "Me prévenir " + libere(p) : jeVeux(p);
     vb.onclick = function () { document.getElementById("viewer").close(); openForm(p.statut === "reservee" ? "notify" : "want", p); };
+    document.getElementById("v-share-msg").textContent = "";
     showPhoto();
     document.getElementById("viewer").showModal();
+    if (EN_LIGNE && history.replaceState) history.replaceState(null, "", "/p/" + slug(p) + "/");  // l'adresse affichée = le lien de la pièce
   }
   function showPhoto() {
     var m = vMedia[vIndex], n = vMedia.length;
@@ -199,7 +209,25 @@
   }
   document.getElementById("prev").onclick = function () { vIndex = (vIndex - 1 + vMedia.length) % vMedia.length; showPhoto(); };
   document.getElementById("next").onclick = function () { vIndex = (vIndex + 1) % vMedia.length; showPhoto(); };
-  document.getElementById("viewer").addEventListener("close", function () { document.getElementById("viewer-video").pause(); });
+  document.getElementById("viewer").addEventListener("close", function () {
+    document.getElementById("viewer-video").pause();
+    if (EN_LIGNE && history.replaceState && /^\/p\//.test(location.pathname)) history.replaceState(null, "", "/");
+  });
+  // « Partager » : la feuille de partage du téléphone, sinon le lien copié
+  document.getElementById("v-share").onclick = function () {
+    var p = vPiece, url = lienPiece(p), msg = document.getElementById("v-share-msg");
+    stat("partage", p);
+    if (navigator.share) { navigator.share({ title: title(p) + " · Respire", url: url }).catch(function () { /* partage annulé */ }); return; }
+    var fin = function () { msg.textContent = "Lien copié : collez-le où vous voulez."; };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(fin, function () { msg.textContent = url; });
+    else msg.textContent = url;
+  };
+  // Pièce demandée par le lien (page /p/…, ou #p=… après un ancien lien) : on ouvre directement sa visionneuse
+  function pieceDuLien() {
+    var m = document.querySelector('meta[name="respire-piece"]'), h = (location.hash.match(/[#&]p=([\w-]+)/) || [])[1] || "";
+    if (m) return m.content;
+    return h;
+  }
 
   // Formulaires
   function openForm(kind, p) {
@@ -297,6 +325,12 @@
   fetch("data/pieces.json?t=" + Date.now()).then(function (r) { return r.json(); }).then(function (list) {
     pieces = list;
     render();
+    var cible = pieceDuLien();
+    if (cible) {
+      var p = pieces.filter(function (x) { return x.id === cible || x.id.slice(-5) === cible.slice(-5); })[0];
+      if (p) openViewer(p, 0);
+      else if (EN_LIGNE && history.replaceState) history.replaceState(null, "", "/");
+    }
     if (!API) return;
     fetch(API + "?action=status").then(function (r) { return r.json(); }).then(function (s) {
       if (!s.ok) return;

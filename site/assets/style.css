@@ -209,3 +209,10 @@ dialog .want-nb select:focus { outline: none; border-color: var(--bleu); }
   footer p { text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+/* Visionneuse : « Je la veux » + « Partager » */
+.v-acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 22px; }
+.v-info .v-acts .btn { margin-top: 0; }
+.v-info .v-share { background: none; color: var(--bleu); border: 2px solid var(--bleu); display: inline-flex; align-items: center; gap: 8px; }
+.v-info .v-share:hover { background: var(--bleu); color: #fff; }
+.v-share svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.v-share-msg { font-size: 14px; color: var(--bleu); margin: 8px 0 0; min-height: 1em; }
