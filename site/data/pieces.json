@@ -13,7 +13,24 @@
   "publieLe": "2026-12-08T08:41:14.313Z",
   "quantite": 2,
   "dispo": 2,
-  "photos": [],
+  "photos": [
+   {
+    "src": "images/porte-savon-20261208-f2642/4c60ae0c53e3.jpg",
+    "vignette": "images/porte-savon-20261208-f2642/4c60ae0c53e3_v.jpg"
+   },
+   {
+    "src": "images/porte-savon-20261208-f2642/e89fc9a87ca3.jpg",
+    "vignette": "images/porte-savon-20261208-f2642/e89fc9a87ca3_v.jpg"
+   },
+   {
+    "src": "images/porte-savon-20261208-f2642/6fb16d22e3a9.jpg",
+    "vignette": "images/porte-savon-20261208-f2642/6fb16d22e3a9_v.jpg"
+   },
+   {
+    "src": "images/porte-savon-20261208-f2642/5d07e318e1a1.jpg",
+    "vignette": "images/porte-savon-20261208-f2642/5d07e318e1a1_v.jpg"
+   }
+  ],
   "videos": []
  },
  {
