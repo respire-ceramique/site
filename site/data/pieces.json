@@ -1,5 +1,31 @@
 [
  {
+  "id": "soliflore-20261206-c0853",
+  "type": "soliflore",
+  "nom": "Soliflore liseré jaune",
+  "statut": "publiee",
+  "hauteur_mm": 85,
+  "diametre_mm": 40,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 17,
+  "description": "Un petit soliflore en terre mouchetée avec quelques rainures et un fin liseré jaune sur le bord.",
+  "publieLe": "2026-12-08T08:36:48.619Z",
+  "quantite": 1,
+  "dispo": 1,
+  "photos": [
+   {
+    "src": "images/soliflore-20261206-c0853/4025c5e7988c.jpg",
+    "vignette": "images/soliflore-20261206-c0853/4025c5e7988c_v.jpg"
+   },
+   {
+    "src": "images/soliflore-20261206-c0853/071f22e90d9a.jpg",
+    "vignette": "images/soliflore-20261206-c0853/071f22e90d9a_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "coupelle-20261206-3c4ae",
   "type": "porte-savon",
   "nom": "Coupelle coquille Saint Jacques porte savon",
