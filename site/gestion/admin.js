@@ -947,7 +947,7 @@
     if (t.id === "veil" || t.closest("[data-close]")) { closePanel(); return; }
     if (t.closest("[data-plus]")) {
       openPanel('<header><h2>Plus</h2><button class="x" data-close aria-label="Fermer">×</button></header><div class="plusmenu">' +
-        [["mails", "Mails", nonLus()], ["postit", "Post-it", notes("postit").length], ["guide", "Mode d'emploi", ""]].map(function (x) {
+        [["mails", "Mails", nonLus()], ["postit", "Post-it", notes("postit").length], ["stats", "Statistiques", ""], ["guide", "Mode d'emploi", ""]].map(function (x) {
           return '<button type="button" data-view="' + x[0] + '">' + svg(x[0]) + e(x[1]) + (x[2] ? "<b>" + x[2] + "</b>" : "") + "</button>";
         }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener">' + svg("site") + "Voir le site</a></div>");
       document.body.classList.add("sheet-open"); return;
