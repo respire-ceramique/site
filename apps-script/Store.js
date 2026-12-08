@@ -4,7 +4,7 @@ var SCHEMA = {
     'longueur_mm', 'largeur_mm', 'prix', 'description', 'photos', 'photosMesure', 'analyse',
     'creeLe', 'analyseLe', 'publieLe', 'majLe', 'nom', 'consignes', 'quantite', 'vendus', 'videos'],
   Reservations: ['id', 'pieceId', 'prenom', 'contact', 'message', 'creeLe', 'statut',
-    'derniereRelance', 'nbRelances', 'closLe'],
+    'derniereRelance', 'nbRelances', 'closLe', 'nb'],
   Alertes: ['id', 'pieceId', 'email', 'creeLe'],
   // Todo et Post-it du back-office (genre : todo | postit)
   Notes: ['id', 'genre', 'titre', 'texte', 'items', 'couleur', 'epingle', 'statut', 'priorite', 'echeance',

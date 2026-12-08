@@ -155,7 +155,7 @@ function sendReservationMail_(p, r, isReminder) {
   var inline = {};
   var photos = json_(p.photos, []);
   var days = Math.floor(daysSince_(r.creeLe));
-  var s = stock_(p);
+  var s = stock_(p), nb = nbResa_(r), ex = nb > 1 ? nb + ' exemplaires' : '';
   var stock = qty_(p) > 1 ? (s.dispo > 0 ? 'Encore ' + s.dispo + ' exemplaire' + (s.dispo > 1 ? 's' : '') + ' disponible' + (s.dispo > 1 ? 's' : '') + ' sur ' + s.total : 'Tous les exemplaires sont pris : la pièce affiche « Réservée »')
     : 'La pièce affiche « Réservée » sur le site';
   var img = photos.length ? mImg_(photos[0], inline, 'p0', 150, 150) : '';
@@ -166,7 +166,7 @@ function sendReservationMail_(p, r, isReminder) {
     '<a href="' + esc_(CFG.SITE_URL + '/#' + encodeURIComponent(p.id)) + '" style="font-size:14px;font-weight:bold;color:' + M_.bleu + '">Voir la fiche sur le site</a></td></tr></table>', '16px');
   var row = function (k, v) { return '<tr><td width="90" style="padding:3px 12px 3px 0;color:' + M_.gris + ';vertical-align:top;font-size:15px">' + k + '</td><td style="padding:3px 0;font-size:15px;vertical-align:top">' + v + '</td></tr>'; };
   var qui = mCard_('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">' +
-    row('Prénom', '<b>' + esc_(r.prenom) + '</b>') + row('Contact', esc_(r.contact)) +
+    row('Prénom', '<b>' + esc_(r.prenom) + '</b>') + row('Contact', esc_(r.contact)) + (ex ? row('Quantité', '<b>' + ex + '</b>') : '') +
     row('Son mot', r.message ? '<div style="background:' + M_.creme + ';padding:8px 12px;font-style:italic">« ' + esc_(r.message).replace(/\n/g, '<br>') + ' »</div>' : '<span style="color:' + M_.gris + '">(pas de message)</span>') +
     '</table>', '14px 18px');
   var prochain = dateFr_(new Date(now_().getTime() + CFG.REMIND_DAYS * 86400000));
@@ -174,8 +174,8 @@ function sendReservationMail_(p, r, isReminder) {
   var html = mShell_({
     preheader: (isReminder ? 'Réservée depuis ' + days + ' jours · ' : 'Réponds-lui pour fixer le rendez-vous · ') + r.contact + (r.message ? ' · « ' + String(r.message).slice(0, 80) + ' »' : ''),
     label: isReminder ? 'Rappel · réservée depuis ' + days + ' jours' : 'Nouvelle réservation', fond: 'rose',
-    titre: r.prenom + ' a eu un coup de cœur pour ' + titrePhrase_(p),
-    intro: isReminder ? 'Toujours en attente de ta réponse. Où en es-tu ? Un clic suffit pour clore.' : 'La pièce est réservée pour ' + esc_(r.prenom) + ' sur le site. Réponds-lui pour fixer le rendez-vous.',
+    titre: r.prenom + ' a eu un coup de cœur pour ' + titrePhrase_(p) + (ex ? ' (' + ex + ')' : ''),
+    intro: isReminder ? 'Toujours en attente de ta réponse. Où en es-tu ? Un clic suffit pour clore.' : (ex ? ex.charAt(0).toUpperCase() + ex.slice(1) + ' sont réservés' : 'La pièce est réservée') + ' pour ' + esc_(r.prenom) + ' sur le site. Réponds-lui pour fixer le rendez-vous.',
     corps: fiche + '<div style="height:12px"></div>' + qui +
       '<div style="text-align:center;padding:24px 0 0">' + mBtn_(isEmail_(r.contact) ? 'Répondre à ' + r.prenom : 'Envoyer un SMS à ' + r.prenom, replyUrl_(p, r)) +
       '<div style="font-size:13px;color:' + M_.gris + ';margin-top:8px">' + (isEmail_(r.contact) ? 'Ouvre un mail déjà adressé à ' + esc_(r.prenom) : 'Ouvre un SMS déjà adressé') + '</div></div>' +
@@ -184,7 +184,7 @@ function sendReservationMail_(p, r, isReminder) {
     pied: nb ? nb + ' autre' + (nb > 1 ? 's' : '') + ' réservation' + (nb > 1 ? 's' : '') + ' en cours' : ''
   });
   var opts = isEmail_(r.contact) ? { replyTo: r.contact } : {};
-  send_(adminEmail_(), 'Respire · ' + (isReminder ? 'Rappel : ' : '') + r.prenom + ' a eu un coup de cœur pour ' + titrePhrase_(p), html, inline, opts);
+  send_(adminEmail_(), 'Respire · ' + (isReminder ? 'Rappel : ' : '') + r.prenom + ' a eu un coup de cœur pour ' + titrePhrase_(p) + (ex ? ' (' + ex + ')' : ''), html, inline, opts);
 }
 
 /** À l'acheteur, quand Yara annule sa réservation (case cochée au moment d'annuler). */

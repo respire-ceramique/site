@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f6f1e8">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png?v=2">
-<link rel="stylesheet" href="assets/style.css?v=202612062320">
+<link rel="stylesheet" href="assets/style.css?v=202612080900">
 </head>
 <body>
 <header class="top">
@@ -83,6 +83,7 @@
       <label>Prénom<input name="prenom" required maxlength="60" autocomplete="given-name"></label>
       <label>E-mail ou téléphone<input name="contact" required maxlength="120" autocomplete="email"></label>
     </div>
+    <label class="want-nb" id="want-nb-l" hidden>Combien d'exemplaires ?<select name="nb" id="want-nb"><option value="1">1</option></select></label>
     <label>Un petit mot (facultatif)<textarea name="message" rows="3" maxlength="1500" placeholder="Quand pourriez-vous passer la chercher ?"></textarea></label>
     <label class="hp" aria-hidden="true">Site web<input name="website" tabindex="-1" autocomplete="off"></label>
     <p class="small">Vos coordonnées servent uniquement à vous recontacter pour cette pièce. <a href="confidentialite.html" target="_blank">En savoir plus</a></p>
@@ -122,6 +123,6 @@
 </dialog>
 
 <script src="assets/config.js?v=202612062230"></script>
-<script src="assets/app.js?v=202612062230"></script>
+<script src="assets/app.js?v=202612080900"></script>
 </body>
 </html>

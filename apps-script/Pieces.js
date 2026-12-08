@@ -253,10 +253,12 @@ function saveCorrection_(id, data, publish) {
 
 /** Exemplaires d'une pièce : total, vendus, réservés (réservations ouvertes) et disponibles. */
 function qty_(p) { return Math.max(1, Number(p.quantite) || 1); }
+/** Nombre d'exemplaires d'une réservation (1 pour les anciennes). */
+function nbResa_(r) { return Math.max(1, Math.floor(Number(r.nb)) || 1); }
 function stock_(p, resas) {
   resas = resas || all_('Reservations');
   var total = qty_(p), vendus = Math.min(total, Number(p.vendus) || 0);
-  var reserves = resas.filter(function (r) { return r.pieceId === p.id && r.statut === 'ouverte'; }).length;
+  var reserves = resas.filter(function (r) { return r.pieceId === p.id && r.statut === 'ouverte'; }).reduce(function (n, r) { return n + nbResa_(r); }, 0);
   return { total: total, vendus: vendus, reserves: reserves, dispo: Math.max(0, total - vendus - reserves) };
 }
 /** Recalcule le statut d'une pièce en ligne d'après ses exemplaires. */

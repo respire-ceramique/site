@@ -174,7 +174,15 @@
     if (thumb) thumb.src = p.photos[0] ? p.photos[0].vignette : "";
     var label = document.getElementById("want-piece");
     if (label) label.textContent = title(p) + (p.prix ? " · " + p.prix + " €" : "") + (dims(p) ? " · " + dims(p) : "");
+    if (kind === "want") choixNb(dispo(p));
     dlg.showModal();
+  }
+  // Choix du nombre d'exemplaires, seulement s'il en reste plusieurs
+  function choixNb(d) {
+    var sel = document.getElementById("want-nb"), n = Math.max(1, Math.min(d, 20));
+    sel.innerHTML = "";
+    for (var i = 1; i <= n; i++) { var o = el("option", "", String(i)); o.value = String(i); sel.appendChild(o); }
+    document.getElementById("want-nb-l").hidden = n < 2;
   }
   document.querySelectorAll("[data-close]").forEach(function (b) {
     b.onclick = function () { b.closest("dialog").close(); };
@@ -205,7 +213,7 @@
           btn.hidden = true; msg.textContent = onOk;
           if (action === "reserve") {
             rememberMine(current.id, res.resa);
-            current.dispo = res.dispo != null ? res.dispo : Math.max(0, dispo(current) - 1);
+            current.dispo = res.dispo != null ? res.dispo : Math.max(0, dispo(current) - Number(data.nb || 1));
             if (current.dispo <= 0) current.statut = "reservee";
           }
           return;
@@ -215,6 +223,7 @@
         btn.disabled = false;
         if (res.code === "deja_reservee") { current.statut = "reservee"; current.dispo = 0; render(); }
         if (res.code === "indisponible") { current.statut = "vendue"; render(); }
+        if (res.code === "quantite" && res.dispo != null) { current.dispo = res.dispo; choixNb(res.dispo); render(); }
       }).catch(function (err) {
         msg.className = "form-msg err";
         msg.textContent = (err && err.message) || "Connexion impossible. Vous pouvez aussi écrire à Yara sur Instagram.";

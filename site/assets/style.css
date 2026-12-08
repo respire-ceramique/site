@@ -155,6 +155,8 @@ dialog input:focus, dialog textarea:focus { outline: none; border-color: var(--b
 /* prénom et contact côte à côte (l'un sous l'autre sur téléphone) */
 dialog .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 @media (max-width: 480px) { dialog .pair { grid-template-columns: 1fr; } }
+dialog .want-nb select { display: block; width: 7em; margin-top: 5px; font: inherit; font-weight: 400; color: var(--encre); padding: 10px 12px; border: 2px solid #d9d2c5; border-radius: 0; background: #fff; }
+dialog .want-nb select:focus { outline: none; border-color: var(--bleu); }
 .want-piece { color: var(--gris); font-weight: 600; margin: 0; font-size: 15px; }
 .small { font-size: 13px; color: var(--gris); }
 .hp { position: absolute; left: -9999px; }

@@ -255,7 +255,7 @@
   /* ---------- Lignes réutilisées ---------- */
   function resaLine(r) {
     var p = r.piece;
-    return '<div class="ln">' + photo(p) + '<div class="txt"><div class="t1">' + e(r.prenom) + " a eu un coup de cœur pour <em>" + e(lower(p.titre)) + "</em></div>" +
+    return '<div class="ln">' + photo(p) + '<div class="txt"><div class="t1">' + e(r.prenom) + " a eu un coup de cœur pour <em>" + e(lower(p.titre)) + "</em>" + (r.nb > 1 ? ' <span class="pill">' + r.nb + " exemplaires</span>" : "") + "</div>" +
       '<div class="t2">' + e(r.contact) + " · " + quand(r.jours) + (r.relances ? " · " + r.relances + " rappel" + (r.relances > 1 ? "s" : "") + " envoyé" + (r.relances > 1 ? "s" : "") : "") +
       (r.message ? " · « " + e(r.message.length > 70 ? r.message.slice(0, 70) + "…" : r.message) + " »" : "") + "</div></div>" +
       (r.jours >= 7 ? '<span class="pill late">J+' + r.jours + "</span>" : "") +

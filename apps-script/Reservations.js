@@ -11,8 +11,10 @@ function resetReserveLimit_() { CacheService.getScriptCache().remove('reserve_co
 function reserve_(d) {
   if (d.website) return { ok: true };  // champ piège rempli : robot, on ignore en silence
   var prenom = clean_(d.prenom, 60), contact = clean_(d.contact, 120), message = clean_(d.message, 1500);
+  var nb = Math.floor(Number(d.nb || 1));
   if (!prenom) return { ok: false, code: 'champ', error: 'Merci d\'indiquer votre prénom.' };
   if (!isEmail_(contact) && !isPhone_(contact)) return { ok: false, code: 'champ', error: 'Merci d\'indiquer un e-mail ou un téléphone valide.' };
+  if (!(nb >= 1 && nb <= 50)) return { ok: false, code: 'champ', error: 'Merci d\'indiquer un nombre d\'exemplaires valide.' };
 
   var cache = CacheService.getScriptCache();
   var count = Number(cache.get('reserve_count') || 0);
@@ -23,11 +25,12 @@ function reserve_(d) {
     if (!p || (p.statut !== 'publiee' && p.statut !== 'reservee')) return { ok: false, code: 'indisponible', error: 'Cette pièce n\'est plus disponible.' };
     var resas = all_('Reservations'), s = stock_(p, resas);
     if (s.dispo <= 0) return { ok: false, code: 'deja_reservee', error: s.total > 1 ? 'Quelqu\'un vient de réserver le dernier exemplaire.' : 'Quelqu\'un vient de la réserver.' };
+    if (nb > s.dispo) return { ok: false, code: 'quantite', dispo: s.dispo, error: s.dispo > 1 ? 'Il ne reste que ' + s.dispo + ' exemplaires disponibles.' : 'Il ne reste qu\'un exemplaire disponible.' };
     var r = insert_('Reservations', { id: newId_('r'), pieceId: p.id, prenom: prenom, contact: contact,
-      message: message, creeLe: now_(), statut: 'ouverte', nbRelances: 0 });
+      message: message, creeLe: now_(), statut: 'ouverte', nbRelances: 0, nb: nb });
     resas.push(r);
     refreshStatut_(p, resas);
-    return { ok: true, piece: p, resa: r, dispo: s.dispo - 1 };
+    return { ok: true, piece: p, resa: r, dispo: s.dispo - nb };
   });
   if (!res.ok) return res;
   cache.put('reserve_count', String(count + 1), 3600);
@@ -104,16 +107,16 @@ function sold_(resaId) {
     if (r.statut === 'vendue' || (p && p.statut === 'vendue')) return 'Déjà notée comme vendue.';
     if (r.statut !== 'ouverte') throw new Error('Cette réservation a été annulée : la pièce n\'est pas réservée par cette personne.');
     update_('Reservations', r, { statut: 'vendue', closLe: now_() });
-    var total = qty_(p), vendus = Math.min(total, (Number(p.vendus) || 0) + 1);
+    var nb = nbResa_(r), total = qty_(p), vendus = Math.min(total, (Number(p.vendus) || 0) + nb);
     update_('Pieces', p, { vendus: vendus });
     if (vendus < total) {
       refreshStatut_(p);
       dispatch_('sync');
-      return 'Bravo ! Exemplaire noté comme vendu (' + vendus + ' sur ' + total + '). Il en reste ' + stock_(p).dispo + ' disponible(s) sur le site.';
+      return 'Bravo ! ' + (nb > 1 ? nb + ' exemplaires notés comme vendus' : 'Exemplaire noté comme vendu') + ' (' + vendus + ' sur ' + total + '). Il en reste ' + stock_(p).dispo + ' disponible(s) sur le site.';
     }
     markSold_(p, 'vendue');
     try { DriveApp.getFolderById(p.dossierId).moveTo(DriveApp.getFolderById(prop_('SOLD_ID'))); } catch (e) { console.warn(e); }
-    return 'Bravo ! ' + (total > 1 ? 'Le dernier exemplaire est vendu. ' : 'La pièce est notée comme vendue. ') + 'Elle reste sur le site avec la pastille « vendue ». Pour l\'enlever : « Retirer du site » dans ton back-office.';
+    return 'Bravo ! ' + (total > 1 ? (nb > 1 ? 'Les derniers exemplaires sont vendus. ' : 'Le dernier exemplaire est vendu. ') : 'La pièce est notée comme vendue. ') + 'Elle reste sur le site avec la pastille « vendue ». Pour l\'enlever : « Retirer du site » dans ton back-office.';
   });
 }
 

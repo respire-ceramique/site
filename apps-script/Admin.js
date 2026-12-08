@@ -66,7 +66,7 @@ function adminData(t) {
     .sort(function (a, b) { return date_(a.creeLe) - date_(b.creeLe); })
     .map(function (r) {
       var p = byId[r.pieceId];
-      return { id: r.id, prenom: r.prenom, contact: r.contact, message: r.message, jours: days(r.creeLe),
+      return { id: r.id, prenom: r.prenom, contact: r.contact, message: r.message, jours: days(r.creeLe), nb: nbResa_(r),
         relances: Number(r.nbRelances || 0), repondre: replyUrl_(p, r), email: isEmail_(r.contact), piece: info(p) };
     });
   var aValider = pieces.filter(function (p) { return p.statut === 'proposee'; }).map(function (p) {
@@ -111,7 +111,7 @@ function adminData(t) {
   var semaine = NOW - 7 * 86400000, activite = [];
   resas.forEach(function (r) {
     var p = byId[r.pieceId]; if (!p) return;
-    if (r.creeLe && date_(r.creeLe) >= semaine) activite.push({ t: date_(r.creeLe).getTime(), qui: r.prenom, quoi: 'a eu un coup de cœur pour ' + titrePhrase_(p) });
+    if (r.creeLe && date_(r.creeLe) >= semaine) activite.push({ t: date_(r.creeLe).getTime(), qui: r.prenom, quoi: 'a eu un coup de cœur pour ' + titrePhrase_(p) + (nbResa_(r) > 1 ? ' (' + nbResa_(r) + ' exemplaires)' : '') });
     if (r.statut === 'vendue' && r.closLe && date_(r.closLe) >= semaine) activite.push({ t: date_(r.closLe).getTime(), qui: title_(p), quoi: 'vendue à ' + r.prenom });
   });
   pieces.forEach(function (p) {
