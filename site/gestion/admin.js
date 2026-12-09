@@ -853,15 +853,15 @@
     var th = function (col, lib, cls) { var on = cptTri.col === col; return '<th class="' + (cls || "") + '"><button type="button" data-cpttri="' + col + '" class="' + (on ? "on" : "") + '">' + lib + (on ? (cptTri.dir > 0 ? " ▲" : " ▼") : "") + "</button></th>"; };
     return '<section class="card"><div class="card-h"><h2>Les lignes<span class="sub">' + ls.length + " sur " + duAn.length + "</span></h2></div>" +
       '<div class="cpt-filtres"><div class="filters">' + [["tout", "Tout"], ["recette", "Recettes"], ["depense", "Dépenses"]].map(function (f) { return '<button type="button" data-cptf="' + f[0] + '" class="' + (cptFiltre === f[0] ? "on" : "") + '">' + f[1] + "</button>"; }).join("") + "</div>" +
-      '<select id="cpt_cat" aria-label="Catégorie"><option value="">Toutes les catégories</option>' + cats.map(function (c) { return "<option" + (c === cptCat ? " selected" : "") + ">" + e(c) + "</option>"; }).join("") + "</select>" +
+      '<select id="cpt_cat" aria-label="Catégorie"><option value="">Toutes catégories</option>' + cats.map(function (c) { return "<option" + (c === cptCat ? " selected" : "") + ">" + e(c) + "</option>"; }).join("") + "</select>" +
       '<select id="cpt_stat" aria-label="Statut"><option value="">Validées ou non</option><option value="a_verifier"' + (cptStat === "a_verifier" ? " selected" : "") + '>À valider</option><option value="ok"' + (cptStat === "ok" ? " selected" : "") + ">Validées</option></select>" +
       '<input type="search" id="cpt_q" placeholder="Chercher (libellé, magasin…)" value="' + e(cptQ) + '">' + "</div>" +
       (ls.length ? '<table class="cpt-t"><thead><tr>' + th("date", "Date") + th("libelle", "Libellé") + th("categorie", "Catégorie") + th("statut", "Statut") + th("montant", "Montant", "num") + "</tr></thead><tbody>" +
         ls.map(function (l) {
           return '<tr data-cptedit="' + e(l.id) + '"><td class="d">' + fmtD(isoJour(l.date), { day: "numeric", month: "short", year: "2-digit" }) + "</td>" +
             '<td class="t"><b>' + e(l.libelle) + "</b>" + (l.note ? "<small>" + e(l.note) + "</small>" : "") + "</td>" +
-            '<td><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + "</span></td>" +
-            "<td>" + (l.statut === "a_verifier" ? '<i class="avf">à valider</i>' : '<i class="okv">✓ validée</i>') + "</td>" +
+            '<td class="c"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + "</span></td>" +
+            '<td class="s">' + (l.statut === "a_verifier" ? '<i class="avf">à valider</i>' : '<i class="okv">✓ validée</i>') + "</td>" +
             '<td class="num"><b class="' + (l.sens === "depense" ? "neg" : "pos") + '">' + (l.sens === "depense" ? "− " : "+ ") + eur(l.montant) + "</b></td></tr>";
         }).join("") + '</tbody><tfoot><tr><td colspan="4">Total des lignes affichées</td><td class="num"><b class="' + (tot < 0 ? "neg" : "pos") + '">' + (tot < 0 ? "− " : "+ ") + eur(Math.abs(tot)) + "</b></td></tr></tfoot></table>"
         : '<p class="empty">Aucune ligne ne correspond.</p>') + "</section>";

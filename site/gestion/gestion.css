@@ -726,3 +726,19 @@ button.lnk:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
 .h-an button { font: inherit; font-size: 14px; font-weight: 600; line-height: 1; padding: 7px 12px; background: #fff; color: var(--b); border: 2px solid var(--b); cursor: pointer; }
 .h-an button.on { background: var(--b); color: #fff; }
 @media (max-width: 760px) { .h-an button { font-size: 13px; padding: 6px 9px; } .hello h1 .h-an { margin-left: 10px; } }
+
+/* « Les lignes » sur téléphone : libellé et montant sur la première ligne, date · catégorie · statut dessous */
+@media (max-width: 640px) {
+  .cpt-t tbody tr { grid-template-columns: 66px minmax(0, 1fr) auto; grid-template-areas: "t t m" "d c s"; gap: 4px 8px; align-items: center; }
+  .cpt-t td.t { grid-area: t; min-width: 0; } .cpt-t td.t b { overflow-wrap: anywhere; }
+  .cpt-t td.num { grid-area: m; align-self: start; font-size: 15px; }
+  .cpt-t td.d { grid-area: d; width: auto; }
+  .cpt-t td.c { grid-area: c; justify-self: start; }
+  .cpt-t td.s { grid-area: s; text-align: right; }
+  .cpt-t tfoot, .cpt-t tfoot tr { display: block; } .cpt-t tfoot tr { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0 0; border-top: 2px solid var(--line); }
+  .cpt-t tfoot td { display: block; border: 0; padding: 0; }
+  .cpt-filtres select { flex: 1 1 140px; min-width: 0; }
+  .cpt-filtres input { flex-basis: 100%; }
+}
+.cpt-filtres select { -webkit-appearance: none; appearance: none; border-radius: 0; padding-right: 30px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232442ce' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center / 11px 7px; }
