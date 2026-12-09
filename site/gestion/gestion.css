@@ -789,3 +789,11 @@ button.lnk:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
   .cpt-t tr.mh button { flex-wrap: wrap; gap: 4px 10px; }
   .cpt-t .mh-s { flex-basis: auto; }
 }
+
+/* « Ajouter une pièce » sur téléphone : Photo / Importer / Google Photos */
+.addbar .src.ico { display: inline-flex; align-items: center; gap: 6px; }
+.addbar .src.ico svg, .pick [data-cam] svg { width: 18px; height: 18px; flex: none; }
+.pick [data-cam].b1 { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 640px) {
+  .addbar .src { flex: 1 1 auto; justify-content: center; white-space: nowrap; padding: 10px 6px; font-size: 13px; }
+}

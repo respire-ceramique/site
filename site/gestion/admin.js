@@ -333,7 +333,9 @@
     var ajout = view === "jour" || view === "pieces";
     return '<div class="hello"><div><h1>' + titre + "</h1>" + (sous ? "<p>" + sous + "</p>" : "") + "</div>" + (!ajout ? "</div>" :
       '<div class="addbar"><span class="plus" aria-hidden="true">+</span><button type="button" class="lbl" id="add">Ajouter une pièce…</button>' +
-      '<button type="button" class="src" data-add="photos">Google Photos</button><button type="button" class="src" data-add="pc">Ordinateur</button></div></div>');
+      (matchMedia("(pointer: coarse)").matches
+        ? '<button type="button" class="src ico" data-add="cam" title="Photographier la pièce">' + svg("photo") + 'Photo</button><button type="button" class="src ico" data-add="pc" title="Choisir des photos déjà prises">' + svg("galerie") + 'Importer</button><button type="button" class="src" data-add="photos">Google Photos</button>'
+        : '<button type="button" class="src" data-add="photos">Google Photos</button><button type="button" class="src" data-add="pc">Ordinateur</button>') + "</div></div>");
   }
 
   /* ---------- Lignes réutilisées ---------- */
@@ -1137,9 +1139,9 @@
       '<div class="row">' + field("longueur_cm", "Longueur (cm)", p.longueur_cm, 'inputmode="decimal"') + field("largeur_cm", "Largeur (cm)", p.largeur_cm, 'inputmode="decimal"') + "</div>" +
       '<label for="f_description">Texte</label><textarea id="f_description" name="description" rows="4">' + e(p.description) + "</textarea>" +
       (isNew
-        ? '<label for="f_photos">Photos</label><div class="pick"><input id="f_photos" type="file" accept="image/*" multiple><button type="button" id="gphotos">Choisir dans Google Photos</button></div><p class="hint" id="pickhint">La première photo est la principale. Jusqu\'à 12 photos et 3 vidéos (vidéos : depuis Google Photos) ; clique sur une miniature pour la retirer.</p><div class="ph" id="prev"></div>'
+        ? '<label for="f_photos">Photos</label><div class="pick">' + (TACTILE ? '<input id="f_cam" type="file" accept="image/*" capture="environment" hidden><button type="button" class="b1" data-cam="f_cam">' + svg("photo") + " Prendre une photo</button>" : "") + '<input id="f_photos" type="file" accept="image/*" multiple><button type="button" id="gphotos">Choisir dans Google Photos</button></div><p class="hint" id="pickhint">' + (TACTILE ? "Tu peux prendre plusieurs photos à la suite. " : "") + 'La première photo est la principale. Jusqu\'à 12 photos et 3 vidéos (vidéos : depuis Google Photos) ; clique sur une miniature pour la retirer.</p><div class="ph" id="prev"></div>'
         : '<label>Photos publiées (cochées)</label><div class="ph" id="phs">' + p.photos.map(function (f) { return '<label' + (f.nouvelle ? ' class="neuve" title="Nouvelle photo du dossier Drive"' : "") + '><input type="checkbox" name="photo" value="' + e(f.id) + '"' + (f.garde ? " checked" : "") + '><img src="' + f.src + '" alt="">' + (f.nouvelle ? '<span class="vtag">nouvelle</span>' : "") + "</label>"; }).join("") + '<span id="ajouts"></span></div>' +
-          '<div class="pick"><input id="f_ajout" type="file" accept="image/*" multiple hidden><button type="button" id="gphotos" data-lab="+ Depuis Google Photos">+ Depuis Google Photos</button><button type="button" data-ajout>+ Depuis l\'ordinateur</button></div>' +
+          '<div class="pick"><input id="f_ajout" type="file" accept="image/*" multiple hidden>' + (TACTILE ? '<input id="f_ajoutcam" type="file" accept="image/*" capture="environment" hidden><button type="button" data-cam="f_ajoutcam">+ Prendre une photo</button>' : "") + '<button type="button" id="gphotos" data-lab="+ Depuis Google Photos">+ Depuis Google Photos</button><button type="button" data-ajout>+ ' + (TACTILE ? "Importer" : "Depuis l\'ordinateur") + "</button></div>" +
           '<p class="hint" id="ajhint">Coche les photos à montrer sur le site ; la première cochée est la principale. Tu peux aussi déposer des photos dans le dossier Drive de la pièce : elles apparaissent ici, déjà cochées.</p>' +
           (p.videos && p.videos.length ? '<label>Vidéos publiées (cochées)</label><div class="ph">' + p.videos.map(function (f) { return '<label><input type="checkbox" name="video" value="' + e(f.id) + '"' + (f.garde ? " checked" : "") + '>' + (f.src ? '<img src="' + f.src + '" alt="">' : '<span class="noimg">vidéo</span>') + '<span class="vtag">vidéo</span></label>'; }).join("") + "</div>" : "")) +
       '<div class="save">' +
@@ -1192,7 +1194,7 @@
     $("ajouts").insertAdjacentHTML("beforeend", '<label class="neuve"><input type="checkbox" name="ajout" value="' + (ajouts.length - 1) + '" checked><img src="' + u + '" alt=""><span class="vtag">ajoutée</span></label>');
   }
   document.addEventListener("change", function (ev) {
-    if (ev.target.id !== "f_ajout") return;
+    if (ev.target.id !== "f_ajout" && ev.target.id !== "f_ajoutcam") return;
     var files = [].slice.call(ev.target.files).slice(0, 12 - ajouts.length);
     Promise.all(files.map(shrink)).then(function (urls) {
       urls.forEach(addAjout);
@@ -1200,7 +1202,7 @@
     }, function (er) { toast(er.message, true); });
   });
   document.addEventListener("change", function (ev) {
-    if (ev.target.id !== "f_photos") return;
+    if (ev.target.id !== "f_photos" && ev.target.id !== "f_cam") return;
     var files = [].slice.call(ev.target.files).slice(0, 12);
     Promise.all(files.map(shrink)).then(function (urls) { addPicked(urls); ev.target.value = ""; }, function (er) { toast(er.message, true); });
   });
@@ -1485,6 +1487,7 @@
       picked = []; pickedVideos = []; clearTimeout(gpTimer); openPanel(form({ quantite: 1 }, true));
       if (ad && ad.dataset.add === "photos") googlePhotos($("gphotos"));
       if (ad && ad.dataset.add === "pc") $("f_photos").click();
+      if (ad && ad.dataset.add === "cam") $("f_cam").click();
       return;
     }
     if (t.id === "gphotos") { googlePhotos(t); return; }
@@ -1499,6 +1502,7 @@
       return;
     }
     if (t.closest("[data-ajout]")) { $("f_ajout").click(); return; }
+    var cam = t.closest("[data-cam]"); if (cam) { $(cam.dataset.cam).click(); return; }
     var sv = t.closest("[data-save]");
     if (sv) {
       sv.disabled = true; if (ajouts.length) sv.textContent = "Envoi des photos…";
