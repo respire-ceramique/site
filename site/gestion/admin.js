@@ -1054,7 +1054,7 @@
     return { ids: [].slice.call(document.querySelectorAll('input[name="fn"]:checked')).map(function (x) { return x.value; }), objet: $("fn_objet").value, message: $("fn_msg").value, apercu: !!apercu };
   }
 
-  /* ---------- Partager · Instagram : lien de la pièce, image carrée, légende ---------- */
+  /* ---------- Partager · Instagram : lien de la pièce, image à poster, légende ---------- */
   function slug(p) {  // même découpage que pipeline/pages.py et le site
     var t = String(p.nom || p.type || "piece").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
       .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50).replace(/-+$/g, "") || "piece";
@@ -1073,28 +1073,30 @@
     return '<header><h2>Partager · ' + e(p.titre) + '</h2><button class="x" data-close aria-label="Fermer">×</button></header>' +
       '<label for="ig_lien">Le lien de la pièce</label><div class="pick"><input id="ig_lien" readonly value="' + e(url) + '"><button type="button" class="b2" data-copie="ig_lien">Copier le lien</button></div>' +
       '<p class="hint">Pour le sticker « Lien » d\'une story, ou à envoyer par message : il ouvre le site directement sur la pièce.</p>' +
-      '<label>L\'image carrée</label><canvas id="ig_img" width="1080" height="1080" class="igimg" aria-label="Image à poster"></canvas>' +
+      '<label>L\'image à poster</label><canvas id="ig_img" width="1080" height="1350" class="igimg" aria-label="Image à poster"></canvas>' +
       '<div class="pick">' + (navigator.share ? '<button type="button" class="b1" id="ig_partage">Partager l\'image</button>' : "") + '<button type="button" class="b2" id="ig_dl">Enregistrer l\'image</button></div>' +
       '<label for="ig_leg">La légende</label><textarea id="ig_leg" rows="9">' + e(legendeInsta(p, c)) + '</textarea>' +
       '<div class="pick"><button type="button" class="b2" data-copie="ig_leg">Copier la légende</button></div>' +
       '<p class="hint">Elle reprend ton texte : retouche-la à ta façon avant de la coller dans Instagram.</p>';
   }
-  // Photo principale recadrée en carré, bandeau crème avec le nom, le prix et le logo
+  // Format portrait Instagram (4:5) : photo principale recadrée au-dessus du bandeau crème (nom, prix, logo), sans que le bandeau la cache
   function dessineInsta(p) {
     var c = CAT[p.id], cv = $("ig_img"); if (!cv) return;
     var g = cv.getContext("2d"), photo = new Image(), logo = new Image(), police = getComputedStyle(document.body).fontFamily, n = 0;
     var fini = function () {
       if (++n < 2) return;
-      var s = Math.min(photo.width, photo.height);
-      g.drawImage(photo, (photo.width - s) / 2, (photo.height - s) / 2, s, s, 0, 0, 1080, 1080);
-      g.fillStyle = "#f6f1e8"; g.fillRect(0, 856, 1080, 224);
+      var H = 1126, r = 1080 / H, sw = photo.width, sh = sw / r;
+      if (sh > photo.height) { sh = photo.height; sw = sh * r; }
+      g.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) / 2, sw, sh, 0, 0, 1080, H);
+      g.fillStyle = "#f6f1e8"; g.fillRect(0, H, 1080, 1350 - H);
+      g.translate(0, 270);
       g.fillStyle = "#2442ce"; g.font = "700 58px " + police;
       var t = p.titre; while (g.measureText(t).width > 760 && t.length > 4) t = t.slice(0, -2).trim() + "…";
       g.fillText(t, 60, 950);
       g.fillStyle = "#1d2346"; g.font = "500 36px " + police;
       g.fillText([p.prix ? p.prix + " €" : "", "respire-ceramique.fr"].filter(Boolean).join("  ·  "), 60, 1012);
       g.save(); g.beginPath(); g.arc(964, 968, 86, 0, Math.PI * 2); g.clip();
-      g.drawImage(logo, 878, 882, 172, 172); g.restore();
+      g.drawImage(logo, 878, 882, 172, 172); g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
     };
     photo.onload = logo.onload = fini;
     photo.onerror = function () { toast("Photo introuvable sur le site.", true); };
