@@ -397,6 +397,7 @@ WEB_CSS = CSS.replace("@page{size:A4;margin:0}", "") + f"""
 body{{background:{CREME};font-size:16px}}
 .wrap{{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;padding:4px}}
 .toc{{flex:1 1 220px;max-width:260px;background:#fff;padding:10px 14px 18px;position:sticky;top:8px}}
+@media (min-width:800px){{.toc{{max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain}}}}
 .toc input{{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px 12px;border:1px solid #e3ddd1;margin:6px 0 4px}}
 .toc .tg{{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#6a6f86;margin:16px 0 4px}}
 .toc a{{display:block;padding:7px 10px;color:{ENCRE};text-decoration:none;font-size:15px}}
