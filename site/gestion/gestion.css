@@ -809,3 +809,17 @@ button.lnk:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
 .pick button.b2 svg, .save .magie svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .save .magie { display: inline-flex; align-items: center; gap: 8px; border-color: var(--r); background: var(--r); color: var(--b); }
 .save .hint { flex-basis: 100%; }
+
+/* Boutons de photos et d'ajout : une ligne chacun, mêmes largeurs */
+.pick.ph3 { display: flex; flex-wrap: nowrap; gap: 8px; }
+.pick.ph3 button { flex: 1 1 auto; margin: 0; justify-content: center; text-align: center; padding: 10px 6px; white-space: nowrap; }
+.save.save3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.save.save3 button { display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; line-height: 1.25; padding: 10px 8px; }
+.save.save3 .hint { grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  .pick.ph3 button { font-size: 13px; gap: 5px; padding: 10px 4px; }
+  .pick.ph3 button svg { width: 16px; height: 16px; }
+  .save.save3 button { font-size: 13px; padding: 10px 6px; }
+}
+.save.save3 .magie > span { display: block; text-align: center; }
+.save.save3 .magie svg { display: inline-block; vertical-align: -3px; margin-right: 5px; width: 17px; height: 17px; }
