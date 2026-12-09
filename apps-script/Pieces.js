@@ -376,9 +376,9 @@ function corrigerTypes() {
 }
 
 
-/** Bouton « Drive surveillé » du back-office : même passage que le déclencheur, tout de suite. */
+/** Bouton « À jour » du back-office : même passage que le déclencheur, tout de suite. */
 function adminScanNow(t) {
   checkAdmin_(t);
   scanJob();
-  return 'Drive vérifié.';
+  return 'C\'est à jour.';
 }

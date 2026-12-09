@@ -254,7 +254,7 @@
       (L.drive ? '<a href="' + e(L.drive) + '" target="_blank" rel="noopener" title="Dossier Drive">' + svg("drive") + w("Dossier Drive") + "</a>" : "") +
       (L.instagram ? '<a href="' + e(L.instagram) + '" target="_blank" rel="noopener" title="Instagram">' + svg("insta") + w("Instagram") + "</a>" : "");
   }
-  // « Drive surveillé » : un clic lance tout de suite la vérification du Drive, puis recharge les données
+  // « À jour » : un clic lance tout de suite la vérification du Drive, puis recharge les données
   var SCAN_EN_COURS = false;
   document.addEventListener("click", function (ev) {
     if (!ev.target.closest || !ev.target.closest("[data-scan]") || SCAN_EN_COURS) return;
@@ -286,7 +286,7 @@
     $("tabbar").innerHTML = tabs.map(function (x) {
       return '<button type="button" data-view="' + x[0] + '" class="' + (view === x[0] ? "on" : "") + '"' + (view === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[0]) + "<span>" + e(x[1]) + "</span>" + (x[2] ? '<b class="' + (x[3] ? "late" : "") + '">' + x[2] + "</b>" : "") + "</button>";
     }).join("") + '<button type="button" data-plus class="' + (plusVues.indexOf(view) >= 0 ? "on" : "") + '">' + svg("plus") + "<span>Plus</span>" + (nm ? "<b>" + nm + "</b>" : "") + "</button>";
-    $("veille").innerHTML = D.lastScan ? '<button type="button" data-scan title="Vérifier le Drive maintenant et mettre à jour">' + (SCAN_EN_COURS ? "<i></i>Vérification du Drive…" : "<i></i>Drive surveillé · " + depuis(D.lastScan, D.maintenant)) + "</button>" : "";
+    $("veille").innerHTML = D.lastScan ? '<button type="button" data-scan title="Mettre à jour maintenant">' + (SCAN_EN_COURS ? "<i></i>Mise à jour…" : "<i></i>À jour · " + depuis(D.lastScan, D.maintenant)) + "</button>" : "";
   }
   function hello(titre, sous) {
     // « Ajouter une pièce » seulement là où l'on parle des pièces : Aujourd'hui et Mes pièces
