@@ -623,8 +623,42 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
   body.side-mini .nav a, body.side-mini .nav button, body.side-mini .side > .search, body.side-mini .side-toggle { height: 36px; }
   body.side-mini .brand img { width: 38px; height: 38px; } body.side-mini .nav { gap: 2px; } body.side-mini .side { padding-top: 12px; padding-bottom: 10px; }
   .side-top { padding-bottom: 8px; } .side > .search { margin-bottom: 8px; } .side-foot { padding-top: 8px; }
-  .side-foot .veille { display: none; }
 }
 /* « À corriger » : photo en haut, et sur téléphone le bouton aligné sous le texte */
 .ln.top { align-items: flex-start; }
 @media (max-width: 760px) { .ln.top > .b2 { margin-left: 70px; } }
+
+/* Bouton en cours de traitement : petite roue avant le texte */
+button.encours { cursor: progress; opacity: 1 !important; }
+button.encours::before { content: ""; display: inline-block; width: .9em; height: .9em; margin-right: .5em; vertical-align: -.12em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tourne .8s linear infinite; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { button.encours::before { animation-duration: 2.4s; } }
+
+/* Pastille « ticket en cours de lecture » */
+#tk_cours { position: fixed; left: 50%; transform: translateX(-50%); bottom: 72px; z-index: 60; display: flex; flex-direction: column; gap: 2px;
+  background: #fff; color: var(--ink, #1d1b3a); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 10px 16px 10px 42px; font-size: 14px; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }
+#tk_cours::before { content: ""; position: absolute; left: 14px; top: 50%; width: 16px; height: 16px; margin-top: -10px;
+  border: 2px solid #2442ce; border-right-color: transparent; border-radius: 50%; animation: tourne .8s linear infinite; }
+#tk_cours span { opacity: .7; font-size: 13px; }
+@media (max-width: 760px) { #tk_cours { bottom: calc(136px + env(safe-area-inset-bottom)); } }
+
+/* Barre de gauche : sous-menu « Liens » (Voir le site, Outlook, Drive, Instagram) */
+.nav .liens-t .chev { margin-left: auto; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); opacity: .7; transition: transform .2s; }
+.nav .liens-t.ouv .chev { transform: rotate(-135deg); margin-top: 4px; }
+.nav .sous { display: flex; flex-direction: column; }
+.nav .sous a { padding-left: 30px; font-size: 14px; padding-top: 7px; padding-bottom: 7px; }
+.nav .sous a svg { width: 18px; height: 18px; }
+body.side-mini .nav .liens-t .chev { display: none; }
+body.side-mini .nav .sous { align-items: center; gap: 4px; }
+body.side-mini .nav .sous a { padding-left: 0; }
+
+/* « Drive surveillé » cliquable : met à jour le contenu */
+.veille button { all: unset; display: flex; align-items: center; gap: 8px; cursor: pointer; border-radius: 8px; padding: 4px 6px; margin: -4px -6px; }
+.veille button:hover { background: rgba(255,190,214,.14); }
+.veille .maj-l { opacity: 0; transition: opacity .15s; }
+.veille button:hover .maj-l, .veille button:focus-visible .maj-l { opacity: .8; }
+.veille.maj i { animation: respire 1s ease-in-out infinite; }
+/* Menu de gauche plus haut que l'écran (sous-menu « Liens » ouvert sur un petit portable) : il défile au lieu de déborder */
+@media (min-width: 761px) { .side { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; } .side::-webkit-scrollbar { display: none; } }
+@media (min-width: 761px) and (max-height: 820px) { .nav .sous a { padding-top: 5px; padding-bottom: 5px; } }

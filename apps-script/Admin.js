@@ -137,6 +137,7 @@ function adminData(t) {
   activite.sort(function (a, b) { return b.t - a.t; });
   var drive = prop_('DRIVE_URL') || '';  // adresse du dossier Respire, cherchée une seule fois
   if (!drive) { try { drive = DriveApp.getFolderById(prop_('INBOX_ID')).getParents().next().getUrl(); PropertiesService.getScriptProperties().setProperty('DRIVE_URL', drive); } catch (e) { /* hors Drive */ } }
+  if (!drive && prop_('INBOX_ID')) drive = 'https://drive.google.com/drive/folders/' + prop_('INBOX_ID');  // dossier parent inaccessible : on ouvre « À publier »
   return { reservations: reservations, aValider: aValider, enLigne: enLigne, enCours: enCours, site: CFG.SITE_URL,
     stats: stats, activite: activite.slice(0, 6), maintenant: NOW, lastScan: Number(prop_('LAST_SCAN')) || null,
     liens: { drive: drive, mail: 'ms-outlook://', instagram: 'https://www.instagram.com/respire.ceramique/' },

@@ -374,3 +374,11 @@ function corrigerTypes() {
   console.log(log.join('\n') || 'Rien à corriger.');
   return log.length + ' pièce(s) corrigée(s).';
 }
+
+
+/** Bouton « Drive surveillé » du back-office : même passage que le déclencheur, tout de suite. */
+function adminScanNow(t) {
+  checkAdmin_(t);
+  scanJob();
+  return 'Drive vérifié.';
+}

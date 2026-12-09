@@ -21,6 +21,7 @@
     todo: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>', postit: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/>',
     plus: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
     site: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
+    liens: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     mails: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>',
     pj: '<path d="M20 12.5 12.5 20a5 5 0 0 1-7-7L13 5.5a3.3 3.3 0 0 1 4.7 4.7l-7.5 7.5a1.7 1.7 0 0 1-2.4-2.4l6.8-6.8"/>'
   };
@@ -31,6 +32,9 @@
 
   function e(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function $(id) { return document.getElementById(id); }
+  /** Bouton cliqué, réponse attendue : il le montre tout de suite (roue + texte), pour qu'on ne reclique pas. */
+  function enCours(b, txt) { b.disabled = true; b.classList.add("encours"); b.textContent = txt; }
+  function finCours(b, txt) { b.disabled = false; b.classList.remove("encours"); b.textContent = txt; }
   function toast(m, err) { var x = $("toast"); x.textContent = m; x.className = "toast" + (err ? " err" : ""); x.style.display = "block"; clearTimeout(x._t); x._t = setTimeout(function () { x.style.display = "none"; }, 5000); }
   // Appels vers Apps Script (le « moteur » du site), comme les réservations du site public
   function run(fn, args, ok, ko) {
@@ -250,6 +254,21 @@
       (L.drive ? '<a href="' + e(L.drive) + '" target="_blank" rel="noopener" title="Dossier Drive">' + svg("drive") + w("Dossier Drive") + "</a>" : "") +
       (L.instagram ? '<a href="' + e(L.instagram) + '" target="_blank" rel="noopener" title="Instagram">' + svg("insta") + w("Instagram") + "</a>" : "");
   }
+  // « Drive surveillé » : un clic lance tout de suite la vérification du Drive, puis recharge les données
+  var SCAN_EN_COURS = false;
+  document.addEventListener("click", function (ev) {
+    if (!ev.target.closest || !ev.target.closest("[data-scan]") || SCAN_EN_COURS) return;
+    SCAN_EN_COURS = true; veilleMaj(true); drawNav();
+    var fin = function () { SCAN_EN_COURS = false; load(); };
+    run("adminScanNow", [T], function (m) { toast(m); fin(); }, function (er) { toast(er.message, true); fin(); });
+  });
+  var LIENS_OUV = false;  // sous-menu « Liens » de la barre de gauche (son état est gardé dans ce navigateur)
+  try { LIENS_OUV = localStorage.getItem("respire-liens") === "1"; } catch (x) { /* stockage refusé */ }
+  document.addEventListener("click", function (ev) {
+    if (!ev.target.closest || !ev.target.closest("[data-liens]")) return;
+    LIENS_OUV = !LIENS_OUV; try { localStorage.setItem("respire-liens", LIENS_OUV ? "1" : "0"); } catch (x) { /* stockage refusé */ }
+    drawNav();
+  });
   function drawNav() {
     var items = [
       ["jour", "Aujourd'hui", ""], ["resa", "Réservations", D.reservations.length, true], ["mails", "Mails", nonLus(), true],
@@ -259,14 +278,15 @@
       if (!x) return "<hr>";
       return '<button type="button" data-view="' + x[0] + '" title="' + e(x[1]) + '" class="' + (view === x[0] ? "on" : "") + '"' + (view === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[0]) + '<span class="lbl">' + e(x[1]) + "</span>" +
         (x[2] ? '<span class="n' + (x[3] ? "" : " soft") + '">' + x[2] + "</span>" : "") + "</button>";
-    }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener" title="Voir le site">' + svg("site") + '<span class="lbl">Voir le site</span></a>' + liensExt(true);
+    }).join("") + '<button type="button" data-liens class="liens-t' + (LIENS_OUV ? " ouv" : "") + '" aria-expanded="' + LIENS_OUV + '" title="Liens">' + svg("liens") + '<span class="lbl">Liens</span><i class="chev" aria-hidden="true"></i></button>' +
+      (LIENS_OUV ? '<div class="sous">' + '<a href="' + e(D.site) + '" target="_blank" rel="noopener" title="Voir le site">' + svg("site") + '<span class="lbl">Voir le site</span></a>' + liensExt(true) + "</div>" : "");
     // téléphone : barre d'onglets en bas, comme une appli ; le reste dans « Plus »
     var tc = todoCompte(), plusVues = ["mails", "postit", "stats", "comptes", "guide"], nm = nonLus();
     var tabs = [["jour", "Aujourd'hui", 0], ["resa", "Réservations", D.reservations.length], ["pieces", "Mes pièces", D.aValider.length], ["todo", "Todo", tc.retard, true]];
     $("tabbar").innerHTML = tabs.map(function (x) {
       return '<button type="button" data-view="' + x[0] + '" class="' + (view === x[0] ? "on" : "") + '"' + (view === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[0]) + "<span>" + e(x[1]) + "</span>" + (x[2] ? '<b class="' + (x[3] ? "late" : "") + '">' + x[2] + "</b>" : "") + "</button>";
     }).join("") + '<button type="button" data-plus class="' + (plusVues.indexOf(view) >= 0 ? "on" : "") + '">' + svg("plus") + "<span>Plus</span>" + (nm ? "<b>" + nm + "</b>" : "") + "</button>";
-    $("veille").innerHTML = D.lastScan ? "<i></i>Drive surveillé · " + depuis(D.lastScan, D.maintenant) : "";
+    $("veille").innerHTML = D.lastScan ? '<button type="button" data-scan title="Vérifier le Drive maintenant et mettre à jour">' + (SCAN_EN_COURS ? "<i></i>Vérification du Drive…" : "<i></i>Drive surveillé · " + depuis(D.lastScan, D.maintenant)) + "</button>" : "";
   }
   function hello(titre, sous) {
     // « Ajouter une pièce » seulement là où l'on parle des pièces : Aujourd'hui et Mes pièces
@@ -1164,11 +1184,24 @@
   document.addEventListener("change", function (ev) {  // Comptes : photo d'un ticket de caisse
     if ((ev.target.id !== "f_ticket" && ev.target.id !== "f_ticket2") || !ev.target.files[0]) return;
     var f = ev.target.files[0]; ev.target.value = "";
-    toast("Envoi du ticket…");
+    tkCours(1);
     shrink(f).then(function (u) {
-      run("adminTicket", [T, { data: u.split(",")[1], mime: "image/jpeg" }], function (r) { toast(r.msg); chargerComptes(); }, function (er) { toast(er.message, true); });
-    }, function (er) { toast(er.message, true); });
+      var envoi = function (essai) {
+        run("adminTicket", [T, { data: u.split(",")[1], mime: "image/jpeg" }], function (r) { tkCours(-1); toast(r.msg); chargerComptes(); },
+          function (er) { if (essai < 2 && /Connexion/.test(er.message)) setTimeout(function () { envoi(essai + 1); }, 1500); else { tkCours(-1); toast(er.message, true); } });
+      };
+      envoi(1);
+    }, function (er) { tkCours(-1); toast(er.message, true); });
   });
+  // Tickets en cours de lecture : une pastille reste affichée tant qu'il en reste (on peut en photographier d'autres pendant ce temps)
+  var TK_N = 0;
+  function tkCours(d) {
+    TK_N = Math.max(0, TK_N + d);
+    var x = $("tk_cours");
+    if (!TK_N) { if (x) x.remove(); return; }
+    if (!x) { x = document.createElement("div"); x.id = "tk_cours"; x.setAttribute("role", "status"); document.body.appendChild(x); }
+    x.innerHTML = "<b>" + (TK_N > 1 ? TK_N + " tickets en cours de lecture…" : "Ticket en cours de lecture…") + "</b><span>Tu peux déjà photographier le suivant.</span>";
+  }
   document.addEventListener("input", function (ev) { if (ev.target.id === "cpt_q") { cptQ = ev.target.value; var pos = ev.target.selectionStart; draw(); var qi = $("cpt_q"); if (qi) { qi.focus(); qi.setSelectionRange(pos, pos); } } });
   document.addEventListener("change", function (ev) { if (ev.target.id === "cpt_cat") { cptCat = ev.target.value; draw(); } else if (ev.target.id === "cpt_stat") { cptStat = ev.target.value; draw(); } });
   document.addEventListener("input", function (ev) { if (ev.target.classList && (ev.target.classList.contains("rep-m") || ev.target.id === "c_m")) majRepart(); });
@@ -1318,7 +1351,7 @@
     var tks = t.closest("[data-tksuppr]");
     if (tks) {
       if (!tks.classList.contains("sure")) { tks.classList.add("sure"); var nTk = CPT.lignes.filter(function (l) { return l.justificatif === tks.dataset.tksuppr; }).length; tks.textContent = "Confirmer : supprimer " + (nTk > 1 ? "ses " + nTk + " dépenses" : "sa dépense") + " et la photo"; return; }
-      tks.disabled = true; run("adminTicketSupprimer", [T, tks.dataset.tksuppr], function (m) { toast(m); chargerComptes(); }, function (er) { tks.disabled = false; toast(er.message, true); });
+      var lbTk = tks.textContent; enCours(tks, "Suppression en cours…"); run("adminTicketSupprimer", [T, tks.dataset.tksuppr], function (m) { toast(m); chargerComptes(); }, function (er) { finCours(tks, lbTk); toast(er.message, true); });
       return;
     }
     var cka = t.closest("[data-cptokall]");
@@ -1332,11 +1365,11 @@
     }
     var ck = t.closest("[data-cptok]"); if (ck) { ck.disabled = true; run("adminCompteOk", [T, ck.dataset.cptok, $("m_" + ck.dataset.cptok).value], function (m) { toast(m); chargerComptes(); }, function (er) { ck.disabled = false; toast(er.message, true); }); return; }
     var cd = t.closest("[data-cptdel]");
-    if (cd) { if (!cd.classList.contains("sure")) { cd.classList.add("sure"); cd.textContent = "Confirmer la suppression"; return; } run("adminCompteDelete", [T, cd.dataset.cptdel], function (m) { toast(m); closePanel(); chargerComptes(); }, function (er) { toast(er.message, true); }); return; }
+    if (cd) { if (!cd.classList.contains("sure")) { cd.classList.add("sure"); cd.textContent = "Confirmer la suppression"; return; } enCours(cd, "Suppression en cours…"); run("adminCompteDelete", [T, cd.dataset.cptdel], function (m) { toast(m); closePanel(); chargerComptes(); }, function (er) { finCours(cd, "Confirmer la suppression"); toast(er.message, true); }); return; }
     if (t.closest("[data-fournee]")) { if (FN) openPanel(panneauFournee()); return; }
     if (t.closest("[data-inscrits]")) { openPanel('<header><h2>Les inscrits</h2><button class="x" data-close aria-label="Fermer">×</button></header><p class="empty">Chargement…</p>'); run("adminAbonnes", [T], function (l) { INSCRITS = l; openPanel(panneauInscrits(l)); }, function (er) { closePanel(); toast(er.message, true); }); return; }
     var rt = t.closest("[data-retirer]");
-    if (rt) { if (!rt.classList.contains("sure")) { rt.classList.add("sure"); rt.textContent = "Confirmer"; return; } rt.disabled = true; run("adminAbonneRetirer", [T, rt.dataset.retirer], function (m) { toast(m); INSCRITS = INSCRITS.filter(function (a) { return a.id !== rt.dataset.retirer; }); openPanel(panneauInscrits(INSCRITS)); chargerFournee(); }, function (er) { rt.disabled = false; toast(er.message, true); }); return; }
+    if (rt) { if (!rt.classList.contains("sure")) { rt.classList.add("sure"); rt.textContent = "Confirmer"; return; } enCours(rt, "En cours…"); run("adminAbonneRetirer", [T, rt.dataset.retirer], function (m) { toast(m); INSCRITS = INSCRITS.filter(function (a) { return a.id !== rt.dataset.retirer; }); openPanel(panneauInscrits(INSCRITS)); chargerFournee(); }, function (er) { rt.disabled = false; toast(er.message, true); }); return; }
     if (t.closest("[data-inscsv]")) { var adr = INSCRITS.map(function (a) { return a.email; }).join(", "); (navigator.clipboard ? navigator.clipboard.writeText(adr) : Promise.reject()).then(function () { toast(INSCRITS.length + " adresse" + (INSCRITS.length > 1 ? "s copiées" : " copiée") + "."); }, function () { toast(adr); }); return; }
     if (t.id === "fn_apercu" || t.id === "fn_go") {
       if (t.id === "fn_go" && !t.classList.contains("sure")) { t.classList.add("sure"); t.dataset.lab = t.textContent; t.textContent = "Confirmer l'envoi à " + FN.inscrits + " personne" + (FN.inscrits > 1 ? "s" : ""); return; }
@@ -1402,7 +1435,7 @@
       document.querySelectorAll("button.sure").forEach(function (x) { x.classList.remove("sure"); x.textContent = x.dataset.label; });
       b.classList.add("sure"); b.textContent = "Confirmer : " + (b.dataset.confirm || b.dataset.label); return;
     }
-    b.disabled = true; b.textContent = "…";
+    enCours(b, "En cours…");
     var nt = document.querySelector('[data-notify="' + CSS.escape(b.dataset.id) + '"]');
     run("adminAction", [T, b.dataset.op, b.dataset.id, { notify: !!(nt && nt.checked) }], function (m) { toast(m); load(); }, function (er) { toast(er.message, true); load(); });
   });

@@ -32,10 +32,21 @@ function venteInit_() {
 function adminStats(t) {
   checkAdmin_(t);
   venteInit_();
+  purgeResasTest_();
   var ms = function (d) { return d ? date_(d).getTime() : null; };
   var pieces = all_('Pieces').filter(function (p) { return ['publiee', 'reservee', 'vendue', 'retiree'].indexOf(p.statut) >= 0 && p.publieLe; })
     .map(function (p) { return { id: p.id, titre: title_(p), type: p.type, statut: p.statut, prix: Number(p.prix) || 0, publieLe: ms(p.publieLe), total: qty_(p), vendus: Number(p.vendus) || 0 }; });
   var ventes = all_('Ventes').map(function (v) { return { pieceId: v.pieceId, nb: Number(v.nb) || 1, prix: Number(v.prix) || 0, le: ms(v.le), canal: v.canal }; });
   var resas = all_('Reservations').map(function (r) { return { pieceId: r.pieceId, nb: nbResa_(r), statut: r.statut, creeLe: ms(r.creeLe), closLe: ms(r.closLe) }; });
   return { maintenant: now_().getTime(), pieces: pieces, ventes: ventes, resas: resas, alertes: all_('Alertes').length };
+}
+
+
+/** Une seule fois : les réservations faites pendant les essais (toutes annulées, avant le 10/12/2026) sortent des stats. */
+function purgeResasTest_() {
+  if (prop_('PURGE_RESAS_TEST')) return;
+  var limite = new Date(2026, 11, 10).getTime();
+  all_('Reservations').filter(function (r) { return r.statut === 'annulee' && r.creeLe && date_(r.creeLe).getTime() < limite; })
+    .reverse().forEach(function (r) { erase_('Reservations', r); });
+  setProp_('PURGE_RESAS_TEST', '1');
 }
