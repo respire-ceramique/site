@@ -25,6 +25,7 @@
     galerie: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
     recette: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', depense: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
     importer: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
+    nuage: '<path d="M7 18a4 4 0 0 1-.7-7.95A6 6 0 0 1 17.8 9 4.5 4.5 0 0 1 17.5 18z"/>',
     exporter: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     appli: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
     maj: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',
@@ -267,7 +268,7 @@
     if (!ev.target.closest || !ev.target.closest("[data-scan]") || SCAN_EN_COURS) return;
     SCAN_EN_COURS = true; veilleMaj(true); drawNav();
     if (document.body.classList.contains("sheet-open")) { closePanel(); toast("Mise à jour…"); }
-    var fin = function () { SCAN_EN_COURS = false; majTout(); };
+    var fin = function () { SCAN_EN_COURS = false; majTout(); nouvelleVersion(); };
     run("adminScanNow", [T], function (m) { toast(m); fin(); }, function (er) { toast(er.message, true); fin(); });
   });
   // Tout recharger, y compris les écrans qui ont leurs propres données (comptes, statistiques, fournée)
@@ -277,7 +278,31 @@
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { cacheLe = Date.now(); return; }
     if (cacheLe && Date.now() - cacheLe > 60000 && D && !SCAN_EN_COURS) majTout();
+    nouvelleVersion();
   });
+  // Nouvelle version du back-office en ligne ? (l'appli de l'écran d'accueil de l'iPhone n'a pas de « tirer pour rafraîchir »)
+  // On relit la page sans cache et on compare le numéro de version des fichiers. Rien d'ouvert : rechargement direct,
+  // sinon un bandeau « Recharger » pour ne pas perdre une saisie.
+  var MA_VERSION = ((document.querySelector('script[src*="admin.js"]') || {}).src || "").replace(/^.*admin\.js/, "") + "|" + ((document.querySelector('link[href*="gestion.css"]') || {}).href || "").replace(/^.*gestion\.css/, "");
+  var versionVueLe = 0;
+  function nouvelleVersion() {
+    if (Date.now() - versionVueLe < 30000 || !window.fetch) return;
+    versionVueLe = Date.now();
+    fetch(location.pathname + "?nv=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (html) {
+      var js = (html.match(/admin\.js(\?v=\d+)/) || [])[1], css = (html.match(/gestion\.css(\?v=\d+)/) || [])[1];
+      if (!js || !css || js + "|" + css === MA_VERSION) return;
+      var occupe = document.body.classList.contains("open") || document.body.classList.contains("sheet-open") ||
+        [].some.call(document.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea"), function (x) { return x.value && x.defaultValue !== x.value; });
+      if (!occupe) { recharger(); return; }
+      if ($("nv_bar")) return;
+      var b = document.createElement("div"); b.id = "nv_bar"; b.setAttribute("role", "status");
+      b.innerHTML = "<span>Nouvelle version du back-office</span><button type=\"button\" data-recharger>Recharger</button>";
+      document.body.appendChild(b);
+    }).catch(function () { /* hors ligne : on réessaiera */ });
+  }
+  function recharger() { history.replaceState(null, "", location.pathname + "#v=" + view); location.reload(); }
+  document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest("[data-recharger]")) recharger(); });
+  setInterval(function () { if (!document.hidden) nouvelleVersion(); }, 30 * 60000);
   // Menu « Plus » du téléphone ; les liens vers l'extérieur sont repliés sous « Liens », comme dans la barre de gauche
   function menuPlus() {
     return '<header><h2>Plus</h2><button class="x" data-close aria-label="Fermer">×</button></header><div class="plusmenu">' +
@@ -334,7 +359,7 @@
     return '<div class="hello"><div><h1>' + titre + "</h1>" + (sous ? "<p>" + sous + "</p>" : "") + "</div>" + (!ajout ? "</div>" :
       '<div class="addbar"><span class="plus" aria-hidden="true">+</span><button type="button" class="lbl" id="add">Ajouter une pièce…</button>' +
       (matchMedia("(pointer: coarse)").matches
-        ? '<button type="button" class="src ico" data-add="cam" title="Photographier la pièce">' + svg("photo") + 'Photo</button><button type="button" class="src ico" data-add="pc" title="Choisir des photos déjà prises">' + svg("galerie") + 'Importer</button><button type="button" class="src" data-add="photos">Google Photos</button>'
+        ? '<button type="button" class="src ico" data-add="cam" title="Photographier la pièce">' + svg("photo") + 'Photo</button><button type="button" class="src ico" data-add="pc" title="Choisir des photos déjà prises">' + svg("galerie") + 'Importer</button><button type="button" class="src ico" data-add="photos" title="Choisir dans Google Photos">' + svg("nuage") + "Google Photos</button>"
         : '<button type="button" class="src" data-add="photos">Google Photos</button><button type="button" class="src" data-add="pc">Ordinateur</button>') + "</div></div>");
   }
 
