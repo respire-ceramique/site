@@ -21,6 +21,10 @@
     todo: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>', postit: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/>',
     plus: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
     site: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
+    photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    galerie: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
+    recette: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', depense: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+    exporter: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     maj: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',
     liens: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     mails: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>',
@@ -890,6 +894,7 @@
   function catCls(c) { return String(c || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, ""); }
   function eur(n) { return (Math.round(n * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + " €"; }
   function isoJour(t) { var d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function ca(cls, attr, ico, txt, titre) { return '<button type="button" class="ca ' + cls + '" ' + attr + ' title="' + e(titre || txt) + '">' + svg(ico) + "<span>" + e(txt) + "</span></button>"; }
   function vComptes() {
     if (!CPT) { if (!cptCharge) { cptCharge = true; chargerComptes(); } return hello("Comptes", "Chargement…"); }
     var ans = {}; CPT.lignes.forEach(function (l) { if (l.date) ans[new Date(l.date).getFullYear()] = 1; });
@@ -900,10 +905,12 @@
     var rec = som(duAn, "recette"), dep = som(duAn, "depense");
     var aver = CPT.lignes.filter(function (l) { return l.statut === "a_verifier"; }).sort(function (a, b) { return b.date - a.date; });
     var h = hello("Comptes", "Tes recettes et tes dépenses, au même endroit.") +
-      '<div class="stper" role="group" aria-label="Année">' + Object.keys(ans).sort().reverse().map(function (a) { return '<button type="button" data-cptan="' + a + '" class="' + (Number(a) === cptAn ? "on" : "") + '">' + a + "</button>"; }).join("") +
-      '<span class="cpt-acts">' + (TACTILE ? '<button type="button" class="b1 tk" data-ticket="photo">Photographier un ticket</button><button type="button" class="lnk tk2" data-ticket="galerie">ou une photo existante</button>' : '<button type="button" class="b1 tk" data-ticket="galerie">Ticket de caisse</button>') +
-      '<input type="file" id="f_ticket" accept="image/*" capture="environment" hidden><input type="file" id="f_ticket2" accept="image/*" hidden><button type="button" class="b1" data-cptnew="recette">+ Recette</button><button type="button" class="b1 dep" data-cptnew="depense">+ Dépense</button><button type="button" class="b2" data-cptcsv>Exporter (tableur)</button></span></div>' +
-      '<div class="kpis cpt3"><div class="kpi"><span>Recettes ' + cptAn + "</span><b>" + eur(rec) + '</b></div><div class="kpi"><span>Dépenses ' + cptAn + '</span><b class="neg">' + eur(dep) + '</b></div><div class="kpi"><span>Solde</span><b class="' + (rec - dep < 0 ? "neg" : "") + '">' + eur(rec - dep) + '</b></div></div><div class="cpt-pile">';
+      (Object.keys(ans).length > 1 ? '<div class="stper" role="group" aria-label="Année">' + Object.keys(ans).sort().reverse().map(function (a) { return '<button type="button" data-cptan="' + a + '" class="' + (Number(a) === cptAn ? "on" : "") + '">' + a + "</button>"; }).join("") + "</div>" : "") +
+      // Actions : une rangée d'icônes avec un mot dessous (téléphone), des boutons icône + texte (ordinateur)
+      '<div class="cpt-acts">' + (TACTILE ? ca("tk", 'data-ticket="photo"', "photo", "Ticket", "Photographier un ticket") + ca("gal", 'data-ticket="galerie"', "galerie", "Galerie", "Un ticket déjà en photo") : ca("tk", 'data-ticket="galerie"', "photo", "Ticket de caisse")) +
+      ca("rec", 'data-cptnew="recette"', "recette", "Recette") + ca("dep", 'data-cptnew="depense"', "depense", "Dépense") + ca("csv", "data-cptcsv", "exporter", "Exporter", "Exporter l'année (tableur)") +
+      '<input type="file" id="f_ticket" accept="image/*" capture="environment" hidden><input type="file" id="f_ticket2" accept="image/*" hidden></div>' +
+      '<div class="kpis cpt3"><div class="kpi"><span>Recettes<i class="an"> ' + cptAn + "</i></span><b>" + eur(rec) + '</b></div><div class="kpi"><span>Dépenses<i class="an"> ' + cptAn + '</i></span><b class="neg">' + eur(dep) + '</b></div><div class="kpi"><span>Solde</span><b class="' + (rec - dep < 0 ? "neg" : "") + '">' + eur(rec - dep) + '</b></div></div><div class="cpt-pile">';
     var tks = CPT.tickets || [];
     if (aver.length || tks.length) h += '<section class="card"><div class="card-h"><h2>À valider<span class="sub">' + aver.length + " ligne" + (aver.length > 1 ? "s" : "") + "</span></h2></div>" +
       tks.map(function (k) {
@@ -913,8 +920,8 @@
       (aver.length ? '<p class="q">Confirme chaque montant, ou corrige-le (remise, prix négocié, ticket mal lu…). Clique une ligne pour changer sa catégorie.</p>' : "") +
       groupesAVerifier(aver).map(function (g) {
         var tot = g.lignes.reduce(function (n, l) { return n + l.montant; }, 0);
-        return '<div class="cpt-g"><div class="cpt-gh"><div><b>' + e(g.titre) + '</b><span class="q">' + e(g.sous) + (g.lignes.length > 1 ? " · total " + eur(tot) : "") + "</span></div>" +
-          (g.photo ? '<a class="tkl" href="' + e(g.photo) + '" target="_blank" rel="noopener">voir le ticket</a>' : "") +
+        return '<div class="cpt-g"><div class="cpt-gh"><div><b>' + e(g.titre) + '</b><span class="q">' + e(g.sous) + (g.lignes.length > 1 ? " · total " + eur(tot) : "") +
+          (g.photo ? ' · <a class="tkl" href="' + e(g.photo) + '" target="_blank" rel="noopener">voir le ticket</a>' : "") + "</span></div>" +
           (g.lignes.filter(function (l) { return l.statut === "a_verifier"; }).length > 1 ? '<button type="button" class="b2" data-cptokall="' + e(g.lignes.filter(function (l) { return l.statut === "a_verifier"; }).map(function (l) { return l.id; }).join(",")) + '">Tout est bon</button>' : "") +
           (g.photo ? '<button type="button" class="b2 no" data-tksuppr="' + e(g.photo) + '">Supprimer le ticket</button>' : "") + "</div>" +
           (g.doublon ? '<p class="dbl">⚠ Ce ticket a sans doute déjà été scanné (' + e(g.doublon) + "). Si c'est un doublon, clique « Supprimer le ticket ».</p>" : "") +
@@ -923,8 +930,8 @@
               '<button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + e(l.libelle) + '</b></button><span class="cpt-m">' + eur(l.montant) + '</span><span class="okd">✓ validée</span></div>';
             return '<div class="cpt-v"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + '</span>' +
               '<button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + e(l.libelle) + "</b>" + (g.datesParLigne ? '<span class="q">' + fmtD(isoJour(l.date), { day: "numeric", month: "long" }) + "</span>" : "") + "</button>" +
-              '<label class="cpt-m"><input type="text" inputmode="decimal" id="m_' + e(l.id) + '" value="' + String(l.montant).replace(".", ",") + '"> €</label>' +
-              '<button type="button" class="b1" data-cptok="' + e(l.id) + '">C\'est bon</button></div>';
+              '<label class="cpt-m"><input type="text" inputmode="decimal" id="m_' + e(l.id) + '" value="' + (l.montant % 1 ? l.montant.toFixed(2) : String(l.montant)).replace(".", ",") + '"> €</label>' +
+              '<button type="button" class="b1" data-cptok="' + e(l.id) + '" aria-label="C\'est bon">C\'est bon</button></div>';
           }).join("") + "</div>";
       }).join("") + "</section>";
     // par mois
