@@ -1019,10 +1019,11 @@
   function panneauFournee() {
     var choix = FN.pieces.filter(function (p) { return p.nouvelle; }), n = choix.length || FN.pieces.length;
     return '<header><h2>Annoncer la fournée</h2><button class="x" data-close aria-label="Fermer">×</button></header>' +
-      '<label>Les pièces à montrer</label><div class="fn-list">' + FN.pieces.map(function (p) {
+      '<div class="fn-h"><label>Les pièces à montrer</label><span id="fn_n" class="fn-n">' + n + " cochée" + (n > 1 ? "s" : "") + " sur " + FN.pieces.length + '</span><button type="button" class="lnk" id="fn_tout">' + (n === FN.pieces.length ? "Tout décocher" : "Tout cocher") + '</button></div><div class="fn-list">' + FN.pieces.map(function (p) {
         return '<label class="fn-p"><input type="checkbox" name="fn" value="' + e(p.id) + '"' + (p.nouvelle || !choix.length ? " checked" : "") + '>' +
           (VIGN[p.id] || p.vignette ? '<img src="' + e(VIGN[p.id] || p.vignette) + '" alt="">' : '<span class="noimg"></span>') +
-          "<span>" + e(p.titre) + (p.prix ? " · " + p.prix + " €" : "") + (p.nouvelle ? ' <i class="vtag">nouvelle</i>' : "") + "</span></label>";
+          "<span><span class=\"fn-t\">" + e(p.titre) + (p.prix ? " · " + p.prix + " €" : "") + (p.nouvelle ? ' <i class="vtag">nouvelle</i>' : "") + "</span>" +
+          '<small class="fn-d">' + (p.publieLe ? "en ligne depuis le " + new Date(p.publieLe).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + (p.statut === "reservee" ? " · réservée" : "") : "date de mise en ligne inconnue") + "</small></span></label>";
       }).join("") + "</div>" +
       '<label for="fn_objet">Objet du mail</label><input id="fn_objet" maxlength="120" value="' + e("Nouvelle fournée chez Respire : " + n + " pièce" + (n > 1 ? "s" : "") + " en ligne") + '">' +
       '<label for="fn_msg">Ton message</label><textarea id="fn_msg" rows="6" maxlength="2000">Bonjour !\n\nLa nouvelle fournée vient de sortir du four, et elle est en ligne. Voici les pièces : premier arrivé, premier servi !\n\nÀ très vite,</textarea>' +
@@ -1040,6 +1041,15 @@
       '<div class="pick"><button type="button" class="b2" data-inscsv>Copier les adresses</button></div>';
   }
   var INSCRITS = [];
+  function majFn(tout) {
+    var cs = [].slice.call(document.querySelectorAll('input[name="fn"]'));
+    if (tout) { var cocher = cs.some(function (c) { return !c.checked; }); cs.forEach(function (c) { c.checked = cocher; }); }
+    var k = cs.filter(function (c) { return c.checked; }).length, n = $("fn_n"), b = $("fn_tout"), o = $("fn_objet");
+    if (n) n.textContent = (k ? k + " cochée" + (k > 1 ? "s" : "") : "aucune cochée") + " sur " + cs.length;
+    if (b) b.textContent = k === cs.length ? "Tout décocher" : "Tout cocher";
+    if (o && /^Nouvelle fournée chez Respire : \d+ pièces? en ligne$/.test(o.value) && k) o.value = "Nouvelle fournée chez Respire : " + k + " pièce" + (k > 1 ? "s" : "") + " en ligne";
+  }
+  document.addEventListener("change", function (ev) { if (ev.target.name === "fn") majFn(); });
   function donneesFournee(apercu) {
     return { ids: [].slice.call(document.querySelectorAll('input[name="fn"]:checked')).map(function (x) { return x.value; }), objet: $("fn_objet").value, message: $("fn_msg").value, apercu: !!apercu };
   }
@@ -1413,6 +1423,7 @@
     var rt = t.closest("[data-retirer]");
     if (rt) { if (!rt.classList.contains("sure")) { rt.classList.add("sure"); rt.textContent = "Confirmer"; return; } enCours(rt, "En cours…"); run("adminAbonneRetirer", [T, rt.dataset.retirer], function (m) { toast(m); INSCRITS = INSCRITS.filter(function (a) { return a.id !== rt.dataset.retirer; }); openPanel(panneauInscrits(INSCRITS)); chargerFournee(); }, function (er) { rt.disabled = false; toast(er.message, true); }); return; }
     if (t.closest("[data-inscsv]")) { var adr = INSCRITS.map(function (a) { return a.email; }).join(", "); (navigator.clipboard ? navigator.clipboard.writeText(adr) : Promise.reject()).then(function () { toast(INSCRITS.length + " adresse" + (INSCRITS.length > 1 ? "s copiées" : " copiée") + "."); }, function () { toast(adr); }); return; }
+    if (t.id === "fn_tout") { majFn(true); return; }
     if (t.id === "fn_apercu" || t.id === "fn_go") {
       if (t.id === "fn_go" && !t.classList.contains("sure")) { t.classList.add("sure"); t.dataset.lab = t.textContent; t.textContent = "Confirmer l'envoi à " + FN.inscrits + " personne" + (FN.inscrits > 1 ? "s" : ""); return; }
       var lab = t.dataset.lab || t.textContent; t.disabled = true; t.textContent = "Envoi…";

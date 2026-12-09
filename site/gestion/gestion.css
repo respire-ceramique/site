@@ -547,7 +547,12 @@ body.maj::before { content: ""; position: fixed; top: 0; left: 0; right: 0; heig
 .stper .cpt-acts .b1.dep { background: #8a3b2e; border-color: #8a3b2e; color: #fff; }
 .panel label.fn-p, .sheet label.fn-p { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; font-weight: 500; color: var(--i); }
 .fn-p .vtag { position: static; font-style: normal; margin-left: 4px; }
-.fn-p span:last-child { flex: 1; }
+.fn-p > span:last-child { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fn-p .fn-d { font-size: 12px; font-weight: 400; color: var(--g, #6b6f80); }
+.fn-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.fn-h label { margin: 0; }
+.fn-n { font-size: 13px; font-weight: 600; color: var(--b); }
+.fn-h .lnk { margin-left: auto; font-size: 13px; }
 .stper .cpt-acts .b1.tk { background: #fff; color: var(--b); border: 2px solid var(--b); }
 .cpt-v .lnkt { all: unset; cursor: pointer; flex: 1 1 200px; display: flex; flex-direction: column; }
 .cpt-v .lnkt:hover b { text-decoration: underline; }
