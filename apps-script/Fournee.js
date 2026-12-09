@@ -34,17 +34,20 @@ function fournee_(d) {
   });
   if (a) {
     try {
-      send_(email, 'Respire · C\'est noté pour la prochaine fournée', layout_(
-        '<p>Bonjour,</p><p>C\'est noté : vous recevrez un mail dès que la prochaine fournée sera en ligne. Un seul mail par fournée, promis.</p>' +
-        signature_() + piedFournee_(a), true));
+      send_(email, 'Respire · C\'est noté pour la prochaine fournée', mPublic_({
+        preheader: 'Vous recevrez un mail dès que la prochaine fournée sera en ligne.',
+        titre: 'C\'est noté !',
+        intro: 'Vous recevrez un mail dès que la prochaine fournée sera en ligne. Un seul mail par fournée, promis.',
+        corps: mBtnC_('Voir les pièces en ligne', CFG.SITE_URL),
+        pied: piedFournee_(a) }));
     } catch (e) { console.warn('Mail de bienvenue : ' + e); }
   }
   return { ok: true };
 }
 
 function piedFournee_(a) {
-  return '<p style="color:#888;font-size:12px">Vous recevez ce message parce que vous avez demandé à être prévenu(e) des fournées de Respire. ' +
-    '<a href="' + esc_(desaboUrl_(a)) + '" style="color:#888">Ne plus recevoir ces mails</a>.</p>';
+  return 'Vous recevez ce message parce que vous avez demandé à être prévenu(e) des fournées de Respire.<br>' +
+    '<a href="' + esc_(desaboUrl_(a)) + '" style="color:' + M_.gris + ';text-decoration:underline">Ne plus recevoir ces mails</a>';
 }
 
 /** Lien « Ne plus recevoir ces mails » : désinscription immédiate. */
@@ -71,18 +74,28 @@ function adminFournee(t) {
 }
 
 function mailFournee_(pieces, message, a) {
+  // Cartes des pièces, deux par ligne : photo carrée, nom, prix (et « réservée » en pastille rose)
   var cartes = pieces.map(function (p) {
-    var url = lienPiece_(p), v = vignettePiece_(p);
-    return '<td style="width:50%;padding:6px;vertical-align:top"><a href="' + esc_(url) + '" style="text-decoration:none;color:#1d2346">' +
-      (v ? '<img src="' + esc_(v) + '" alt="" style="width:100%;border-radius:8px;display:block">' : '') +
-      '<div style="font-weight:600;margin-top:6px">' + esc_(title_(p)) + '</div>' +
-      '<div style="color:#555;font-size:14px">' + (Number(p.prix) ? esc_(p.prix) + ' €' : '') + '</div></a></td>';
+    var url = lienPiece_(p), v = vignettePiece_(p), resa = p.statut === 'reservee';
+    return '<td width="50%" style="width:50%;padding:8px;vertical-align:top"><a href="' + esc_(url) + '" style="text-decoration:none;color:' + M_.encre + ';display:block">' +
+      (v ? '<img src="' + esc_(v) + '" width="262" alt="' + esc_(title_(p)) + '" style="display:block;width:100%;height:auto;border:0">' : '') +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr><td style="background:#ffffff;padding:12px 14px">' +
+      '<div style="font-size:15px;font-weight:bold;line-height:1.35;color:' + M_.encre + '">' + esc_(title_(p)) + '</div>' +
+      '<div style="font-size:15px;margin-top:4px;color:' + M_.bleu + ';font-weight:bold">' + (Number(p.prix) ? esc_(p.prix) + ' €' : '') +
+      (resa ? '<span style="display:inline-block;margin-left:8px;padding:2px 9px;background:' + M_.rose + ';color:' + M_.bleu + ';font-size:12px;border-radius:12px;font-weight:bold">réservée</span>' : '') + '</div>' +
+      '</td></tr></table></a></td>';
   });
   var lignes = '';
-  for (var i = 0; i < cartes.length; i += 2) lignes += '<tr>' + cartes[i] + (cartes[i + 1] || '<td></td>') + '</tr>';
-  return layout_('<p>' + esc_(message).replace(/\n/g, '<br>') + '</p>' +
-    '<table style="width:100%;border-collapse:collapse;margin:12px 0">' + lignes + '</table>' +
-    button_('Voir toutes les pièces', CFG.SITE_URL, '#2442ce') + signature_() + piedFournee_(a), true);
+  for (var i = 0; i < cartes.length; i += 2) lignes += '<tr>' + cartes[i] + (cartes[i + 1] || '<td width="50%" style="width:50%;padding:8px"></td>') + '</tr>';
+  var n = pieces.length;
+  return mPublic_({
+    preheader: message ? String(message).split('\n')[0] : n + ' nouvelle' + (n > 1 ? 's' : '') + ' pièce' + (n > 1 ? 's' : '') + ' en ligne',
+    titre: 'La nouvelle fournée est en ligne',
+    intro: message ? esc_(message).replace(/\n/g, '<br>') : '',
+    corps: '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">' + lignes + '</table>' +
+      mBtnC_('Voir toutes les pièces', CFG.SITE_URL) +
+      '<p style="margin:6px 0 0;text-align:center;font-size:13px;color:' + M_.gris + '">Une pièce vous plaît ? Ouvrez-la et réservez-la : je vous la mets de côté.</p>',
+    pied: piedFournee_(a) });
 }
 
 /** Annonce : un mail par inscrit, avec les pièces choisies. Aperçu possible (envoi à Yara seule). */

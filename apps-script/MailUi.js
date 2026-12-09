@@ -86,3 +86,29 @@ function mShell_(o) {
     (o.pied ? '<span style="float:right;opacity:.9">' + esc_(o.pied) + '</span>' : '') + '</td></tr></table></td></tr>' +
     '</table></td></tr></table>';
 }
+
+
+/**
+ * Gabarit des mails envoyés aux clients (fournées, inscription) : l'en-tête du site (quadrillage et logo),
+ * fond crème, titre bleu centré, bouton carré, signature de Yara, lien de désinscription discret.
+ * Jamais de lien vers le back-office ici. o : { preheader, titre, intro (html), corps (html), pied (html) }.
+ */
+function mPublic_(o) {
+  var site = CFG.SITE_URL;
+  return '<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">' + esc_(o.preheader || '') + '&#8199;&#847;'.repeat(20) + '</div>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;background:#ece6da"><tr><td align="center" style="padding:18px 8px">' +
+    '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:600px;background:' + M_.creme + ';font-family:' + M_FONT + ';color:' + M_.encre + '">' +
+    '<tr><td style="padding:0;line-height:0"><a href="' + site + '"><img src="' + site + '/assets/img/mail-entete.png" width="600" alt="Respire céramique" style="display:block;width:100%;max-width:600px;height:auto;border:0"></a></td></tr>' +
+    '<tr><td align="center" style="padding:34px 32px 8px"><h1 style="margin:0;font-size:28px;line-height:1.25;font-weight:500;color:' + M_.bleu + ';font-family:' + M_FONT + '">' + esc_(o.titre) + '</h1>' +
+    (o.intro ? '<p style="margin:16px auto 0;max-width:470px;font-size:16px;line-height:1.6;color:' + M_.texte + '">' + o.intro + '</p>' : '') + '</td></tr>' +
+    '<tr><td style="padding:18px 22px 6px">' + (o.corps || '') + '</td></tr>' +
+    '<tr><td style="padding:6px 32px 30px">' + signature_() + '</td></tr>' +
+    '<tr><td style="background:' + M_.bleu + ';padding:16px 32px;font-size:14px;text-align:center">' +
+    '<span style="color:#ffffff;font-weight:bold">Une question&nbsp;?</span> <span style="color:' + M_.rose + '">Répondez simplement à ce mail.</span></td></tr>' +
+    (o.pied ? '<tr><td style="padding:14px 32px 18px;font-size:12px;line-height:1.5;color:' + M_.gris + ';text-align:center">' + o.pied + '</td></tr>' : '') +
+    '</table></td></tr></table>';
+}
+/** Bouton carré centré (charte : pas de bouton arrondi). */
+function mBtnC_(label, url) {
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr><td align="center" style="padding:18px 0 8px">' + mBtn_(label, url) + '</td></tr></table>';
+}
