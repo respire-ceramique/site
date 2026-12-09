@@ -246,7 +246,7 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <p class="lead">Chaque pièce a son propre lien, qui ouvre le site directement sur elle. Partagé par message, il montre sa photo.</p>
 <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:6mm;align-items:start"><div class="shot"><img src="ecrans/backoffice-insta.png"></div><div>
 <h3 style="margin-top:0">Depuis ton back-office</h3>
-<p>Dans <b>Mes pièces › En ligne</b>, menu ⋯ d'une pièce, <b>« Partager · Instagram »</b> :</p>
+<p>Dans <b>Mes pièces › En ligne</b>, menu ⋯ d'une pièce : <b>« Copier le lien »</b> met l'adresse de la pièce dans le presse-papier en un clic. <b>« Partager · Instagram »</b> ouvre :</p>
 <ul><li><b>Le lien de la pièce</b> : « Copier le lien », puis colle-le dans le sticker « Lien » d'une story, ou dans un message.</li>
 <li><b>L'image à poster</b> : au format portrait d'Instagram, la photo principale entière en largeur, avec en dessous le nom, le prix et le logo. Sur ton téléphone, « Partager l'image » l'envoie directement dans Instagram ; sinon « Enregistrer l'image ».</li>
 <li><b>La légende</b> : elle reprend ton texte, avec le prix et quelques hashtags. Retouche-la, puis « Copier la légende ».</li></ul>

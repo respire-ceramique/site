@@ -437,7 +437,7 @@
         defauts(p).concat((p.fautes || []).length ? ["Faute possible dans le texte (voir « Aujourd'hui »)"] : []).map(function (a) { return '<div class="alerte">' + e(a) + "</div>"; }).join("") +
         '<div class="acts2">' + edit(p) +
         '<details class="more"><summary aria-label="Autres actions pour ' + e(p.titre) + '">⋯</summary><div class="menu">' +
-        (on ? '<button type="button" data-insta="' + e(p.id) + '">Partager · Instagram</button>' : "") +
+        (on ? '<button type="button" data-lien="' + e(p.id) + '">Copier le lien</button><button type="button" data-insta="' + e(p.id) + '">Partager · Instagram</button>' : "") +
         (on && p.dispo > 0 ? btn("offline", p.id, p.total > 1 ? "Vendu hors site (1 ex.)" : "Vendu hors site", "") : "") +
         btn("retire", p.id, "Retirer du site", "no") + "</div></details></div></div></article>";
     }).join("") + "</div>" : '<section class="card"><p class="empty">Aucune pièce dans cette catégorie.</p></section>';
@@ -1430,6 +1430,15 @@
       if (t.id === "fn_go" && !t.classList.contains("sure")) { t.classList.add("sure"); t.dataset.lab = t.textContent; t.textContent = "Confirmer l'envoi à " + FN.inscrits + " personne" + (FN.inscrits > 1 ? "s" : ""); return; }
       var lab = t.dataset.lab || t.textContent; t.disabled = true; t.textContent = "Envoi…";
       run("adminFourneeEnvoi", [T, donneesFournee(t.id === "fn_apercu")], function (m) { toast(m); t.disabled = false; t.classList.remove("sure"); t.textContent = lab; if (t.id === "fn_go") { closePanel(); chargerFournee(); } }, function (er) { toast(er.message, true); t.disabled = false; t.classList.remove("sure"); t.textContent = lab; });
+      return;
+    }
+    var li = t.closest("[data-lien]");
+    if (li) {
+      li.closest("details").open = false;
+      var cl = CAT && CAT[li.dataset.lien];
+      if (!cl) { toast("La pièce n'est pas encore sur le site : réessaie quelques minutes après la publication.", true); return; }
+      var u = "https://respire-ceramique.fr/p/" + slug(cl) + "/";
+      (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast("Lien copié : colle-le où tu veux."); }, function () { var pi2 = D.enLigne.filter(function (x) { return x.id === li.dataset.lien; })[0]; if (pi2) { openPanel(panneauInsta(pi2)); dessineInsta(pi2); var f = $("ig_lien"); if (f) f.select(); } toast("Copie impossible ici : le lien est sélectionné, copie-le avec le menu.", true); });
       return;
     }
     var ig = t.closest("[data-insta]");
