@@ -24,6 +24,7 @@
     photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     galerie: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
     recette: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', depense: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+    importer: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
     exporter: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     maj: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',
     liens: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
@@ -311,7 +312,7 @@
     $("tabbar").innerHTML = tabs.map(function (x) {
       return '<button type="button" data-view="' + x[0] + '" class="' + (view === x[0] ? "on" : "") + '"' + (view === x[0] ? ' aria-current="page"' : "") + ">" + svg(x[0]) + "<span>" + e(x[1]) + "</span>" + (x[2] ? '<b class="' + (x[3] ? "late" : "") + '">' + x[2] + "</b>" : "") + "</button>";
     }).join("") + '<button type="button" data-plus class="' + (plusVues.indexOf(view) >= 0 ? "on" : "") + '">' + svg("plus") + "<span>Plus</span>" + (nm ? "<b>" + nm + "</b>" : "") + "</button>";
-    $("veille").innerHTML = D.lastScan ? '<button type="button" data-scan title="Mettre à jour maintenant">' + (SCAN_EN_COURS ? "<i></i>Mise à jour…" : "<i></i>À jour · " + depuis(D.lastScan, D.maintenant)) + "</button>" : "";
+    $("veille").innerHTML = D.lastScan ? '<button type="button" data-scan title="Mettre à jour maintenant">' + (SCAN_EN_COURS ? "<i></i><span class=\"lbl\">Mise à jour…</span>" : "<i></i><span class=\"lbl\">À jour · " + depuis(D.lastScan, D.maintenant) + "</span>") + svg("maj") + "</button>" : "";
   }
   function hello(titre, sous) {
     // « Ajouter une pièce » seulement là où l'on parle des pièces : Aujourd'hui et Mes pièces
@@ -908,7 +909,7 @@
     var anH = Object.keys(ans).length > 1 ? '<span class="h-an" role="group" aria-label="Année">' + Object.keys(ans).sort().reverse().map(function (a) { return '<button type="button" data-cptan="' + a + '" class="' + (Number(a) === cptAn ? "on" : "") + '">' + a + "</button>"; }).join("") + "</span>" : "";
     var h = hello("Comptes" + anH, "Tes recettes et tes dépenses, au même endroit.") +
       // Actions : une rangée d'icônes avec un mot dessous (téléphone), des boutons icône + texte (ordinateur)
-      '<div class="cpt-acts">' + (TACTILE ? ca("tk", 'data-ticket="photo"', "photo", "Ticket", "Photographier un ticket") + ca("gal", 'data-ticket="galerie"', "galerie", "Importer", "Importer une photo de ticket déjà prise") : ca("tk", 'data-ticket="galerie"', "photo", "Ticket de caisse")) +
+      '<div class="cpt-acts">' + (TACTILE ? ca("tk", 'data-ticket="photo"', "photo", "Ticket", "Photographier un ticket") + ca("gal", 'data-ticket="galerie"', "galerie", "Importer", "Importer une photo de ticket déjà prise") : ca("tk", 'data-ticket="galerie"', "importer", "Ticket de caisse", "Importer la photo d'un ticket de caisse")) +
       ca("rec", 'data-cptnew="recette"', "recette", "Recette") + ca("dep", 'data-cptnew="depense"', "depense", "Dépense") + ca("csv", "data-cptcsv", "exporter", "Exporter", "Exporter l'année (tableur)") +
       '<input type="file" id="f_ticket" accept="image/*" capture="environment" hidden><input type="file" id="f_ticket2" accept="image/*" hidden></div>' +
       '<div class="kpis cpt3"><div class="kpi"><span>Recettes<i class="an"> ' + cptAn + "</i></span><b>" + eur(rec) + '</b></div><div class="kpi"><span>Dépenses<i class="an"> ' + cptAn + '</i></span><b class="neg">' + eur(dep) + '</b></div><div class="kpi"><span>Solde</span><b class="' + (rec - dep < 0 ? "neg" : "") + '">' + eur(rec - dep) + '</b></div></div><div class="cpt-pile">';

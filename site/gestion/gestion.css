@@ -742,3 +742,18 @@ button.lnk:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
 }
 .cpt-filtres select { -webkit-appearance: none; appearance: none; border-radius: 0; padding-right: 30px;
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232442ce' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center / 11px 7px; }
+
+/* Aujourd'hui : « Ajouter une pièce » de la même largeur que la colonne de droite (Mails) */
+.hello { gap: 22px; }
+.hello > div:first-child { flex: 1 1 380px; min-width: 0; }
+.hello > .addbar { flex: 1 1 380px; min-width: 0; }
+/* « À jour » : l'icône de rechargement ne sert que menu replié */
+.veille button svg { display: none; }
+@media (min-width: 761px) {
+  body.side-mini .side-foot .veille { display: flex !important; justify-content: center; }
+  body.side-mini .veille button { position: relative; width: 48px; height: 40px; margin: 0; padding: 0; justify-content: center; border-radius: 0; }
+  body.side-mini .veille button svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  body.side-mini .veille button i { position: absolute; top: 7px; right: 10px; width: 8px; height: 8px; }
+  body.side-mini .veille .lbl { display: none; }
+  body.side-mini .veille.maj button svg { animation: tourne 1s linear infinite; }
+}
