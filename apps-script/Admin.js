@@ -233,10 +233,12 @@ function adminSave(t, id, data, publish) {
 function adminCreate(t, d) {
   checkAdmin_(t);
   d = d || {};
-  var type = slug_(d.type || '');
-  if (!type) throw new Error('Indique le type de pièce (vase, bol…).');
+  var analyse = !!d.analyse;  // « Envoyer pour analyse » : la fiche se remplit comme pour un dépôt Drive
+  var type = slug_(d.type || '') || (analyse ? 'pièce' : '');
+  if (!type) throw new Error('Indique le type de pièce (vase, bol…), ou clique « Envoyer pour analyse » pour qu\'il soit deviné.');
   var photos = (d.photos || []).filter(function (x) { return x && x.data; });
   if (!photos.length) throw new Error('Ajoute au moins une photo.');
+  if (analyse) d.publish = false;
   var prix = Number(String(d.prix || '').replace(',', '.')) || '';
   if (d.publish && !(prix > 0)) throw new Error('Indique un prix pour publier.');
   var num = function (v) { v = String(v || '').replace(',', '.'); return v === '' ? '' : Math.round(Number(v) * 10); };
@@ -254,12 +256,14 @@ function adminCreate(t, d) {
   });
   var p = withLock_(function () {
     return insert_('Pieces', { id: newId_(type), dossierId: folder.getId(), type: type, nom: nom,
-      statut: d.publish ? 'publiee' : 'proposee', nbFichiers: ids.length, vuLe: now_(), creeLe: now_(),
+      statut: analyse ? 'analyse' : d.publish ? 'publiee' : 'proposee', analyseLe: analyse ? now_() : '', nbFichiers: ids.length, vuLe: now_(), creeLe: now_(),
+      consignes: analyse ? String(d.description || '').slice(0, 600) : '',
       quantite: Math.min(99, Math.max(1, Number(d.quantite) || 1)), vendus: 0, prix: prix,
       hauteur_mm: num(d.hauteur_cm), diametre_mm: num(d.diametre_cm), longueur_mm: num(d.longueur_cm), largeur_mm: num(d.largeur_cm),
-      description: String(d.description || '').slice(0, 600), photos: ids, photosMesure: [], videos: videos,
-      analyse: { alertes: [], manuel: true }, publieLe: d.publish ? now_() : '' });
+      description: analyse ? '' : String(d.description || '').slice(0, 600), photos: ids, photosMesure: [], videos: videos,
+      analyse: analyse ? '' : { alertes: [], manuel: true }, publieLe: d.publish ? now_() : '' });
   });
+  if (analyse) { dispatch_('analyse'); return 'Envoyée pour analyse : la fiche remplie (titre, texte, dimensions, prix) arrive dans « À valider » d\'ici 2 à 5 minutes, avec le mail habituel.'; }
   if (d.publish) { dispatch_('sync'); return 'Pièce ajoutée et publiée : elle sera en ligne d\'ici quelques minutes.'; }
   return 'Pièce ajoutée dans « À valider ».';
 }

@@ -80,7 +80,9 @@ def describe(piece_type: str, dims_text: str, photos: list[str], cfg: dict, nom:
     regle = ("reprends exactement le titre choisi par Yara." if nom else
              "un titre court de 2 à 5 mots qui commence par le type (ex. « Petit vase bleu nuit »), "
              "fondé sur ce qui se voit, sans majuscules inutiles.")
-    parts = [{"text": PROMPT.format(type=piece_type, dims=dims_text, style=" / ".join(STYLE), yara=yara, titre_regle=regle)}]
+    # pièce envoyée pour analyse sans type : Gemini le reconnaît sur les photos
+    type_annonce = "non précisé, reconnais-le sur les photos" if piece_type in ("piece", "pièce", "") else piece_type
+    parts = [{"text": PROMPT.format(type=type_annonce, dims=dims_text, style=" / ".join(STYLE), yara=yara, titre_regle=regle)}]
     for p in photos[: cfg["gemini"]["max_photos"]]:
         parts.append({"inline_data": {"mime_type": "image/jpeg", "data": _jpeg_b64(p)}})
     body = {"contents": [{"parts": parts}],

@@ -78,9 +78,10 @@ function scanJob() {
       if (!f || f.isTrashed()) update_('Pieces', p, { statut: 'retiree' });
     });
 
-    var it = inbox.getFolders();
+    var it = inbox.getFolders(), inboxIds = {};
     while (it.hasNext()) {
       var folder = it.next();
+      inboxIds[folder.getId()] = true;
       var nImg = listImages_(folder).length, n = nImg + listVideos_(folder).length;  // une vidéo en cours d'envoi retarde l'analyse
       var p = byFolder[folder.getId()];
       if (!p) {
@@ -127,6 +128,12 @@ function scanJob() {
       while (parents.hasNext()) if (parents.next().getId() === soldId) { markSold_(p, 'vendue'); return; }
     });
 
+    // Pièce envoyée pour analyse depuis le back-office (son dossier n'est pas dans le dépôt) : on relance si GitHub n'a pas répondu
+    pieces.forEach(function (p) {
+      if (p.statut !== 'analyse' || inboxIds[p.dossierId]) return;
+      if (daysSince_(p.analyseLe) * 1440 > CFG.ANALYSE_RETRY_MINUTES) { update_('Pieces', p, { analyseLe: now_() }); needAnalysis = true; }
+    });
+
     if (needAnalysis) dispatch_('analyse');
   });
 }
@@ -161,7 +168,10 @@ function receiveAnalysis_(id, r) {
   var p = withLock_(function () {
     var p = get_('Pieces', id);
     if (!p || p.statut !== 'analyse') return null;
-    return update_('Pieces', p, {
+    // type inconnu (pièce ajoutée sans type, « Envoyer pour analyse ») : on prend celui que voit l'analyse, et le prix de la grille
+    var devine = /^(pi[eè]ce)?$/.test(String(p.type || '')) && r.type_suggere ? typeFromFolder_(String(r.type_suggere)) : '';
+    var q = update_('Pieces', p, {
+      type: devine || p.type,
       statut: 'proposee', hauteur_mm: r.hauteur_mm || '', diametre_mm: r.diametre_mm || '',
       longueur_mm: r.longueur_mm || '', largeur_mm: r.largeur_mm || '',
       prix: r.prix_suggere || '', description: r.description || '', nom: p.nom || r.titre || '',
@@ -169,6 +179,8 @@ function receiveAnalysis_(id, r) {
       videos: folderVideos_(p.dossierId),
       analyse: { alertes: r.alertes || [], type_suggere: r.type_suggere, prix_explication: r.prix_explication }
     });
+    if (devine) { rafraichirAnalyse_(q); q = get_('Pieces', id); }
+    return q;
   });
   if (p) sendProposalMail_(p);
   return !!p;

@@ -25,6 +25,7 @@
     galerie: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
     recette: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', depense: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
     importer: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
+    magie: '<path d="m4 20 11-11M13 7l2 2"/><path d="M18 3v4M16 5h4M19 12v3M17.5 13.5h3M9 3v2M8 4h2"/>',
     nuage: '<path d="M7 18a4 4 0 0 1-.7-7.95A6 6 0 0 1 17.8 9 4.5 4.5 0 0 1 17.5 18z"/>',
     exporter: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     appli: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
@@ -1164,13 +1165,14 @@
       '<div class="row">' + field("longueur_cm", "Longueur (cm)", p.longueur_cm, 'inputmode="decimal"') + field("largeur_cm", "Largeur (cm)", p.largeur_cm, 'inputmode="decimal"') + "</div>" +
       '<label for="f_description">Texte</label><textarea id="f_description" name="description" rows="4">' + e(p.description) + "</textarea>" +
       (isNew
-        ? '<label for="f_photos">Photos</label><div class="pick">' + (TACTILE ? '<input id="f_cam" type="file" accept="image/*" capture="environment" hidden><button type="button" class="b1" data-cam="f_cam">' + svg("photo") + " Prendre une photo</button>" : "") + '<input id="f_photos" type="file" accept="image/*" multiple><button type="button" id="gphotos">Choisir dans Google Photos</button></div><p class="hint" id="pickhint">' + (TACTILE ? "Tu peux prendre plusieurs photos à la suite. " : "") + 'La première photo est la principale. Jusqu\'à 12 photos et 3 vidéos (vidéos : depuis Google Photos) ; clique sur une miniature pour la retirer.</p><div class="ph" id="prev"></div>'
+        ? '<label for="f_photos">Photos</label><div class="pick">' + (TACTILE ? '<input id="f_cam" type="file" accept="image/*" capture="environment" hidden><button type="button" class="b1" data-cam="f_cam">' + svg("photo") + " Prendre une photo</button>" : "") + '<input id="f_photos" type="file" accept="image/*" multiple hidden><button type="button" class="b2" data-cam="f_photos">' + svg(TACTILE ? "galerie" : "importer") + (TACTILE ? " Importer" : " Depuis l\'ordinateur") + '</button><button type="button" class="b2" id="gphotos" data-lab="Google Photos">' + svg("nuage") + ' Google Photos</button></div><p class="hint" id="pickhint">' + (TACTILE ? "Tu peux prendre plusieurs photos à la suite. " : "") + 'La première photo est la principale. Jusqu\'à 12 photos et 3 vidéos (vidéos : depuis Google Photos) ; clique sur une miniature pour la retirer.</p><div class="ph" id="prev"></div>'
         : '<label>Photos publiées (cochées)</label><div class="ph" id="phs">' + p.photos.map(function (f) { return '<label' + (f.nouvelle ? ' class="neuve" title="Nouvelle photo du dossier Drive"' : "") + '><input type="checkbox" name="photo" value="' + e(f.id) + '"' + (f.garde ? " checked" : "") + '><img src="' + f.src + '" alt="">' + (f.nouvelle ? '<span class="vtag">nouvelle</span>' : "") + "</label>"; }).join("") + '<span id="ajouts"></span></div>' +
           '<div class="pick"><input id="f_ajout" type="file" accept="image/*" multiple hidden>' + (TACTILE ? '<input id="f_ajoutcam" type="file" accept="image/*" capture="environment" hidden><button type="button" data-cam="f_ajoutcam">+ Prendre une photo</button>' : "") + '<button type="button" id="gphotos" data-lab="+ Depuis Google Photos">+ Depuis Google Photos</button><button type="button" data-ajout>+ ' + (TACTILE ? "Importer" : "Depuis l\'ordinateur") + "</button></div>" +
           '<p class="hint" id="ajhint">Coche les photos à montrer sur le site ; la première cochée est la principale. Tu peux aussi déposer des photos dans le dossier Drive de la pièce : elles apparaissent ici, déjà cochées.</p>' +
           (p.videos && p.videos.length ? '<label>Vidéos publiées (cochées)</label><div class="ph">' + p.videos.map(function (f) { return '<label><input type="checkbox" name="video" value="' + e(f.id) + '"' + (f.garde ? " checked" : "") + '>' + (f.src ? '<img src="' + f.src + '" alt="">' : '<span class="noimg">vidéo</span>') + '<span class="vtag">vidéo</span></label>'; }).join("") + "</div>" : "")) +
       '<div class="save">' +
-      (isNew ? '<button class="go" data-create="1">Ajouter et publier</button><button data-create="0">Ajouter sans publier</button>'
+      (isNew ? '<button class="go" data-create="1">Ajouter et publier</button><button data-create="0">Ajouter sans publier</button><button class="magie" data-create="2">' + svg("magie") + "Envoyer pour analyse</button>" +
+        '<p class="hint">« Envoyer pour analyse » : mets seulement les photos (et, si tu veux, un titre ou des consignes dans le texte). Titre, texte, dimensions et prix se remplissent tout seuls ; la pièce arrive dans « À valider » d\'ici 2 à 5 minutes.</p>'
              : (p.statut === "proposee" ? '<button class="go" data-save="1">Enregistrer et publier</button><button data-save="0">Enregistrer</button>' : '<button class="go" data-save="0">Enregistrer</button>')) +
       "</div></form>";
   }
@@ -1235,9 +1237,9 @@
   var gpTimer = null;
   function googlePhotos(btn) {
     var win = window.open("about:blank", "_blank");  // ouvert tout de suite, sinon le navigateur bloque l'onglet
-    var corr = !$("prev"), hint = function () { return $("pickhint") || $("ajhint"); }, aide = $("ajhint") && $("ajhint").innerHTML;
+    var corr = !$("prev"), hint = function () { return $("pickhint") || $("ajhint"); }, aide = $("ajhint") && $("ajhint").innerHTML, labGp = btn.innerHTML;
     var reset = function () {
-      clearTimeout(gpTimer); btn.disabled = false; btn.textContent = btn.dataset.lab || "Choisir dans Google Photos";
+      clearTimeout(gpTimer); btn.disabled = false; btn.innerHTML = labGp;
       if (aide && $("ajhint")) $("ajhint").innerHTML = aide;
       if ($("pickhint")) $("pickhint").textContent = "La première photo est la principale. Jusqu'à 12 photos et 3 vidéos (vidéos : depuis Google Photos) ; clique sur une miniature pour la retirer.";
     };
@@ -1539,10 +1541,11 @@
       var d = values();
       delete d.photos;
       d.publish = cr.dataset.create === "1";
+      d.analyse = cr.dataset.create === "2";
       d.videos = pickedVideos.map(function (v) { return v.id; });
       d.photos = picked.map(function (u) { return { data: u.split(",")[1], mime: (u.match(/^data:([^;]+)/) || [])[1] || "image/jpeg" }; });
-      cr.disabled = true; cr.textContent = "Envoi des photos…";
-      run("adminCreate", [T, d], function (m) { toast(m); closePanel(); view = d.publish ? "enligne" : "valider"; load(); }, function (er) { cr.disabled = false; cr.textContent = d.publish ? "Ajouter et publier" : "Ajouter sans publier"; toast(er.message, true); });
+      var labCr = cr.innerHTML; cr.disabled = true; cr.textContent = "Envoi des photos…";
+      run("adminCreate", [T, d], function (m) { toast(m); closePanel(); view = d.publish ? "enligne" : d.analyse ? "depots" : "valider"; load(); }, function (er) { cr.disabled = false; cr.innerHTML = labCr; toast(er.message, true); });
       return;
     }
     var b = t.closest("button[data-op]");

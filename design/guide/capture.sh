@@ -45,7 +45,7 @@ cat > site/_g.html <<EOF
 var f=d.getElementById('pf');f.nom.value='Vase bleu nuit';f.type.value='vase';f.prix.value='19';f.hauteur_cm.value='10,5';f.diametre_cm.value='9,5';
 d.getElementById('gphotos').click();},1500)}</script></body></html>
 EOF
-VTB=20000 shot backoffice-ajout 1100,1300 "http://localhost:8787/_g.html"
+VTB=20000 shot backoffice-ajout 1100,1450 "http://localhost:8787/_g.html"
 # onglet Mails (code 1234 du simulateur), sans animation
 U=$(python3 -c "import json;print(json.load(open('$E/urls.json'))['admin'])")
 for mode in liste lire; do
@@ -68,7 +68,7 @@ for n in ['mail-validation','mail-reservation','mail-rappel','corriger','publier
 im=Image.open(E+'backoffice.png'); im.crop((0,0,im.width,min(im.height,1300))).save(E+'backoffice.png')
 for n,h in [('backoffice-todo',1400),('backoffice-postit',1440)]:  # sans le menu, pour tenir côte à côte
     im=Image.open(E+n+'.png'); im.crop((540,0,im.width,min(im.height,h))).save(E+n+'.png')
-im=Image.open(E+'backoffice-ajout.png'); im.crop((1160,0,im.width,1850)).save(E+'backoffice-ajout.png')
+im=Image.open(E+'backoffice-ajout.png'); im.crop((1160,0,im.width,2110)).save(E+'backoffice-ajout.png')
 im=Image.open(E+'backoffice-mails-liste.png'); im.crop((540,0,im.width,1120)).save(E+'backoffice-mails-liste.png')
 im=Image.open(E+'backoffice-mails-lire.png'); im.crop((1160,0,im.width,800)).save(E+'backoffice-mails-lire.png')
 print('captures ok')
