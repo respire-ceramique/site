@@ -665,3 +665,9 @@ body.side-mini .nav .sous a { padding-left: 0; }
 
 /* Menu « Plus » (téléphone) : « Mettre à jour » avec l'heure de la dernière vérification */
 .plusmenu [data-scan] small { margin-left: auto; font-size: 12px; font-weight: 500; opacity: .6; }
+
+/* Menu « Plus » : « Liens » qui se déplie */
+.plusmenu .liens-t .chev { margin-left: auto; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .2s; }
+.plusmenu .liens-t.ouv .chev { transform: rotate(-135deg); margin-top: 6px; }
+.plusmenu .sous { display: flex; flex-direction: column; gap: inherit; }
+.plusmenu .sous a { padding-left: 40px; font-size: 15px; padding-top: 11px; padding-bottom: 11px; }

@@ -272,12 +272,23 @@
     if (document.hidden) { cacheLe = Date.now(); return; }
     if (cacheLe && Date.now() - cacheLe > 60000 && D && !SCAN_EN_COURS) majTout();
   });
+  // Menu « Plus » du téléphone ; les liens vers l'extérieur sont repliés sous « Liens », comme dans la barre de gauche
+  function menuPlus() {
+    return '<header><h2>Plus</h2><button class="x" data-close aria-label="Fermer">×</button></header><div class="plusmenu">' +
+      [["mails", "Mails", nonLus()], ["postit", "Post-it", notes("postit").length], ["stats", "Statistiques", ""], ["comptes", "Comptes", CPT ? CPT.aVerifier : 0], ["guide", "Mode d'emploi", ""]].map(function (x) {
+        return '<button type="button" data-view="' + x[0] + '">' + svg(x[0]) + e(x[1]) + (x[2] ? "<b>" + x[2] + "</b>" : "") + "</button>";
+      }).join("") +
+      (D.lastScan ? '<button type="button" data-scan>' + svg("maj") + "Mettre à jour<small>à jour " + depuis(D.lastScan, D.maintenant) + "</small></button>" : "") +
+      '<button type="button" data-liens class="liens-t' + (LIENS_OUV ? " ouv" : "") + '" aria-expanded="' + LIENS_OUV + '">' + svg("liens") + 'Liens<i class="chev" aria-hidden="true"></i></button>' +
+      (LIENS_OUV ? '<div class="sous"><a href="' + e(D.site) + '" target="_blank" rel="noopener">' + svg("site") + "Voir le site</a>" + liensExt(false) + "</div>" : "") + "</div>";
+  }
   var LIENS_OUV = false;  // sous-menu « Liens » de la barre de gauche (son état est gardé dans ce navigateur)
   try { LIENS_OUV = localStorage.getItem("respire-liens") === "1"; } catch (x) { /* stockage refusé */ }
   document.addEventListener("click", function (ev) {
     if (!ev.target.closest || !ev.target.closest("[data-liens]")) return;
     LIENS_OUV = !LIENS_OUV; try { localStorage.setItem("respire-liens", LIENS_OUV ? "1" : "0"); } catch (x) { /* stockage refusé */ }
     drawNav();
+    if (document.body.classList.contains("sheet-open") && document.querySelector(".plusmenu")) $("panel").querySelector(".plusmenu").outerHTML = menuPlus().replace(/^<header>.*?<\/header>/, "");
   });
   function drawNav() {
     var items = [
@@ -1281,11 +1292,7 @@
     if (!t.closest(".more")) document.querySelectorAll("details.more[open]").forEach(function (d) { d.open = false; });
     if (t.id === "veil" || t.closest("[data-close]")) { closePanel(); return; }
     if (t.closest("[data-plus]")) {
-      openPanel('<header><h2>Plus</h2><button class="x" data-close aria-label="Fermer">×</button></header><div class="plusmenu">' +
-        [["mails", "Mails", nonLus()], ["postit", "Post-it", notes("postit").length], ["stats", "Statistiques", ""], ["comptes", "Comptes", CPT ? CPT.aVerifier : 0], ["guide", "Mode d'emploi", ""]].map(function (x) {
-          return '<button type="button" data-view="' + x[0] + '">' + svg(x[0]) + e(x[1]) + (x[2] ? "<b>" + x[2] + "</b>" : "") + "</button>";
-        }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener">' + svg("site") + "Voir le site</a>" + liensExt(false) +
-        (D.lastScan ? '<button type="button" data-scan>' + svg("maj") + "Mettre à jour<small>à jour " + depuis(D.lastScan, D.maintenant) + "</small></button>" : "") + "</div>");
+      openPanel(menuPlus());
       document.body.classList.add("sheet-open"); return;
     }
     var ta = t.closest("[data-tact]");
