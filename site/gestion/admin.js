@@ -845,7 +845,8 @@
   var MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
   var tkTimer = null;
   function chargerComptes() {
-    run("adminComptes", [T], function (r) {
+    run("adminComptes", [T, cptAn], function (r) {
+      if (cptAn && r.an !== cptAn) return;  // réponse d'une autre année, arrivée après un changement d'année
       r.aVerifier = r.lignes.filter(function (l) { return l.statut === "a_verifier"; }).length;
       CPT = r; if (view === "comptes" || view === "jour") draw(); else drawNav();
       // un ticket en cours de lecture : on regarde à nouveau dans 15 s, tant que l'onglet est ouvert
@@ -854,7 +855,9 @@
     }, function (er) { if (view === "comptes") toast(er.message, true); });
   }
   // « Les lignes » : tableau triable (clic sur un titre de colonne) et filtrable (type, catégorie, statut, recherche)
-  var cptTri = { col: "date", dir: -1 }, cptCat = "", cptStat = "", cptQ = "";
+  var cptTri = { col: "date", dir: -1 }, cptCat = "", cptStat = "", cptQ = "", cptMois = {};
+  var moisLong = function (k) { var x = k.split("-"); return new Date(Number(x[0]), Number(x[1]) - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); };
+  var cleMois = function (t) { var d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1); };
   function tableLignes(duAn) {
     var q = norm(cptQ);
     var ls = duAn.filter(function (l) {
@@ -866,20 +869,36 @@
     ls.sort(function (a, b) { var x = cle(a), y = cle(b); return (x < y ? -1 : x > y ? 1 : b.date - a.date) * cptTri.dir; });
     var cats = []; duAn.forEach(function (l) { if (cats.indexOf(l.categorie) < 0) cats.push(l.categorie); }); cats.sort();
     var tot = ls.reduce(function (n, l) { return n + (l.sens === "depense" ? -l.montant : l.montant); }, 0);
+    // tri par date : une ligne de titre par mois, repliable (le mois le plus récent ouvert ; tout ouvert pendant une recherche ou un filtre)
+    var parMois = cptTri.col === "date", cherche = !!(q || cptCat || cptStat), recent = "";
+    ls.forEach(function (l) { var k = cleMois(l.date); if (k > recent) recent = k; });
+    var ouvert = function (k) { return cherche || (k in cptMois ? cptMois[k] : k === recent); };
+    var groupes = [];
+    ls.forEach(function (l) { var k = parMois ? cleMois(l.date) : ""; var g = groupes[groupes.length - 1]; if (!g || g.k !== k) groupes.push(g = { k: k, ls: [] }); g.ls.push(l); });
+    var ligne = function (l) {
+      return '<tr data-cptedit="' + e(l.id) + '"><td class="d">' + fmtD(isoJour(l.date), { day: "numeric", month: "short", year: "2-digit" }) + "</td>" +
+        '<td class="t"><b>' + e(l.libelle) + "</b>" + (l.note ? "<small>" + e(l.note) + "</small>" : "") + "</td>" +
+        '<td class="c"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + "</span></td>" +
+        '<td class="s">' + (l.statut === "a_verifier" ? '<i class="avf">à valider</i>' : '<i class="okv">✓ validée</i>') + "</td>" +
+        '<td class="num"><b class="' + (l.sens === "depense" ? "neg" : "pos") + '">' + (l.sens === "depense" ? "− " : "+ ") + eur(l.montant) + "</b></td></tr>";
+    };
+    var corps = groupes.map(function (g) {
+      if (!g.k) return "<tbody>" + g.ls.map(ligne).join("") + "</tbody>";
+      var o = ouvert(g.k), r = 0, d = 0; g.ls.forEach(function (l) { if (l.sens === "depense") d += l.montant; else r += l.montant; });
+      return '<tbody class="mois' + (o ? " ouv" : "") + '" id="cm_' + g.k + '"><tr class="mh"><td colspan="5"><button type="button" data-cptmois="' + g.k + '" aria-expanded="' + o + '">' +
+        '<span class="mh-t"><i class="chev" aria-hidden="true"></i>' + moisLong(g.k) + '</span><span class="mh-n">' + g.ls.length + " ligne" + (g.ls.length > 1 ? "s" : "") + "</span>" +
+        '<span class="mh-s">' + (r ? '<b class="pos">+ ' + eur(r) + "</b>" : "") + (d ? '<b class="neg">− ' + eur(d) + "</b>" : "") + "</span></button></td></tr>" +
+        (o ? g.ls.map(ligne).join("") : "") + "</tbody>";
+    }).join("");
+    var nbMois = groupes.filter(function (g) { return g.k; }).length, tousOuv = groupes.every(function (g) { return !g.k || ouvert(g.k); });
     var th = function (col, lib, cls) { var on = cptTri.col === col; return '<th class="' + (cls || "") + '"><button type="button" data-cpttri="' + col + '" class="' + (on ? "on" : "") + '">' + lib + (on ? (cptTri.dir > 0 ? " ▲" : " ▼") : "") + "</button></th>"; };
-    return '<section class="card"><div class="card-h"><h2>Les lignes<span class="sub">' + ls.length + " sur " + duAn.length + "</span></h2></div>" +
+    return '<section class="card"><div class="card-h"><h2>Les lignes<span class="sub">' + ls.length + " sur " + duAn.length + "</span></h2>" +
+      (nbMois > 1 && !cherche ? '<button type="button" class="lnk" data-cptmoistous="' + (tousOuv ? "0" : "1") + '">' + (tousOuv ? "Tout replier" : "Tout déplier") + "</button>" : "") + "</div>" +
       '<div class="cpt-filtres"><div class="filters">' + [["tout", "Tout"], ["recette", "Recettes"], ["depense", "Dépenses"]].map(function (f) { return '<button type="button" data-cptf="' + f[0] + '" class="' + (cptFiltre === f[0] ? "on" : "") + '">' + f[1] + "</button>"; }).join("") + "</div>" +
       '<select id="cpt_cat" aria-label="Catégorie"><option value="">Toutes catégories</option>' + cats.map(function (c) { return "<option" + (c === cptCat ? " selected" : "") + ">" + e(c) + "</option>"; }).join("") + "</select>" +
       '<select id="cpt_stat" aria-label="Statut"><option value="">Validées ou non</option><option value="a_verifier"' + (cptStat === "a_verifier" ? " selected" : "") + '>À valider</option><option value="ok"' + (cptStat === "ok" ? " selected" : "") + ">Validées</option></select>" +
       '<input type="search" id="cpt_q" placeholder="Chercher (libellé, magasin…)" value="' + e(cptQ) + '">' + "</div>" +
-      (ls.length ? '<table class="cpt-t"><thead><tr>' + th("date", "Date") + th("libelle", "Libellé") + th("categorie", "Catégorie") + th("statut", "Statut") + th("montant", "Montant", "num") + "</tr></thead><tbody>" +
-        ls.map(function (l) {
-          return '<tr data-cptedit="' + e(l.id) + '"><td class="d">' + fmtD(isoJour(l.date), { day: "numeric", month: "short", year: "2-digit" }) + "</td>" +
-            '<td class="t"><b>' + e(l.libelle) + "</b>" + (l.note ? "<small>" + e(l.note) + "</small>" : "") + "</td>" +
-            '<td class="c"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + "</span></td>" +
-            '<td class="s">' + (l.statut === "a_verifier" ? '<i class="avf">à valider</i>' : '<i class="okv">✓ validée</i>') + "</td>" +
-            '<td class="num"><b class="' + (l.sens === "depense" ? "neg" : "pos") + '">' + (l.sens === "depense" ? "− " : "+ ") + eur(l.montant) + "</b></td></tr>";
-        }).join("") + '</tbody><tfoot><tr><td colspan="4">Total des lignes affichées</td><td class="num"><b class="' + (tot < 0 ? "neg" : "pos") + '">' + (tot < 0 ? "− " : "+ ") + eur(Math.abs(tot)) + "</b></td></tr></tfoot></table>"
+      (ls.length ? '<table class="cpt-t"><thead><tr>' + th("date", "Date") + th("libelle", "Libellé") + th("categorie", "Catégorie") + th("statut", "Statut") + th("montant", "Montant", "num") + "</tr></thead>" + corps + '<tfoot><tr><td colspan="4">Total des lignes affichées</td><td class="num"><b class="' + (tot < 0 ? "neg" : "pos") + '">' + (tot < 0 ? "− " : "+ ") + eur(Math.abs(tot)) + "</b></td></tr></tfoot></table>"
         : '<p class="empty">Aucune ligne ne correspond.</p>') + "</section>";
   }
   // « À valider » : les ventes du site ensemble, puis un groupe par ticket photographié
@@ -913,15 +932,16 @@
   function ca(cls, attr, ico, txt, titre) { return '<button type="button" class="ca ' + cls + '" ' + attr + ' title="' + e(titre || txt) + '">' + svg(ico) + "<span>" + e(txt) + "</span></button>"; }
   function vComptes() {
     if (!CPT) { if (!cptCharge) { cptCharge = true; chargerComptes(); } return hello("Comptes", "Chargement…"); }
-    var ans = {}; CPT.lignes.forEach(function (l) { if (l.date) ans[new Date(l.date).getFullYear()] = 1; });
+    var ans = {}; (CPT.ans || []).forEach(function (a) { ans[a] = 1; });
     var an0 = new Date(CPT.maintenant).getFullYear(); ans[an0] = 1;
-    if (!cptAn) cptAn = an0;
+    if (!cptAn) cptAn = CPT.an || an0;
     var duAn = CPT.lignes.filter(function (l) { return l.date && new Date(l.date).getFullYear() === cptAn; });
     var som = function (ls, sens) { return ls.reduce(function (n, l) { return n + (l.sens === sens ? l.montant : 0); }, 0); };
     var rec = som(duAn, "recette"), dep = som(duAn, "depense");
     var aver = CPT.lignes.filter(function (l) { return l.statut === "a_verifier"; }).sort(function (a, b) { return b.date - a.date; });
     // plusieurs années : le choix de l'année se met à côté du titre
-    var anH = Object.keys(ans).length > 1 ? '<span class="h-an" role="group" aria-label="Année">' + Object.keys(ans).sort().reverse().map(function (a) { return '<button type="button" data-cptan="' + a + '" class="' + (Number(a) === cptAn ? "on" : "") + '">' + a + "</button>"; }).join("") + "</span>" : "";
+    var anH = Object.keys(ans).length > 1 ? '<span class="h-an" role="group" aria-label="Année">' + Object.keys(ans).sort().reverse().map(function (a) { return '<button type="button" data-cptan="' + a + '" class="' + (Number(a) === cptAn ? "on" : "") + (Number(a) === cptAn && CPT.an !== cptAn ? " encours" : "") + '">' + a + "</button>"; }).join("") + "</span>" : "";
+    if (CPT.an && CPT.an !== cptAn) return hello("Comptes" + anH, "Chargement de " + cptAn + "…");
     var h = hello("Comptes" + anH, "Tes recettes et tes dépenses, au même endroit.") +
       // Actions : une rangée d'icônes avec un mot dessous (téléphone), des boutons icône + texte (ordinateur)
       '<div class="cpt-acts">' + (TACTILE ? ca("tk", 'data-ticket="photo"', "photo", "Ticket", "Photographier un ticket") + ca("gal", 'data-ticket="galerie"', "galerie", "Importer", "Importer une photo de ticket déjà prise") : ca("tk", 'data-ticket="galerie"', "importer", "Ticket de caisse", "Importer la photo d'un ticket de caisse")) +
@@ -958,7 +978,7 @@
     var cMois = '<section class="card"><h2>Mois par mois</h2><table class="cpt-mois"><thead><tr><th></th><th>Recettes</th><th>Dépenses</th><th>Solde</th></tr></thead><tbody>' +
       mois.map(function (m, i) {
         if (!m.r && !m.d) return "";
-        return "<tr><td>" + MOIS_C[i] + '</td><td><i class="bar r" style="width:' + (m.r / maxM * 60).toFixed(0) + 'px"></i>' + eur(m.r) + '</td><td><i class="bar d" style="width:' + (m.d / maxM * 60).toFixed(0) + 'px"></i>' + eur(m.d) + '</td><td class="' + (m.r - m.d < 0 ? "neg" : "") + '">' + eur(m.r - m.d) + "</td></tr>";
+        return '<tr data-cptmoisgo="' + cptAn + "-" + pad(i + 1) + '" title="Voir les lignes de ce mois"><td>' + MOIS_C[i] + '</td><td><i class="bar r" style="width:' + (m.r / maxM * 60).toFixed(0) + 'px"></i>' + eur(m.r) + '</td><td><i class="bar d" style="width:' + (m.d / maxM * 60).toFixed(0) + 'px"></i>' + eur(m.d) + '</td><td class="' + (m.r - m.d < 0 ? "neg" : "") + '">' + eur(m.r - m.d) + "</td></tr>";
       }).join("") + "</tbody></table>" + (duAn.length ? "" : '<p class="empty">Rien de noté en ' + cptAn + ".</p>") + "</section>";
     // toutes les lignes
     var cLignes = tableLignes(duAn);
@@ -1378,7 +1398,10 @@
       }
       return;
     }
-    var ca = t.closest("[data-cptan]"); if (ca) { cptAn = Number(ca.dataset.cptan); draw(); return; }
+    var ca = t.closest("[data-cptan]"); if (ca) { var an1 = Number(ca.dataset.cptan); if (an1 !== cptAn) { cptAn = an1; cptMois = {}; if (CPT.an !== cptAn) chargerComptes(); draw(); } return; }
+    var cmo = t.closest("[data-cptmois]"); if (cmo) { var km = cmo.dataset.cptmois; cptMois[km] = cmo.getAttribute("aria-expanded") !== "true"; draw(); return; }
+    var cmt = t.closest("[data-cptmoistous]"); if (cmt) { var ouv = cmt.dataset.cptmoistous === "1"; document.querySelectorAll("[data-cptmois]").forEach(function (b) { cptMois[b.dataset.cptmois] = ouv; }); draw(); return; }
+    var cmg = t.closest("[data-cptmoisgo]"); if (cmg) { var kg = cmg.dataset.cptmoisgo; cptMois[kg] = true; cptTri = { col: "date", dir: -1 }; draw(); var el = $("cm_" + kg); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     var cf = t.closest("[data-cptf]"); if (cf) { cptFiltre = cf.dataset.cptf; draw(); return; }
     var ctr = t.closest("[data-cpttri]"); if (ctr) { var col = ctr.dataset.cpttri; cptTri = { col: col, dir: cptTri.col === col ? -cptTri.dir : (col === "date" || col === "montant" ? -1 : 1) }; draw(); return; }
     var cn = t.closest("[data-cptnew]"); if (cn) { openPanel(panneauCompte(null, cn.dataset.cptnew)); return; }

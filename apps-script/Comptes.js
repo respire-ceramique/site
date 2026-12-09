@@ -36,12 +36,26 @@ function ligneCompte_(c) {
     justificatif: c.justificatif ? 'https://drive.google.com/file/d/' + c.justificatif + '/view' : '' };
 }
 
-function adminComptes(t) {
+/** Les lignes d'une année (par défaut l'année en cours), plus tout ce qui reste à valider (et les autres lignes de ces tickets),
+ *  et la liste des années qui ont des lignes : l'historique importé ne ralentit pas l'ouverture des comptes. */
+function adminComptes(t, an) {
   checkAdmin_(t);
   withLock_(comptesSync_);
   var pieces = all_('Pieces').filter(function (p) { return ['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0; })
     .map(function (p) { return { id: p.id, titre: title_(p), prix: Number(p.prix) || null }; });
-  return { lignes: all_('Compta').filter(function (c) { return c.statut !== 'annulee'; }).map(ligneCompte_), categories: COMPTES_CATEGORIES, pieces: pieces, tickets: ticketsEtat_(), maintenant: now_().getTime() };
+  var annee = function (ms) { return Number(Utilities.formatDate(new Date(ms), 'Europe/Paris', 'yyyy')); };
+  var maintenant = now_().getTime(), anCourant = annee(maintenant);
+  an = Number(an) || anCourant;
+  var toutes = all_('Compta').filter(function (c) { return c.statut !== 'annulee'; }).map(ligneCompte_);
+  var ans = {}, tk = {};
+  ans[anCourant] = 1;
+  toutes.forEach(function (l) {
+    if (l.date) l.an = annee(l.date), ans[l.an] = 1;
+    if (l.statut === 'a_verifier' && l.justificatif) tk[l.justificatif] = 1;
+  });
+  var lignes = toutes.filter(function (l) { return l.an === an || l.statut === 'a_verifier' || (l.justificatif && tk[l.justificatif]); });
+  lignes.forEach(function (l) { delete l.an; });
+  return { an: an, ans: Object.keys(ans).map(Number).sort(function (x, y) { return y - x; }), lignes: lignes, categories: COMPTES_CATEGORIES, pieces: pieces, tickets: ticketsEtat_(), maintenant: maintenant };
 }
 
 /** Ajout ou modification d'une ligne (d.id absent = nouvelle ligne). Une ligne vérifiée passe « ok ». */
