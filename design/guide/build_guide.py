@@ -203,7 +203,7 @@ pages.append(f"""<section class="pg"><div class="kick"><span class="step">4</spa
 # Back-office
 pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 style="margin-top:3mm">Ta journée en un coup d'œil</h2>
 <p class="lead">En ouvrant, tu arrives sur « Aujourd'hui » : ce qui t'attend, le plus urgent d'abord.</p>
-<div class="shot" style="width:84%;margin:0 auto"><img src="ecrans/backoffice.png">{badges([(1,2,25.8),(2,26,24),(3,26,37.7),(4,95,52.5),(5,33,89),(6,2,67)])}</div>
+<div class="shot" style="width:81%;margin:0 auto"><img src="ecrans/backoffice.png">{badges([(1,2,25.8),(2,26,24),(3,26,37.7),(4,95,52.5),(5,33,89),(6,2,67)])}</div>
 <ol class="legend" style="margin-top:3mm">
 <li><span class="n">1</span><span><b>Le menu</b> : Aujourd'hui, Réservations, <b>Mails</b>, <b>Mes pièces</b> (trois onglets : à valider, en ligne, en préparation), puis ta <b>Todo</b> et tes <b>Post-it</b>. Les pastilles comptent ce qui t'attend.</span></li>
 <li><span class="n">2</span><span><b>Ajouter une pièce</b> depuis Google Photos ou l'ordinateur, sans passer par Drive (page suivante).</span></li>
@@ -211,7 +211,7 @@ pages.append(f"""<section class="pg"><div class="kick">Ton back-office</div><h2 
 <li><span class="n">4</span><span><b>Le bouton ⋯</b> : copier l'adresse, « C'est vendu », « Annuler » (avec une case pour <b>prévenir l'acheteur par mail</b>).</span></li>
 <li><span class="n">5</span><span><b>Mesure impossible ?</b> Un clic sur la taille publie au prix de ta grille, après confirmation.</span></li>
 <li><span class="n">6</span><span><b>Mode d'emploi</b> (ce guide, toujours à jour). En haut du menu, la <b>recherche</b> trouve une pièce, un prénom, une tâche, un post-it… et les pages de ce mode d'emploi. Les petites flèches <b>«</b> replient le menu en une colonne d'icônes.</span></li></ol>
-<p>Sous « À faire » : <b>Ma todo</b>. À droite : la carte <b>Mails</b> (les derniers reçus et combien ne sont pas lus), <b>la boutique</b> en trois chiffres, puis les pièces <b>en préparation</b> avec l'heure prévue. Dans le menu de gauche, <b>« Liens »</b> se déplie : Voir le site, Outlook, ton dossier Drive et Instagram (sur téléphone, ils sont dans « Plus »). Tout en bas, <b>« Drive surveillé »</b> : clique dessus pour vérifier le Drive tout de suite et mettre l'écran à jour, sans attendre le passage automatique (toutes les 10 minutes).</p>
+<p>Sous « À faire » : <b>Ma todo</b>. À droite : la carte <b>Mails</b> (les derniers reçus et combien ne sont pas lus), <b>la boutique</b> en trois chiffres, puis les pièces <b>en préparation</b> avec l'heure prévue. <b>« Liens »</b>, dans le menu, se déplie : le site, Outlook, ton Drive, Instagram. Un clic sur <b>« Drive surveillé »</b>, tout en bas, met l'écran à jour tout de suite.</p>
 <div class="tip"><b>Comment l'ouvrir ?</b> Par le lien <b>« Ouvrir le back-office Respire »</b>, en bas de chaque mail du site : il ouvre une page de ton site, à l'adresse <b>respire-ceramique.fr/gestion</b>. Mets-le en favori : il vaut 6 mois, et chaque mail en contient un neuf. Ce lien est <b>personnel</b> : ne le transfère pas.</div>
 {foot()}</section>""")
 
