@@ -259,8 +259,16 @@
   document.addEventListener("click", function (ev) {
     if (!ev.target.closest || !ev.target.closest("[data-scan]") || SCAN_EN_COURS) return;
     SCAN_EN_COURS = true; veilleMaj(true); drawNav();
-    var fin = function () { SCAN_EN_COURS = false; load(); };
+    var fin = function () { SCAN_EN_COURS = false; majTout(); };
     run("adminScanNow", [T], function (m) { toast(m); fin(); }, function (er) { toast(er.message, true); fin(); });
+  });
+  // Tout recharger, y compris les écrans qui ont leurs propres données (comptes, statistiques, fournée)
+  function majTout() { load(); if (CPT) chargerComptes(); if (ST) chargerStats(); if (FN) chargerFournee(); }
+  // Retour sur l'onglet après plus d'une minute ailleurs (un ticket scanné sur le téléphone…) : mise à jour toute seule
+  var cacheLe = 0;
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { cacheLe = Date.now(); return; }
+    if (cacheLe && Date.now() - cacheLe > 60000 && D && !SCAN_EN_COURS) majTout();
   });
   var LIENS_OUV = false;  // sous-menu « Liens » de la barre de gauche (son état est gardé dans ce navigateur)
   try { LIENS_OUV = localStorage.getItem("respire-liens") === "1"; } catch (x) { /* stockage refusé */ }
