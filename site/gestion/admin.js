@@ -21,6 +21,7 @@
     todo: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>', postit: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/>',
     plus: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
     site: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
+    maj: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',
     liens: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     mails: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>',
     pj: '<path d="M20 12.5 12.5 20a5 5 0 0 1-7-7L13 5.5a3.3 3.3 0 0 1 4.7 4.7l-7.5 7.5a1.7 1.7 0 0 1-2.4-2.4l6.8-6.8"/>'
@@ -259,6 +260,7 @@
   document.addEventListener("click", function (ev) {
     if (!ev.target.closest || !ev.target.closest("[data-scan]") || SCAN_EN_COURS) return;
     SCAN_EN_COURS = true; veilleMaj(true); drawNav();
+    if (document.body.classList.contains("sheet-open")) { closePanel(); toast("Mise à jour…"); }
     var fin = function () { SCAN_EN_COURS = false; majTout(); };
     run("adminScanNow", [T], function (m) { toast(m); fin(); }, function (er) { toast(er.message, true); fin(); });
   });
@@ -1282,7 +1284,8 @@
       openPanel('<header><h2>Plus</h2><button class="x" data-close aria-label="Fermer">×</button></header><div class="plusmenu">' +
         [["mails", "Mails", nonLus()], ["postit", "Post-it", notes("postit").length], ["stats", "Statistiques", ""], ["comptes", "Comptes", CPT ? CPT.aVerifier : 0], ["guide", "Mode d'emploi", ""]].map(function (x) {
           return '<button type="button" data-view="' + x[0] + '">' + svg(x[0]) + e(x[1]) + (x[2] ? "<b>" + x[2] + "</b>" : "") + "</button>";
-        }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener">' + svg("site") + "Voir le site</a>" + liensExt(false) + "</div>");
+        }).join("") + '<a href="' + e(D.site) + '" target="_blank" rel="noopener">' + svg("site") + "Voir le site</a>" + liensExt(false) +
+        (D.lastScan ? '<button type="button" data-scan>' + svg("maj") + "Mettre à jour<small>à jour " + depuis(D.lastScan, D.maintenant) + "</small></button>" : "") + "</div>");
       document.body.classList.add("sheet-open"); return;
     }
     var ta = t.closest("[data-tact]");
