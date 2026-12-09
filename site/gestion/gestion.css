@@ -720,3 +720,9 @@ button.lnk:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
 .panel select, .sheet select { -webkit-appearance: none; appearance: none; border-radius: 0; padding-right: 34px;
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232442ce' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px; }
 #cptf .pick { margin-top: 16px; margin-bottom: 8px; }
+
+/* Comptes : les années à côté du titre */
+.hello h1 .h-an { display: inline-flex; gap: 6px; margin-left: 14px; vertical-align: middle; flex-wrap: wrap; letter-spacing: 0; }
+.h-an button { font: inherit; font-size: 14px; font-weight: 600; line-height: 1; padding: 7px 12px; background: #fff; color: var(--b); border: 2px solid var(--b); cursor: pointer; }
+.h-an button.on { background: var(--b); color: #fff; }
+@media (max-width: 760px) { .h-an button { font-size: 13px; padding: 6px 9px; } .hello h1 .h-an { margin-left: 10px; } }

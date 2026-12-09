@@ -904,8 +904,9 @@
     var som = function (ls, sens) { return ls.reduce(function (n, l) { return n + (l.sens === sens ? l.montant : 0); }, 0); };
     var rec = som(duAn, "recette"), dep = som(duAn, "depense");
     var aver = CPT.lignes.filter(function (l) { return l.statut === "a_verifier"; }).sort(function (a, b) { return b.date - a.date; });
-    var h = hello("Comptes", "Tes recettes et tes dépenses, au même endroit.") +
-      (Object.keys(ans).length > 1 ? '<div class="stper" role="group" aria-label="Année">' + Object.keys(ans).sort().reverse().map(function (a) { return '<button type="button" data-cptan="' + a + '" class="' + (Number(a) === cptAn ? "on" : "") + '">' + a + "</button>"; }).join("") + "</div>" : "") +
+    // plusieurs années : le choix de l'année se met à côté du titre
+    var anH = Object.keys(ans).length > 1 ? '<span class="h-an" role="group" aria-label="Année">' + Object.keys(ans).sort().reverse().map(function (a) { return '<button type="button" data-cptan="' + a + '" class="' + (Number(a) === cptAn ? "on" : "") + '">' + a + "</button>"; }).join("") + "</span>" : "";
+    var h = hello("Comptes" + anH, "Tes recettes et tes dépenses, au même endroit.") +
       // Actions : une rangée d'icônes avec un mot dessous (téléphone), des boutons icône + texte (ordinateur)
       '<div class="cpt-acts">' + (TACTILE ? ca("tk", 'data-ticket="photo"', "photo", "Ticket", "Photographier un ticket") + ca("gal", 'data-ticket="galerie"', "galerie", "Importer", "Importer une photo de ticket déjà prise") : ca("tk", 'data-ticket="galerie"', "photo", "Ticket de caisse")) +
       ca("rec", 'data-cptnew="recette"', "recette", "Recette") + ca("dep", 'data-cptnew="depense"', "depense", "Dépense") + ca("csv", "data-cptcsv", "exporter", "Exporter", "Exporter l'année (tableur)") +
