@@ -343,3 +343,26 @@ function adminPage_(t) {
   return page_('Le back-office a déménagé', '<p>Il est maintenant sur le site Respire. Ajoute la nouvelle adresse à tes favoris.</p>' +
     '<p><a href="' + esc_(url) + '" target="_top" style="display:inline-block;background:#2442ce;color:#fff;padding:12px 22px;text-decoration:none;font-weight:600">Ouvrir le back-office</a></p>');
 }
+
+
+/**
+ * Connecter l'appli de l'écran d'accueil (iPhone) : elle ne partage pas la mémoire de Safari, donc pas la clé d'accès.
+ * Dans le back-office ouvert dans Safari, un code à 6 chiffres (10 minutes, une seule fois) ; tapé dans l'appli, il lui donne une clé neuve.
+ */
+function adminCodeAppli(t) {
+  checkAdmin_(t);
+  var cache = CacheService.getScriptCache(), code;
+  do { code = String(Math.floor(100000 + Math.random() * 900000)); } while (cache.get('appli_' + code));
+  cache.put('appli_' + code, '1', 600);
+  return code;
+}
+function appliCode(code) {
+  var cache = CacheService.getScriptCache();
+  var essais = Number(cache.get('appli_essais') || 0);
+  if (essais >= 20) throw new Error('Trop d\'essais : attends quelques minutes, puis demande un nouveau code.');
+  cache.put('appli_essais', String(essais + 1), 600);
+  code = String(code || '').replace(/\D/g, '');
+  if (code.length !== 6 || !cache.get('appli_' + code)) throw new Error('Code inconnu ou expiré : demande-en un nouveau dans le back-office ouvert dans Safari.');
+  cache.remove('appli_' + code);
+  return { jeton: adminToken_() };
+}

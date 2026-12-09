@@ -757,3 +757,11 @@ button.lnk:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
   body.side-mini .veille .lbl { display: none; }
   body.side-mini .veille.maj button svg { animation: tourne 1s linear infinite; }
 }
+
+/* Connecter l'appli de l'écran d'accueil : code à 6 chiffres */
+.codebig { font-size: 44px; font-weight: 800; letter-spacing: .12em; color: var(--b); text-align: center; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+.codeappli { padding-left: 20px; line-height: 1.5; } .codeappli li { margin: 6px 0; }
+.codef { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+.codef input { font: inherit; font-size: 24px; letter-spacing: .1em; width: 150px; text-align: center; padding: 10px; border: 2px solid var(--b); background: #fff; color: var(--b); border-radius: 0; }
+.codef button { font: inherit; font-weight: 700; font-size: 16px; padding: 0 18px; background: var(--b); color: #fff; border: 0; cursor: pointer; }
+.codem { min-height: 1.4em; font-size: 14px; margin-top: 10px; }

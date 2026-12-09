@@ -26,6 +26,7 @@
     recette: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', depense: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
     importer: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
     exporter: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    appli: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
     maj: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',
     liens: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     mails: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>',
@@ -284,9 +285,22 @@
         return '<button type="button" data-view="' + x[0] + '">' + svg(x[0]) + e(x[1]) + (x[2] ? "<b>" + x[2] + "</b>" : "") + "</button>";
       }).join("") +
       (D.lastScan ? '<button type="button" data-scan>' + svg("maj") + "Mettre à jour<small>à jour " + depuis(D.lastScan, D.maintenant) + "</small></button>" : "") +
+      (!APPLI ? '<button type="button" data-codeappli>' + svg("appli") + "Connecter l'appli</button>" : "") +
       '<button type="button" data-liens class="liens-t' + (LIENS_OUV ? " ouv" : "") + '" aria-expanded="' + LIENS_OUV + '">' + svg("liens") + 'Liens<i class="chev" aria-hidden="true"></i></button>' +
       (LIENS_OUV ? '<div class="sous"><a href="' + e(D.site) + '" target="_blank" rel="noopener">' + svg("site") + "Voir le site</a>" + liensExt(false) + "</div>" : "") + "</div>";
   }
+  // « Connecter l'appli » : code à 6 chiffres à taper dans l'appli de l'écran d'accueil (iPhone)
+  document.addEventListener("click", function (ev) {
+    if (!ev.target.closest || !ev.target.closest("[data-codeappli]")) return;
+    openPanel('<header><h2>Connecter l\'appli</h2><button class="x" data-close aria-label="Fermer">×</button></header><p class="q">Création du code…</p>');
+    run("adminCodeAppli", [T], function (code) {
+      openPanel('<header><h2>Connecter l\'appli</h2><button class="x" data-close aria-label="Fermer">×</button></header>' +
+        '<p>Sur iPhone, l\'icône de l\'écran d\'accueil ne voit pas Safari : elle a besoin de ce code une fois.</p>' +
+        '<ol class="codeappli"><li>Si l\'icône n\'existe pas encore : dans Safari, bouton <b>Partager</b> (carré avec une flèche), puis <b>« Sur l\'écran d\'accueil »</b>.</li>' +
+        "<li>Ouvre l'icône <b>Atelier</b>.</li><li>Tape ce code :</li></ol>" +
+        '<p class="codebig">' + code.slice(0, 3) + " " + code.slice(3) + '</p><p class="q">Valable 10 minutes, une seule fois.</p>');
+    }, function (er) { closePanel(); toast(er.message, true); });
+  });
   var LIENS_OUV = false;  // sous-menu « Liens » de la barre de gauche (son état est gardé dans ce navigateur)
   try { LIENS_OUV = localStorage.getItem("respire-liens") === "1"; } catch (x) { /* stockage refusé */ }
   document.addEventListener("click", function (ev) {
@@ -826,6 +840,7 @@
   /* ---------- Panneau latéral ---------- */
   /* ---------- Comptes : recettes (ventes du site à vérifier + saisies) et dépenses ---------- */
   var TACTILE = matchMedia("(pointer: coarse)").matches;  // téléphone / tablette : appareil photo direct
+  var APPLI = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;  // ouvert depuis l'icône de l'écran d'accueil
   var CPT = null, cptCharge = false, cptAn = null, cptFiltre = "tout";
   var MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
   var tkTimer = null;
@@ -1467,6 +1482,17 @@
     run("adminAction", [T, b.dataset.op, b.dataset.id, { notify: !!(nt && nt.checked) }], function (m) { toast(m); load(); }, function (er) { toast(er.message, true); load(); });
   });
   try { localStorage.setItem("respire-stats-off", "1"); } catch (x) { /* stockage refusé */ }  // tes visites du site ne comptent plus dans les statistiques (clé à part : « respire-atelier » garde le jeton)
-  if (!T) { $("splash-msg").innerHTML = "Ouvre le back-office depuis le lien « Ouvrir le back-office Respire », en bas d'un mail Respire."; }
+  if (!T) {
+    // Sans clé : lien d'un mail, ou (appli de l'écran d'accueil de l'iPhone, qui ne voit pas Safari) code à 6 chiffres
+    $("splash-msg").innerHTML = (APPLI ? "Pour connecter cette appli, ouvre le back-office dans Safari (lien « Ouvrir le back-office Respire » d'un mail Respire), puis <b>Plus › Connecter l'appli</b>, et tape ici le code affiché."
+      : "Ouvre le back-office depuis le lien « Ouvrir le back-office Respire », en bas d'un mail Respire.<br>Tu as un code pour connecter l'appli ? Tape-le ici.") +
+      '<form id="codef" class="codef"><input id="codei" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" aria-label="Code à 6 chiffres"><button type="submit">Ouvrir</button></form><p id="codem" class="codem"></p>';
+    $("codef").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var b = this.querySelector("button"), m = $("codem"); b.disabled = true; m.textContent = "Vérification…";
+      run("appliCode", [$("codei").value], function (r) { T = r.jeton; garde(T); m.textContent = "C'est bon, ouverture…"; load(); },
+        function (er) { b.disabled = false; m.textContent = er.message; });
+    });
+  }
   else { load(); catalogue(); }
 })();
