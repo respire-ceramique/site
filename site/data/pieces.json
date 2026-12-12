@@ -1,5 +1,31 @@
 [
  {
+  "id": "piece-20261210-2e449",
+  "type": "vase",
+  "nom": "Vase rond vert olive",
+  "statut": "publiee",
+  "hauteur_mm": null,
+  "diametre_mm": 100,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 30,
+  "description": "Un vase tout rond avec ce joli émail vert olive foncé. J'aime beaucoup sa forme généreuse et son col bien marqué.",
+  "publieLe": "2026-12-12T10:21:51.897Z",
+  "quantite": 1,
+  "dispo": 1,
+  "photos": [
+   {
+    "src": "images/piece-20261210-2e449/3c51dea56f71.jpg",
+    "vignette": "images/piece-20261210-2e449/3c51dea56f71_v.jpg"
+   },
+   {
+    "src": "images/piece-20261210-2e449/a0fc58454f22.jpg",
+    "vignette": "images/piece-20261210-2e449/a0fc58454f22_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "piece-20261212-33672",
   "type": "suspension",
   "nom": "Suspension ronde aux motifs colorés",
