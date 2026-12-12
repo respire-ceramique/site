@@ -1,5 +1,27 @@
 [
  {
+  "id": "piece-20261212-33672",
+  "type": "suspension",
+  "nom": "Suspension ronde aux motifs colorés",
+  "statut": "publiee",
+  "hauteur_mm": null,
+  "diametre_mm": 90,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 28,
+  "description": "Une suspension en céramique peinte avec ces dessins colorés que j'ai toujours adoré faire. Une pièce unique à accrocher sur un coin de mur ou à une poignée ✨.",
+  "publieLe": "2026-12-12T10:20:03.981Z",
+  "quantite": 1,
+  "dispo": 1,
+  "photos": [
+   {
+    "src": "images/piece-20261212-33672/1ae01a93fc58.jpg",
+    "vignette": "images/piece-20261212-33672/1ae01a93fc58_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "piece-20261212-85fc3",
   "type": "suspension",
   "nom": "Suspension en céramique",
