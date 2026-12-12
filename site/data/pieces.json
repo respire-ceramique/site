@@ -15,12 +15,16 @@
   "dispo": 1,
   "photos": [
    {
-    "src": "images/piece-20261210-2e449/3c51dea56f71.jpg",
-    "vignette": "images/piece-20261210-2e449/3c51dea56f71_v.jpg"
+    "src": "images/piece-20261210-2e449/db4c42c9ca5c.jpg",
+    "vignette": "images/piece-20261210-2e449/db4c42c9ca5c_v.jpg"
    },
    {
-    "src": "images/piece-20261210-2e449/a0fc58454f22.jpg",
-    "vignette": "images/piece-20261210-2e449/a0fc58454f22_v.jpg"
+    "src": "images/piece-20261210-2e449/5120e5c7376d.jpg",
+    "vignette": "images/piece-20261210-2e449/5120e5c7376d_v.jpg"
+   },
+   {
+    "src": "images/piece-20261210-2e449/2dc7b974bd9f.jpg",
+    "vignette": "images/piece-20261210-2e449/2dc7b974bd9f_v.jpg"
    }
   ],
   "videos": []
