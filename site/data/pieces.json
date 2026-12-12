@@ -1,5 +1,27 @@
 [
  {
+  "id": "piece-20261212-85fc3",
+  "type": "suspension",
+  "nom": "Suspension en céramique",
+  "statut": "publiee",
+  "hauteur_mm": null,
+  "diametre_mm": 90,
+  "longueur_mm": null,
+  "largeur_mm": null,
+  "prix": 28,
+  "description": "Une suspension en céramique peinte avec ces dessins colorés que j'ai toujours adoré faire. Une pièce unique à accrocher sur un coin de mur ou à une poignée ✨.",
+  "publieLe": "2026-12-12T10:19:19.118Z",
+  "quantite": 1,
+  "dispo": 1,
+  "photos": [
+   {
+    "src": "images/piece-20261212-85fc3/caa7fa53a322.jpg",
+    "vignette": "images/piece-20261212-85fc3/caa7fa53a322_v.jpg"
+   }
+  ],
+  "videos": []
+ },
+ {
   "id": "porte-savon-20261208-f2642",
   "type": "porte-savon",
   "nom": "Coupelle coquille Saint-Jacques",
