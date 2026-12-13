@@ -326,7 +326,7 @@
   }
   handle("want-form", "reserve", "Merci ! C'est noté, je vous recontacte très vite. Yara");
   handle("notify-form", "notify", function () { return "C'est noté : vous serez prévenu(e) " + libere(current) + "."; });
-  // Encart « La prochaine fournée arrive bientôt »
+  // Encart « Être prévenu de la prochaine fournée »
   TUILE_FOURNEE.querySelector("#fournee-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var f = ev.target, m = TUILE_FOURNEE.querySelector("#fournee-msg"), b = f.querySelector("button");

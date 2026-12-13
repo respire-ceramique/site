@@ -65,7 +65,7 @@
     if (id) drawFocus(id); else draw();
   }
   function catalogue() {
-    fetch("../data/pieces.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (l) {
+    fetch("../data/pieces.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (l) {
       CAT = {};
       (l || []).forEach(function (p) { CAT[p.id] = p; if (p.photos && p.photos[0]) VIGN[p.id] = "../" + p.photos[0].vignette; });
       redessine();
@@ -273,7 +273,7 @@
     run("adminScanNow", [T], function (m) { toast(m); fin(); }, function (er) { toast(er.message, true); fin(); });
   });
   // Tout recharger, y compris les écrans qui ont leurs propres données (comptes, statistiques, fournée)
-  function majTout() { load(); if (CPT) chargerComptes(); if (ST) chargerStats(); if (FN) chargerFournee(); }
+  function majTout() { load(); catalogue(); if (CPT) chargerComptes(); if (ST) chargerStats(); if (FN) chargerFournee(); }
   // Retour sur l'onglet après plus d'une minute ailleurs (un ticket scanné sur le téléphone…) : mise à jour toute seule
   var cacheLe = 0;
   document.addEventListener("visibilitychange", function () {
