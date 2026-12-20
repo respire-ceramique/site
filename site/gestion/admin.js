@@ -1099,6 +1099,9 @@
         '<datalist id="c_evts">' + (CPT.evenements || []).map(function (x) { return '<option value="' + e(x) + '">'; }).join("") + "</datalist>" : "") +
       '<label for="c_note">Note (facultatif)</label><input id="c_note" maxlength="300" value="' + e(l.note) + '" placeholder="' + (l.sens === "depense" ? "ex. payé par carte" : "ex. 6 pièces vendues, espèces") + '">' +
       (l.auto ? '<p class="hint">Vente enregistrée par le site (' + e(l.note) + ") : tu peux corriger le montant, la date ou ajouter une note.</p>" : "") +
+      (nouv ? "" : l.statut === "a_verifier"
+        ? '<p class="cpt-st avf">À valider <button type="button" class="b2" data-cptok="' + e(l.id) + '">C\'est bon</button></p>'
+        : '<p class="cpt-st okv">✓ Validée <button type="button" class="lnk" data-cptrav="' + e(l.id) + '">Remettre à valider</button></p>') +
       '<div class="pick"><button type="submit" class="b1">Enregistrer</button>' + (nouv ? "" : '<button type="button" class="b2 no" data-cptdel="' + e(l.id) + '">Supprimer</button>') + "</div></form>" +
       (l.justificatif ? '<label>Le ticket</label><div class="tkimg" id="tkimg"><p class="q">Chargement de la photo…</p></div>' : "");
   }
@@ -1542,11 +1545,20 @@
       return;
     }
     // « C'est bon » / « Tout est bon » : la ligne passe tout de suite en « validée » ; l'enregistrement suit en arrière-plan (retour arrière en cas d'erreur)
+    // un doute après coup : la ligne repasse dans « À valider »
+    var rav = t.closest("[data-cptrav]");
+    if (rav) {
+      var lr = CPT.lignes.filter(function (y) { return y.id === rav.dataset.cptrav; })[0]; if (!lr) return;
+      lr.statut = "a_verifier"; delete OK_ICI[lr.id]; CPT.aVerifier++; closePanel(); draw();
+      run("adminCompteStatut", [T, lr.id, true], function (m) { toast(m); drawNav(); }, function (er) { lr.statut = "ok"; CPT.aVerifier = Math.max(0, CPT.aVerifier - 1); draw(); toast("Pas enregistré : " + er.message, true); });
+      return;
+    }
     var cka = t.closest("[data-cptokall]"), ck = !cka && t.closest("[data-cptok]");
     if (cka || ck) {
       var ids = cka ? cka.dataset.cptokall.split(",") : [ck.dataset.cptok];
       var items = ids.map(function (id) { return { id: id, montant: $("m_" + id) ? $("m_" + id).value : "" }; });
       var avant = validerIci(items);
+      if (t.closest("#panel")) closePanel();
       draw();
       run(items.length > 1 ? "adminCompteOkPlusieurs" : "adminCompteOk", items.length > 1 ? [T, items] : [T, items[0].id, items[0].montant],
         function (m) { toast(items.length > 1 ? m : m === "Validé." ? "Validé et enregistré." : m); drawNav(); },

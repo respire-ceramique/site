@@ -112,6 +112,17 @@ function adminCompteSave(t, d) {
 }
 
 /** « C'est bon » sur une recette du site à vérifier, avec le montant éventuellement ajusté. */
+/** Remettre une ligne validée « à valider » (un doute après coup), ou l'inverse. */
+function adminCompteStatut(t, id, aValider) {
+  checkAdmin_(t);
+  return withLock_(function () {
+    var c = get_('Compta', String(id));
+    if (!c) throw new Error('Ligne introuvable : recharge la page.');
+    update_('Compta', c, { statut: aValider ? 'a_verifier' : 'ok', majLe: now_() });
+    return aValider ? 'Remise dans « À valider ».' : 'Validé.';
+  });
+}
+
 /** « Tout est bon » : plusieurs lignes validées en un seul appel (au lieu d'un aller-retour par ligne). */
 function adminCompteOkPlusieurs(t, items) {
   checkAdmin_(t);

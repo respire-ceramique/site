@@ -843,3 +843,6 @@ button.lnk:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
 .pc .pc-p { width: 64px; flex: none; margin: 0; padding: 6px 8px; text-align: right; }
 .pc .hs-e { flex: none; }
 #c_rem:empty { display: none; }
+.cpt-st { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; font-size: 14px; font-weight: 600; }
+.cpt-st.avf { color: #a86b00; } .cpt-st.okv { color: #2f6b45; }
+.cpt-st .lnk { font-size: 13px; }

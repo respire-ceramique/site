@@ -75,6 +75,7 @@ var RPC = {
   adminTicketOublier: function (t, id) { return adminTicketOublier(t, id); },
   adminCompteSave: function (t, d) { return adminCompteSave(t, d); },
   adminCompteOkPlusieurs: function (t, l) { return adminCompteOkPlusieurs(t, l); },
+  adminCompteStatut: function (t, id, a) { return adminCompteStatut(t, id, a); },
   adminCompteRepartir: function (t, d) { return adminCompteRepartir(t, d); },
   adminCompteOk: function (t, id, m) { return adminCompteOk(t, id, m); },
   adminCompteDelete: function (t, id) { return adminCompteDelete(t, id); },
