@@ -167,7 +167,7 @@
   "id": "coupelle-20261206-3c4ae",
   "type": "porte-savon",
   "nom": "Coupelle coquille Saint-Jacques porte-savon",
-  "statut": "publiee",
+  "statut": "vendue",
   "hauteur_mm": null,
   "diametre_mm": null,
   "longueur_mm": 90,
@@ -176,7 +176,7 @@
   "description": "Une petite coupelle en forme de coquille Saint-Jacques en grès légèrement moucheté avec un contour jaune vif.\nOn y met un petit savon, ses bijoux ou pourquoi pas des condiments sur une jolie table.",
   "publieLe": "2026-12-08T08:35:52.907Z",
   "quantite": 1,
-  "dispo": 1,
+  "dispo": 0,
   "photos": [
    {
     "src": "images/coupelle-20261206-3c4ae/feeffdfb75bb.jpg",
