@@ -3,7 +3,7 @@
   "id": "piece-20261210-2e449",
   "type": "vase",
   "nom": "Vase rond vert olive",
-  "statut": "publiee",
+  "statut": "vendue",
   "hauteur_mm": null,
   "diametre_mm": 100,
   "longueur_mm": null,
@@ -12,7 +12,7 @@
   "description": "Un vase tout rond avec ce joli émail vert olive foncé. J'aime beaucoup sa forme généreuse et son col bien marqué.",
   "publieLe": "2026-12-12T10:21:51.897Z",
   "quantite": 1,
-  "dispo": 1,
+  "dispo": 0,
   "photos": [
    {
     "src": "images/piece-20261210-2e449/db4c42c9ca5c.jpg",
