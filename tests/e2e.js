@@ -391,7 +391,8 @@ const ok = (msg) => console.log(`  ✓ ${++n}. ${msg}`);
   assert((await rpcR("adminCompteSave", T2, { sens: "recette", libelle: "Marché de Noël", montant: "185", categorie: "Marché" })).ok, "comptes : total d'un marché saisi");
   assert((await rpcR("adminCompteSave", T2, { sens: "depense", libelle: "x", montant: "0" })).ok === false, "comptes : montant nul refusé");
   cpt = (await rpcR("adminComptes", T2)).result;
-  const terre = cpt.lignes.find((l) => l.libelle === "Terre blanche 10 kg");
+  // les comptes se chargent par année (l'horloge du simulateur peut avoir passé le 1er janvier)
+  const terre = (await rpcR("adminComptes", T2, 2026)).result.lignes.find((l) => l.libelle === "Terre blanche 10 kg");
   assert(terre && terre.montant === 23.9 && terre.sens === "depense" && cpt.lignes.find((l) => l.id === auto[0].id).montant === ajuste && cpt.lignes.find((l) => l.id === auto[0].id).statut === "ok", "comptes : lignes relues avec les bons montants");
   await rpcR("adminCompteDelete", T2, auto[0].id);
   cpt = (await rpcR("adminComptes", T2)).result;

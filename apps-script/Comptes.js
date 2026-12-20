@@ -32,7 +32,7 @@ function comptesSync_() {
 
 function ligneCompte_(c) {
   return { id: c.id, sens: c.sens, date: c.date ? date_(c.date).getTime() : null, libelle: c.libelle || '', categorie: c.categorie || '',
-    montant: Number(c.montant) || 0, pieceId: c.pieceId || '', nb: Number(c.nb) || 1, auto: !!c.venteId, statut: c.statut || 'ok', note: c.note || '', creeLe: c.creeLe ? date_(c.creeLe).getTime() : 0,
+    montant: Number(c.montant) || 0, pieceId: c.pieceId || '', pieceIds: String(c.pieceIds || c.pieceId || '').split(',').filter(String), acheteur: c.acheteur || '', autres: json_(c.autres, []), nb: Number(c.nb) || 1, auto: !!c.venteId, statut: c.statut || 'ok', note: c.note || '', creeLe: c.creeLe ? date_(c.creeLe).getTime() : 0,
     justificatif: c.justificatif ? 'https://drive.google.com/file/d/' + c.justificatif + '/view' : '' };
 }
 
@@ -42,7 +42,7 @@ function adminComptes(t, an) {
   checkAdmin_(t);
   withLock_(comptesSync_);
   var pieces = all_('Pieces').filter(function (p) { return ['publiee', 'reservee', 'vendue'].indexOf(p.statut) >= 0; })
-    .map(function (p) { return { id: p.id, titre: title_(p), prix: Number(p.prix) || null }; });
+    .map(function (p) { return { id: p.id, titre: title_(p), prix: Number(p.prix) || null, statut: p.statut }; });
   var annee = function (ms) { return Number(Utilities.formatDate(new Date(ms), 'Europe/Paris', 'yyyy')); };
   var maintenant = now_().getTime(), anCourant = annee(maintenant);
   an = Number(an) || anCourant;
@@ -69,16 +69,24 @@ function adminCompteSave(t, d) {
   var jour = d.date ? new Date(String(d.date) + 'T12:00:00') : now_();
   if (isNaN(jour.getTime())) throw new Error('Date invalide.');
   var cat = COMPTES_CATEGORIES[sens].indexOf(d.categorie) >= 0 ? d.categorie : 'Autre';
-  var p = d.pieceId ? get_('Pieces', String(d.pieceId)) : null;
-  var lib = clean_(d.libelle, 120) || (p ? title_(p) : '');
+  // une vente peut regrouper plusieurs pièces (même acheteur) : une seule ligne, avec la liste des pièces
+  var ids = (Array.isArray(d.pieceIds) ? d.pieceIds : d.pieceId ? [d.pieceId] : []).map(String).filter(String).slice(0, 40);
+  var ps = sens === 'recette' ? ids.map(function (id) { return get_('Pieces', id); }).filter(Boolean) : [];
+  var p = ps[0] || null;
+  // pièces vendues qui ne sont pas sur le site (nom + prix), dans la même recette
+  var autres = sens === 'recette' ? (Array.isArray(d.autres) ? d.autres : []).slice(0, 30).map(function (x) {
+    return { t: clean_(x && x.t, 80), p: Math.max(0, montant_(x && x.p) || 0) };
+  }).filter(function (x) { return x.t; }) : [];
+  var lib = clean_(d.libelle, 120) || ps.map(function (x) { return title_(x); }).concat(autres.map(function (x) { return x.t; })).join(' + ').slice(0, 120);
   if (!lib) throw new Error('Ajoute un libellé (ex. « Terre blanche 10 kg » ou « Marché de Noël »).');
   return withLock_(function () {
-    var o = { sens: sens, date: jour, libelle: lib, categorie: cat, montant: m, pieceId: p ? p.id : '', nb: Math.max(1, Math.floor(Number(d.nb)) || 1),
-      note: clean_(d.note, 300), statut: 'ok', majLe: now_() };
+    var o = { sens: sens, date: jour, libelle: lib, categorie: cat, montant: m, pieceId: p ? p.id : '', pieceIds: ps.map(function (x) { return x.id; }).join(','),
+      nb: ps.length + autres.length > 1 ? ps.length + autres.length : Math.max(1, Math.floor(Number(d.nb)) || 1), autres: autres.length ? autres : '',
+      acheteur: sens === 'recette' ? clean_(d.acheteur, 80) : '', note: clean_(d.note, 300), statut: 'ok', majLe: now_() };
     if (d.id) {
       var c = get_('Compta', String(d.id));
       if (!c) throw new Error('Ligne introuvable : recharge la page.');
-      if (c.venteId) { o.sens = 'recette'; o.pieceId = c.pieceId; o.nb = c.nb; }  // vente du site : seuls montant, date, libellé, note changent
+      if (c.venteId) { o.sens = 'recette'; o.pieceId = c.pieceId; o.pieceIds = c.pieceIds || c.pieceId; o.nb = c.nb; }  // vente du site : seuls montant, date, libellé, note changent
       if (c.statut === 'a_verifier') o.statut = 'a_verifier';  // corriger n'est pas valider : la ligne reste dans « À valider »
       update_('Compta', c, o);
       return c.statut === 'a_verifier' ? 'Enregistré : reste à valider avec « C\'est bon ».' : 'Enregistré.';

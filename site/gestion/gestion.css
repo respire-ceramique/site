@@ -823,3 +823,20 @@ button.lnk:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
 }
 .save.save3 .magie > span { display: block; text-align: center; }
 .save.save3 .magie svg { display: inline-block; vertical-align: -3px; margin-right: 5px; width: 17px; height: 17px; }
+
+/* Comptes · recette : plusieurs pièces à cocher */
+.pc-h { display: flex; align-items: baseline; gap: 10px; } .pc-h label { margin-bottom: 4px; }
+.pc-n { font-size: 13px; font-weight: 600; color: var(--b); }
+#c_pcq { margin-bottom: 6px; }
+.pc-l { display: grid; gap: 4px; max-height: 260px; overflow: auto; margin-bottom: 4px; }
+.panel label.pc, .sheet label.pc { display: flex; align-items: center; gap: 10px; margin: 0; background: #fff; padding: 6px 10px 6px 8px; font-size: 14px; font-weight: 500; color: var(--i); cursor: pointer; }
+.pc input { width: auto; flex: none; }
+.pc img, .pc .noimg { width: 36px; height: 36px; object-fit: cover; background: var(--c); flex: none; }
+.pc > span { flex: 1; min-width: 0; }
+.pc b { font-weight: 600; white-space: nowrap; }
+.pc .pc-s { font-style: normal; font-size: 12px; color: var(--g); }
+.pc[hidden] { display: none !important; }
+.hs { display: grid; grid-template-columns: minmax(0, 1fr) 80px auto 32px; gap: 6px; align-items: center; margin-top: 6px; }
+.hs input { margin: 0; } .hs-e { color: var(--g); font-size: 14px; }
+.hs-x { border: 0; background: none; font-size: 20px; color: var(--g); cursor: pointer; padding: 0; }
+[data-horsplus] { display: inline-block; margin: 8px 0 4px; font-size: 14px; }
