@@ -890,7 +890,7 @@
     var q = norm(cptQ);
     var ls = duAn.filter(function (l) {
       return (cptFiltre === "tout" || l.sens === cptFiltre) && (!cptCat || l.categorie === cptCat) &&
-        (!cptStat || (cptStat === "a_verifier") === (l.statut === "a_verifier")) && (!q || norm(l.libelle + " " + l.note + " " + l.categorie + " " + (l.acheteur || "")).indexOf(q) >= 0);
+        (!cptStat || (cptStat === "a_verifier") === (l.statut === "a_verifier")) && (!q || norm([l.libelle, l.note, l.categorie, l.acheteur, l.paiement, l.canal, l.evenement].join(" ")).indexOf(q) >= 0);
     });
     var cle = { date: function (l) { return l.date; }, libelle: function (l) { return norm(l.libelle); }, categorie: function (l) { return norm(l.categorie); },
       statut: function (l) { return l.statut === "a_verifier" ? 0 : 1; }, montant: function (l) { return l.sens === "depense" ? -l.montant : l.montant; } }[cptTri.col];
@@ -905,7 +905,7 @@
     ls.forEach(function (l) { var k = parMois ? cleMois(l.date) : ""; var g = groupes[groupes.length - 1]; if (!g || g.k !== k) groupes.push(g = { k: k, ls: [] }); g.ls.push(l); });
     var ligne = function (l) {
       return '<tr data-cptedit="' + e(l.id) + '"><td class="d">' + fmtD(isoJour(l.date), { day: "numeric", month: "short", year: "2-digit" }) + "</td>" +
-        '<td class="t"><b>' + e(l.libelle) + "</b>" + (l.acheteur || l.note ? "<small>" + e([l.acheteur ? "à " + l.acheteur : "", l.note].filter(Boolean).join(" · ")) + "</small>" : "") + "</td>" +
+        '<td class="t"><b>' + e(l.libelle) + "</b>" + (infosLigne(l) ? "<small>" + e(infosLigne(l)) + "</small>" : "") + "</td>" +
         '<td class="c"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + "</span></td>" +
         '<td class="s">' + (l.statut === "a_verifier" ? '<i class="avf">à valider</i>' : '<i class="okv">✓ validée</i>') + "</td>" +
         '<td class="num"><b class="' + (l.sens === "depense" ? "neg" : "pos") + '">' + (l.sens === "depense" ? "− " : "+ ") + eur(l.montant) + "</b></td></tr>";
@@ -929,6 +929,7 @@
       (ls.length ? '<table class="cpt-t"><thead><tr>' + th("date", "Date") + th("libelle", "Libellé") + th("categorie", "Catégorie") + th("statut", "Statut") + th("montant", "Montant", "num") + "</tr></thead>" + corps + '<tfoot><tr><td colspan="4">Total des lignes affichées</td><td class="num"><b class="' + (tot < 0 ? "neg" : "pos") + '">' + (tot < 0 ? "− " : "+ ") + eur(Math.abs(tot)) + "</b></td></tr></tfoot></table>"
         : '<p class="empty">Aucune ligne ne correspond.</p>') + "</section>";
   }
+  function infosLigne(l) { return [l.evenement || (l.canal && l.canal !== "Site" ? l.canal : ""), l.paiement ? l.paiement.toLowerCase() : "", l.acheteur ? "à " + l.acheteur : "", l.note].filter(Boolean).join(" · "); }
   // « À valider » : les ventes du site ensemble, puis un groupe par ticket photographié
   function groupesAVerifier(aver) {
     var ventes = aver.filter(function (l) { return l.sens === "recette"; }), parTicket = {}, ordre = [];
@@ -944,7 +945,7 @@
       parTicket[k].sort(function (a, b) { return (a.creeLe || 0) - (b.creeLe || 0); });
     });
     var g = [];
-    if (ventes.length) g.push({ titre: "Ventes", sous: "notées par « C'est vendu » ou « Vendu hors site »", lignes: ventes, datesParLigne: true });
+    if (ventes.length) g.push({ titre: "Ventes", sous: "à confirmer : ventes du site, ventes hors site, encaissements à pointer", lignes: ventes, datesParLigne: true });
     ordre.forEach(function (k) {
       var ls = parTicket[k], l0 = ls[0], mag = (l0.note.match(/^Ticket\s*([^·]*)/) || [])[1];
       var morceaux = []; ls.forEach(function (l) { l.note.split("·").slice(1).forEach(function (x) { x = x.trim(); if (morceaux.indexOf(x) < 0) morceaux.push(x); }); });
@@ -994,7 +995,7 @@
             if (l.statut !== "a_verifier") return '<div class="cpt-v fait"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + '</span>' +
               '<button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + e(l.libelle) + '</b></button><span class="cpt-m">' + eur(l.montant) + '</span><span class="okd">✓ validée</span></div>';
             return '<div class="cpt-v"><span class="cat c-' + catCls(l.categorie) + '">' + e(l.categorie) + '</span>' +
-              '<button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + e(l.libelle) + "</b>" + (g.datesParLigne ? '<span class="q">' + fmtD(isoJour(l.date), { day: "numeric", month: "long" }) + "</span>" : "") + "</button>" +
+              '<button type="button" class="txt lnkt" data-cptedit="' + e(l.id) + '"><b>' + e(l.libelle) + "</b>" + (g.datesParLigne ? '<span class="q">' + e([fmtD(isoJour(l.date), { day: "numeric", month: "long", year: new Date(l.date).getFullYear() !== new Date(CPT.maintenant).getFullYear() ? "numeric" : undefined }), infosLigne(l)].filter(Boolean).join(" · ")) + "</span>" : "") + "</button>" +
               '<label class="cpt-m"><input type="text" inputmode="decimal" id="m_' + e(l.id) + '" value="' + (l.montant % 1 ? l.montant.toFixed(2) : String(l.montant)).replace(".", ",") + '"> €</label>' +
               '<button type="button" class="b1" data-cptok="' + e(l.id) + '" aria-label="C\'est bon">C\'est bon</button></div>';
           }).join("") + "</div>";
@@ -1022,9 +1023,10 @@
       '<div class="pc-l" id="c_pcl">' + ps.map(function (p) {
         return '<label class="pc" data-t="' + e(p.titre) + '"><input type="checkbox" name="c_pc" value="' + e(p.id) + '"' + (deja.indexOf(p.id) >= 0 ? " checked" : "") + ">" +
           (VIGN[p.id] ? '<img src="' + e(VIGN[p.id]) + '" alt="">' : '<span class="noimg"></span>') +
-          "<span>" + e(p.titre) + (p.statut === "vendue" ? ' <i class="pc-s">vendue</i>' : p.statut === "reservee" ? ' <i class="pc-s">réservée</i>' : "") + "</span><b>" + (p.prix ? p.prix + " €" : "") + "</b></label>";
+          "<span>" + e(p.titre) + (p.statut === "vendue" ? ' <i class="pc-s">vendue</i>' : p.statut === "reservee" ? ' <i class="pc-s">réservée</i>' : "") + "</span>" +
+          '<input class="pc-p" inputmode="decimal" aria-label="Prix de vente de ' + e(p.titre) + '" data-id="' + e(p.id) + '" data-def="' + (p.prix || "") + '" value="' + String((l.prixPieces || {})[p.id] != null ? l.prixPieces[p.id] : p.prix || "").replace(".", ",") + '"><span class="hs-e">€</span></label>';
       }).join("") + "</div>" +
-      '<div id="c_hors">' + (l.autres || []).map(ligneHors).join("") + '</div><button type="button" class="lnk" data-horsplus>+ Une pièce qui n\'est pas sur le site</button>';
+      '<p class="hint" id="c_rem"></p><div id="c_hors">' + (l.autres || []).map(ligneHors).join("") + '</div><button type="button" class="lnk" data-horsplus>+ Une pièce qui n\'est pas sur le site</button>';
   }
   function ligneHors(x) {
     x = x || {};
@@ -1042,8 +1044,27 @@
     var lib = $("c_lib"), m = $("c_m"), n = $("c_pcn"), nb = ids.length + hs.length;
     if (n) n.textContent = nb ? nb + " pièce" + (nb > 1 ? "s" : "") : "";
     if (!lib.dataset.main) lib.value = ps.map(function (x) { return x.titre; }).concat(hs.map(function (x) { return x.t; })).join(" + ").slice(0, 120);
-    var tot = ps.reduce(function (t, x) { return t + (x.prix || 0); }, 0) + hs.reduce(function (t, x) { return t + num(x.p); }, 0);
+    var pp = prixPieces(), vendu = ids.reduce(function (t, id) { return t + (pp[id] || 0); }, 0);
+    var tot = vendu + hs.reduce(function (t, x) { return t + num(x.p); }, 0);
     if (!m.dataset.main) m.value = tot ? String(Math.round(tot * 100) / 100).replace(".", ",") : "";
+    majRemise();
+  }
+  // « Prix affichés : 52 € · remise : 7 € » sous la liste, dès qu'un prix de vente diffère de celui du site
+  function majRemise() {
+    var r = $("c_rem"); if (!r || !CPT) return;
+    var ids = piecesCochees(), pp = prixPieces(), affiche = 0, vendu = 0;
+    CPT.pieces.forEach(function (x) { if (ids.indexOf(x.id) >= 0) { affiche += x.prix || 0; vendu += pp[x.id] || 0; } });
+    var ecart = Math.round((affiche - vendu) * 100) / 100;
+    r.textContent = ids.length && ecart > 0 ? "Prix affichés : " + eur(affiche) + " · remise : " + eur(ecart) : ids.length && ecart < 0 ? "Prix affichés : " + eur(affiche) + " · " + eur(-ecart) + " de plus" : "";
+  }
+  // prix de vente des pièces cochées (par défaut celui du site ; modifiable pour une remise)
+  function prixPieces() {
+    var o = {};
+    document.querySelectorAll("#c_pcl .pc").forEach(function (lb) {
+      var c = lb.querySelector('input[name="c_pc"]'), p = lb.querySelector(".pc-p");
+      if (c && c.checked && p) o[c.value] = num(p.value);
+    });
+    return o;
   }
   function piecesCochees() { return [].slice.call(document.querySelectorAll('input[name="c_pc"]:checked')).map(function (x) { return x.value; }); }
   function panneauCompte(l, sens) {
@@ -1056,7 +1077,11 @@
       '<div class="two"><div><label for="c_date">Date</label><input id="c_date" type="date" value="' + isoJour(l.date) + '"></div><div><label for="c_m">Montant (€)</label><input id="c_m" inputmode="decimal" value="' + (l.montant === "" ? "" : (l.montant % 1 ? Number(l.montant).toFixed(2) : String(l.montant)).replace(".", ",")) + '" placeholder="0,00"></div></div>' +
       (l.auto ? "" : '<div id="c_cat_bloc"><label for="c_cat">Catégorie</label><select id="c_cat">' + cats.map(function (c) { return "<option" + (c === l.categorie ? " selected" : "") + ">" + e(c) + "</option>"; }).join("") + "</select>" +
         '<button type="button" class="lnk rep-go" data-repartir>Répartir entre plusieurs catégories</button></div><div id="rep" class="rep" hidden></div>') +
-      (l.sens === "recette" ? '<label for="c_ach">Acheteur (facultatif)</label><input id="c_ach" maxlength="80" autocomplete="off" value="' + e(l.acheteur || "") + '" placeholder="ex. Claire, la voisine de Maman">' : "") +
+      (l.sens === "recette" ? '<label for="c_ach">Acheteur (facultatif)</label><input id="c_ach" maxlength="80" autocomplete="off" value="' + e(l.acheteur || "") + '" placeholder="ex. Claire, la voisine de Maman">' +
+        '<div class="two"><div><label for="c_pay">Paiement (facultatif)</label><select id="c_pay"><option value="">—</option>' + (CPT.paiements || []).map(function (x) { return "<option" + (x === l.paiement ? " selected" : "") + ">" + e(x) + "</option>"; }).join("") + "</select></div>" +
+        '<div><label for="c_can">Canal (facultatif)</label><select id="c_can"><option value="">—</option>' + (CPT.canaux || []).map(function (x) { return "<option" + (x === l.canal ? " selected" : "") + ">" + e(x) + "</option>"; }).join("") + "</select></div></div>" +
+        '<label for="c_evt">Événement (facultatif)</label><input id="c_evt" maxlength="100" autocomplete="off" list="c_evts" value="' + e(l.evenement || "") + '" placeholder="ex. Marché des créateurs de Saint-Didier, 5/12/2026">' +
+        '<datalist id="c_evts">' + (CPT.evenements || []).map(function (x) { return '<option value="' + e(x) + '">'; }).join("") + "</datalist>" : "") +
       '<label for="c_note">Note (facultatif)</label><input id="c_note" maxlength="300" value="' + e(l.note) + '" placeholder="' + (l.sens === "depense" ? "ex. payé par carte" : "ex. 6 pièces vendues, espèces") + '">' +
       (l.auto ? '<p class="hint">Vente enregistrée par le site (' + e(l.note) + ") : tu peux corriger le montant, la date ou ajouter une note.</p>" : "") +
       '<div class="pick"><button type="submit" class="b1">Enregistrer</button>' + (nouv ? "" : '<button type="button" class="b2 no" data-cptdel="' + e(l.id) + '">Supprimer</button>') + "</div></form>" +
@@ -1082,8 +1107,8 @@
   function exportComptes() {
     var lignes = CPT.lignes.filter(function (l) { return l.date && new Date(l.date).getFullYear() === cptAn; }).sort(function (a, b) { return a.date - b.date; });
     var q = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
-    var csv = "\ufeff" + ["Date", "Type", "Libellé", "Catégorie", "Montant (€)", "Acheteur", "Note", "Validée"].join(";") + "\r\n" + lignes.map(function (l) {
-      return [isoJour(l.date), l.sens === "depense" ? "Dépense" : "Recette", q(l.libelle), q(l.categorie), (l.sens === "depense" ? -l.montant : l.montant).toFixed(2).replace(".", ","), q(l.acheteur), q(l.note), l.statut === "a_verifier" ? "non" : "oui"].join(";");
+    var csv = "\ufeff" + ["Date", "Type", "Libellé", "Catégorie", "Montant (€)", "Paiement", "Canal", "Événement", "Acheteur", "Note", "Validée"].join(";") + "\r\n" + lignes.map(function (l) {
+      return [isoJour(l.date), l.sens === "depense" ? "Dépense" : "Recette", q(l.libelle), q(l.categorie), (l.sens === "depense" ? -l.montant : l.montant).toFixed(2).replace(".", ","), q(l.paiement), q(l.canal), q(l.evenement), q(l.acheteur), q(l.note), l.statut === "a_verifier" ? "non" : "oui"].join(";");
     }).join("\r\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "respire-comptes-" + cptAn + ".csv";
     document.body.appendChild(a); a.click(); a.remove();
@@ -1353,6 +1378,7 @@
   });
   document.addEventListener("input", function (ev) {
     if (ev.target.id === "c_lib" || ev.target.id === "c_m") ev.target.dataset.main = ev.target.value ? "1" : "";
+    if (ev.target.classList && ev.target.classList.contains("pc-p")) { var cb = ev.target.closest(".pc").querySelector('input[name="c_pc"]'); if (cb && !cb.checked && ev.target.value) cb.checked = true; majVente(); }
     if (ev.target.classList && (ev.target.classList.contains("hs-t") || ev.target.classList.contains("hs-p"))) majVente();
     if (ev.target.id === "c_pcq") { var q = norm(ev.target.value); document.querySelectorAll("#c_pcl .pc").forEach(function (x) { x.hidden = !!q && norm(x.dataset.t).indexOf(q) < 0; }); }
   });
@@ -1370,7 +1396,7 @@
     if (f.id === "cptf") {
       ev.preventDefault();
       var b = f.querySelector('button[type="submit"]'); b.disabled = true;
-      run("adminCompteSave", [T, { id: f.dataset.id, sens: f.dataset.sens, pieceIds: piecesCochees(), autres: piecesHors(), acheteur: $("c_ach") ? $("c_ach").value : "", libelle: $("c_lib").value, date: $("c_date").value, montant: $("c_m").value, categorie: $("c_cat") ? $("c_cat").value : "", note: $("c_note").value }],
+      run("adminCompteSave", [T, { id: f.dataset.id, sens: f.dataset.sens, pieceIds: piecesCochees(), prixPieces: prixPieces(), autres: piecesHors(), acheteur: $("c_ach") ? $("c_ach").value : "", paiement: $("c_pay") ? $("c_pay").value : "", canal: $("c_can") ? $("c_can").value : "", evenement: $("c_evt") ? $("c_evt").value : "", libelle: $("c_lib").value, date: $("c_date").value, montant: $("c_m").value, categorie: $("c_cat") ? $("c_cat").value : "", note: $("c_note").value }],
         function (m) { toast(m); closePanel(); chargerComptes(); }, function (er) { b.disabled = false; toast(er.message, true); });
       return;
     }
@@ -1490,7 +1516,7 @@
     var ce = t.closest("[data-cptedit]");
     if (ce) {
       var lc = CPT.lignes.filter(function (l) { return l.id === ce.dataset.cptedit; })[0];
-      openPanel(panneauCompte(lc));
+      openPanel(panneauCompte(lc)); majRemise();
       if (lc && lc.justificatif) run("adminJustificatif", [T, lc.id], function (u) { if ($("tkimg")) $("tkimg").innerHTML = '<a href="' + e(lc.justificatif) + '" target="_blank" rel="noopener" title="Ouvrir en grand"><img src="' + u + '" alt="Photo du ticket"></a>'; }, function (er) { if ($("tkimg")) $("tkimg").innerHTML = '<p class="q">' + e(er.message) + "</p>"; });
       return;
     }

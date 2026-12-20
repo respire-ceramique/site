@@ -840,3 +840,6 @@ button.lnk:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
 .hs input { margin: 0; } .hs-e { color: var(--g); font-size: 14px; }
 .hs-x { border: 0; background: none; font-size: 20px; color: var(--g); cursor: pointer; padding: 0; }
 [data-horsplus] { display: inline-block; margin: 8px 0 4px; font-size: 14px; }
+.pc .pc-p { width: 64px; flex: none; margin: 0; padding: 6px 8px; text-align: right; }
+.pc .hs-e { flex: none; }
+#c_rem:empty { display: none; }

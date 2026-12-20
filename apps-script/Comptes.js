@@ -6,8 +6,12 @@
  */
 var COMPTES_CATEGORIES = {
   recette: ['Vente', 'Marché', 'Commande', 'Atelier / cours', 'Autre'],
-  depense: ['Terre', 'Émail', 'Matériel', 'Cuisson', 'Emballage', 'Communication', 'Marché / stand', 'Transport', 'Autre']
+  depense: ['Terre', 'Émail', 'Engobe', 'Matériel', 'Cuisson', 'Emballage', 'Communication', 'Marché / stand', 'Transport', 'Frais bancaires', 'Autre']
 };
+// Recette : comment elle a été payée, par quel canal (facultatifs). « Lydia », « Paylib » : rangés dans Virement.
+var COMPTES_PAIEMENTS = ['Espèces', 'Carte', 'Virement', 'Chèque', 'Offert'];
+var COMPTES_CANAUX = ['Site', 'Marché', 'Vente privée', 'Commande', 'Instagram', 'SMS / WhatsApp', 'Atelier'];
+function choix_(v, liste) { v = String(v || '').trim(); return liste.indexOf(v) >= 0 ? v : ''; }
 
 function montant_(v) {
   var n = Math.round(Number(String(v == null ? '' : v).replace(',', '.').replace(/[^\d.\-]/g, '')) * 100) / 100;
@@ -26,13 +30,13 @@ function comptesSync_() {
     var p = pieces[v.pieceId], nb = Number(v.nb) || 1;
     insert_('Compta', { id: newId_('cpt'), sens: 'recette', date: v.le || now_(), libelle: (p ? title_(p) : 'Pièce') + (nb > 1 ? ' (' + nb + ' ex.)' : ''),
       categorie: v.canal === 'hors-site' ? 'Vente' : 'Vente', montant: (Number(v.prix) || 0) * nb, pieceId: v.pieceId, nb: nb, venteId: v.id,
-      statut: 'a_verifier', note: v.canal === 'hors-site' ? 'Vendue hors site' : 'Réservée sur le site', creeLe: now_(), majLe: now_() });
+      statut: 'a_verifier', note: v.canal === 'hors-site' ? 'Vendue hors site' : 'Réservée sur le site', canal: v.canal === 'hors-site' ? '' : 'Site', creeLe: now_(), majLe: now_() });
   });
 }
 
 function ligneCompte_(c) {
   return { id: c.id, sens: c.sens, date: c.date ? date_(c.date).getTime() : null, libelle: c.libelle || '', categorie: c.categorie || '',
-    montant: Number(c.montant) || 0, pieceId: c.pieceId || '', pieceIds: String(c.pieceIds || c.pieceId || '').split(',').filter(String), acheteur: c.acheteur || '', autres: json_(c.autres, []), nb: Number(c.nb) || 1, auto: !!c.venteId, statut: c.statut || 'ok', note: c.note || '', creeLe: c.creeLe ? date_(c.creeLe).getTime() : 0,
+    montant: Number(c.montant) || 0, pieceId: c.pieceId || '', pieceIds: String(c.pieceIds || c.pieceId || '').split(',').filter(String), acheteur: c.acheteur || '', autres: json_(c.autres, []), paiement: c.paiement || '', canal: c.canal || '', evenement: c.evenement || '', prixPieces: json_(c.prixPieces, {}), nb: Number(c.nb) || 1, auto: !!c.venteId, statut: c.statut || 'ok', note: c.note || '', creeLe: c.creeLe ? date_(c.creeLe).getTime() : 0,
     justificatif: c.justificatif ? 'https://drive.google.com/file/d/' + c.justificatif + '/view' : '' };
 }
 
@@ -55,7 +59,9 @@ function adminComptes(t, an) {
   });
   var lignes = toutes.filter(function (l) { return l.an === an || l.statut === 'a_verifier' || (l.justificatif && tk[l.justificatif]); });
   lignes.forEach(function (l) { delete l.an; });
-  return { an: an, ans: Object.keys(ans).map(Number).sort(function (x, y) { return y - x; }), lignes: lignes, categories: COMPTES_CATEGORIES, pieces: pieces, tickets: ticketsEtat_(), maintenant: maintenant };
+  var evts = {};
+  toutes.forEach(function (l) { if (l.evenement) evts[l.evenement] = Math.max(evts[l.evenement] || 0, l.date || 0); });
+  return { evenements: Object.keys(evts).sort(function (x, y) { return evts[y] - evts[x]; }).slice(0, 40), paiements: COMPTES_PAIEMENTS, canaux: COMPTES_CANAUX, an: an, ans: Object.keys(ans).map(Number).sort(function (x, y) { return y - x; }), lignes: lignes, categories: COMPTES_CATEGORIES, pieces: pieces, tickets: ticketsEtat_(), maintenant: maintenant };
 }
 
 /** Ajout ou modification d'une ligne (d.id absent = nouvelle ligne). Une ligne vérifiée passe « ok ». */
@@ -82,7 +88,15 @@ function adminCompteSave(t, d) {
   return withLock_(function () {
     var o = { sens: sens, date: jour, libelle: lib, categorie: cat, montant: m, pieceId: p ? p.id : '', pieceIds: ps.map(function (x) { return x.id; }).join(','),
       nb: ps.length + autres.length > 1 ? ps.length + autres.length : Math.max(1, Math.floor(Number(d.nb)) || 1), autres: autres.length ? autres : '',
-      acheteur: sens === 'recette' ? clean_(d.acheteur, 80) : '', note: clean_(d.note, 300), statut: 'ok', majLe: now_() };
+      acheteur: sens === 'recette' ? clean_(d.acheteur, 80) : '', note: clean_(d.note, 300), statut: 'ok', majLe: now_(),
+      paiement: sens === 'recette' ? choix_(d.paiement, COMPTES_PAIEMENTS) : '', canal: sens === 'recette' ? choix_(d.canal, COMPTES_CANAUX) : '',
+      evenement: sens === 'recette' ? clean_(d.evenement, 100) : '', prixPieces: '' };
+    // prix réellement payé pour chaque pièce cochée (remise commerciale) ; vide si ce sont les prix du site
+    if (ps.length && d.prixPieces && typeof d.prixPieces === 'object') {
+      var pp = {}, diff = false;
+      ps.forEach(function (x) { var v = montant_(d.prixPieces[x.id]); if (v >= 0) { pp[x.id] = v; if (v !== (Number(x.prix) || 0)) diff = true; } });
+      if (diff) o.prixPieces = pp;
+    }
     if (d.id) {
       var c = get_('Compta', String(d.id));
       if (!c) throw new Error('Ligne introuvable : recharge la page.');
@@ -152,4 +166,44 @@ function adminCompteRepartir(t, d) {
     });
     return 'Réparti en ' + parts.length + ' lignes.';
   });
+}
+
+/** Import d'un historique (préparé à partir du suivi Excel et de SumUp) : une ligne par élément.
+ *  Chaque ligne porte un importId : relancer l'import ne crée pas de doublon.
+ *  Pas d'appel depuis le web : l'import passe par IMPORT_HISTORIQUE (fichier ImportHistorique.js poussé
+ *  avec clasp, jamais dans le dépôt Git car il contient des noms de clients), lu par la tâche des 10 minutes. */
+function importCompta_(lignes) {
+  if (!Array.isArray(lignes) || !lignes.length) throw new Error('Fichier vide.');
+  if (lignes.length > 2000) throw new Error('Trop de lignes dans un seul fichier.');
+  return withLock_(function () {
+    var deja = {};
+    all_('Compta').forEach(function (c) { if (c.importId) deja[c.importId] = true; });
+    var n = 0, doublons = 0, refus = [];
+    lignes.forEach(function (d, i) {
+      var id = clean_(d && d.importId, 80);
+      if (!id) { refus.push(i + 1); return; }
+      if (deja[id]) { doublons++; return; }
+      var sens = d.sens === 'depense' ? 'depense' : 'recette';
+      var m = montant_(d.montant), jour = new Date(String(d.date) + 'T12:00:00');
+      if (!(m >= 0) || isNaN(jour.getTime()) || !clean_(d.libelle, 120)) { refus.push(i + 1); return; }
+      insert_('Compta', { id: newId_('cpt'), sens: sens, date: jour, libelle: clean_(d.libelle, 120),
+        categorie: COMPTES_CATEGORIES[sens].indexOf(d.categorie) >= 0 ? d.categorie : 'Autre', montant: m, pieceId: '', nb: Math.max(1, Math.floor(Number(d.nb)) || 1),
+        venteId: '', statut: d.statut === 'a_verifier' ? 'a_verifier' : 'ok', note: clean_(d.note, 300), acheteur: sens === 'recette' ? clean_(d.acheteur, 80) : '',
+        paiement: sens === 'recette' ? choix_(d.paiement, COMPTES_PAIEMENTS) : '', canal: sens === 'recette' ? choix_(d.canal, COMPTES_CANAUX) : '',
+        evenement: sens === 'recette' ? clean_(d.evenement, 100) : '', importId: id, creeLe: now_(), majLe: now_() });
+      deja[id] = true; n++;
+    });
+    return n + ' ligne' + (n > 1 ? 's' : '') + ' importée' + (n > 1 ? 's' : '') + (doublons ? ', ' + doublons + ' déjà présente' + (doublons > 1 ? 's' : '') : '') +
+      (refus.length ? ', ' + refus.length + ' refusée' + (refus.length > 1 ? 's' : '') + ' (lignes ' + refus.slice(0, 10).join(', ') + ')' : '') + '.';
+  });
+}
+
+function importHistoriqueEnAttente_() {
+  if (typeof IMPORT_HISTORIQUE === 'undefined' || !IMPORT_HISTORIQUE || !IMPORT_HISTORIQUE.id) return '';
+  if (prop_('IMPORT_HIST_FAIT') === IMPORT_HISTORIQUE.id) return '';
+  var m = importCompta_(IMPORT_HISTORIQUE.lignes);
+  setProp_('IMPORT_HIST_FAIT', IMPORT_HISTORIQUE.id);
+  setProp_('IMPORT_HIST_RESULTAT', IMPORT_HISTORIQUE.id + ' : ' + m);
+  console.log('Import historique ' + IMPORT_HISTORIQUE.id + ' : ' + m);
+  return m;
 }

@@ -63,6 +63,7 @@ function typeFromFolder_(name) {
 /** Déclencheur toutes les 10 minutes : détecte les dépôts et les ventes faites à la main. */
 function scanJob() {
   setProp_('LAST_SCAN', String(now_().getTime()));  // pour l'heure estimée affichée au back-office
+  try { importHistoriqueEnAttente_(); } catch (e) { console.warn('Import historique : ' + e); }
   withLock_(function () {
     var inbox = DriveApp.getFolderById(prop_('INBOX_ID'));
     var pieces = all_('Pieces');

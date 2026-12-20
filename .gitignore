@@ -18,3 +18,4 @@ dev/videos-test/
 site/p/
 # données personnelles (historique des ventes de Yara) : jamais dans le dépôt public
 prive/
+apps-script/ImportHistorique.js
