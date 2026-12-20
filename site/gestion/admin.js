@@ -929,7 +929,10 @@
       (ls.length ? '<table class="cpt-t"><thead><tr>' + th("date", "Date") + th("libelle", "Libellé") + th("categorie", "Catégorie") + th("statut", "Statut") + th("montant", "Montant", "num") + "</tr></thead>" + corps + '<tfoot><tr><td colspan="4">Total des lignes affichées</td><td class="num"><b class="' + (tot < 0 ? "neg" : "pos") + '">' + (tot < 0 ? "− " : "+ ") + eur(Math.abs(tot)) + "</b></td></tr></tfoot></table>"
         : '<p class="empty">Aucune ligne ne correspond.</p>') + "</section>";
   }
-  function infosLigne(l) { return [l.evenement || (l.canal && l.canal !== "Site" ? l.canal : ""), l.paiement ? l.paiement.toLowerCase() : "", l.acheteur ? "à " + l.acheteur : "", l.note].filter(Boolean).join(" · "); }
+  function infosLigne(l) {
+    var ev = l.evenement && norm(l.evenement).indexOf(norm(l.libelle)) === 0 ? "" : l.evenement, canal = l.canal && l.canal !== "Site" && norm(l.canal) !== norm(l.libelle) ? l.canal : "";
+    return [ev || (l.evenement ? "" : canal), l.paiement ? l.paiement.toLowerCase() : "", l.acheteur ? "à " + l.acheteur : "", l.note].filter(Boolean).join(" · ");
+  }
   // « À valider » : les ventes du site ensemble, puis un groupe par ticket photographié
   function groupesAVerifier(aver) {
     var ventes = aver.filter(function (l) { return l.sens === "recette"; }), parTicket = {}, ordre = [];
@@ -955,6 +958,17 @@
     });
     return g;
   }
+  var OK_ICI = {};
+  function validerIci(items) {
+    var avant = [];
+    items.forEach(function (x) {
+      var l = CPT.lignes.filter(function (y) { return y.id === x.id; })[0]; if (!l || l.statut !== "a_verifier") return;
+      avant.push({ l: l, statut: l.statut, montant: l.montant });
+      l.statut = "ok"; if (x.montant !== "") l.montant = num(x.montant); OK_ICI[l.id] = 1;
+    });
+    CPT.aVerifier = Math.max(0, CPT.aVerifier - avant.length);
+    return avant;
+  }
   function catCls(c) { return String(c || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, ""); }
   function eur(n) { return (Math.round(n * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + " €"; }
   function isoJour(t) { var d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -967,7 +981,8 @@
     var duAn = CPT.lignes.filter(function (l) { return l.date && new Date(l.date).getFullYear() === cptAn; });
     var som = function (ls, sens) { return ls.reduce(function (n, l) { return n + (l.sens === sens ? l.montant : 0); }, 0); };
     var rec = som(duAn, "recette"), dep = som(duAn, "depense");
-    var aver = CPT.lignes.filter(function (l) { return l.statut === "a_verifier"; }).sort(function (a, b) { return b.date - a.date; });
+    // les lignes validées pendant cette visite restent affichées (cochées) jusqu'au prochain chargement : on voit que c'est fait
+    var aver = CPT.lignes.filter(function (l) { return l.statut === "a_verifier" || OK_ICI[l.id]; }).sort(function (a, b) { return b.date - a.date; });
     // plusieurs années : le choix de l'année se met à côté du titre
     var anH = Object.keys(ans).length > 1 ? '<span class="h-an" role="group" aria-label="Année">' + Object.keys(ans).sort().reverse().map(function (a) { return '<button type="button" data-cptan="' + a + '" class="' + (Number(a) === cptAn ? "on" : "") + (Number(a) === cptAn && CPT.an !== cptAn ? " encours" : "") + '">' + a + "</button>"; }).join("") + "</span>" : "";
     if (CPT.an && CPT.an !== cptAn) return hello("Comptes" + anH, "Chargement de " + cptAn + "…");
@@ -978,7 +993,7 @@
       '<input type="file" id="f_ticket" accept="image/*" capture="environment" hidden><input type="file" id="f_ticket2" accept="image/*" hidden></div>' +
       '<div class="kpis cpt3"><div class="kpi"><span>Recettes<i class="an"> ' + cptAn + "</i></span><b>" + eur(rec) + '</b></div><div class="kpi"><span>Dépenses<i class="an"> ' + cptAn + '</i></span><b class="neg">' + eur(dep) + '</b></div><div class="kpi"><span>Solde</span><b class="' + (rec - dep < 0 ? "neg" : "") + '">' + eur(rec - dep) + '</b></div></div><div class="cpt-pile">';
     var tks = CPT.tickets || [];
-    if (aver.length || tks.length) h += '<section class="card"><div class="card-h"><h2>À valider<span class="sub">' + aver.length + " ligne" + (aver.length > 1 ? "s" : "") + "</span></h2></div>" +
+    if (aver.length || tks.length) h += '<section class="card"><div class="card-h"><h2>À valider<span class="sub">' + (function (n) { return n ? n + " ligne" + (n > 1 ? "s" : "") : "tout est validé"; })(aver.filter(function (l) { return l.statut === "a_verifier"; }).length) + "</span></h2></div>" +
       tks.map(function (k) {
         return k.statut === "attente" ? '<div class="cpt-v tkw"><div class="txt"><b>Ticket en cours de lecture…</b><span class="q">Envoyé à ' + heure(k.creeLe) + " : les dépenses arrivent ici dans une minute environ.</span></div></div>"
           : '<div class="cpt-v tke"><div class="txt"><b>Ticket illisible</b><span class="q">' + e(k.erreur) + ' · <a href="https://drive.google.com/file/d/' + e(k.fichierId) + '/view" target="_blank" rel="noopener">voir la photo</a></span></div><button type="button" class="b2" data-tkmain="' + e(k.id) + '">Saisir à la main</button></div>';
@@ -1526,16 +1541,18 @@
       var lbTk = tks.textContent; enCours(tks, "Suppression en cours…"); run("adminTicketSupprimer", [T, tks.dataset.tksuppr], function (m) { toast(m); chargerComptes(); }, function (er) { finCours(tks, lbTk); toast(er.message, true); });
       return;
     }
-    var cka = t.closest("[data-cptokall]");
-    if (cka) {
-      var ids = cka.dataset.cptokall.split(","), fait = 0; cka.disabled = true; cka.textContent = "…";
-      (function suivant() {
-        if (fait >= ids.length) { toast(ids.length + " lignes validées."); chargerComptes(); return; }
-        var id = ids[fait++]; run("adminCompteOk", [T, id, $("m_" + id) ? $("m_" + id).value : ""], suivant, function (er) { toast(er.message, true); chargerComptes(); });
-      })();
+    // « C'est bon » / « Tout est bon » : la ligne passe tout de suite en « validée » ; l'enregistrement suit en arrière-plan (retour arrière en cas d'erreur)
+    var cka = t.closest("[data-cptokall]"), ck = !cka && t.closest("[data-cptok]");
+    if (cka || ck) {
+      var ids = cka ? cka.dataset.cptokall.split(",") : [ck.dataset.cptok];
+      var items = ids.map(function (id) { return { id: id, montant: $("m_" + id) ? $("m_" + id).value : "" }; });
+      var avant = validerIci(items);
+      draw();
+      run(items.length > 1 ? "adminCompteOkPlusieurs" : "adminCompteOk", items.length > 1 ? [T, items] : [T, items[0].id, items[0].montant],
+        function (m) { toast(items.length > 1 ? m : m === "Validé." ? "Validé et enregistré." : m); drawNav(); },
+        function (er) { avant.forEach(function (a) { a.l.statut = a.statut; a.l.montant = a.montant; delete OK_ICI[a.l.id]; }); CPT.aVerifier += avant.length; draw(); toast("Pas enregistré : " + er.message, true); });
       return;
     }
-    var ck = t.closest("[data-cptok]"); if (ck) { ck.disabled = true; run("adminCompteOk", [T, ck.dataset.cptok, $("m_" + ck.dataset.cptok).value], function (m) { toast(m); chargerComptes(); }, function (er) { ck.disabled = false; toast(er.message, true); }); return; }
     var cd = t.closest("[data-cptdel]");
     if (cd) { if (!cd.classList.contains("sure")) { cd.classList.add("sure"); cd.textContent = "Confirmer la suppression"; return; } enCours(cd, "Suppression en cours…"); run("adminCompteDelete", [T, cd.dataset.cptdel], function (m) { toast(m); closePanel(); chargerComptes(); }, function (er) { finCours(cd, "Confirmer la suppression"); toast(er.message, true); }); return; }
     if (t.closest("[data-fournee]")) { if (FN) openPanel(panneauFournee()); return; }

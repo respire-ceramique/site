@@ -112,6 +112,22 @@ function adminCompteSave(t, d) {
 }
 
 /** « C'est bon » sur une recette du site à vérifier, avec le montant éventuellement ajusté. */
+/** « Tout est bon » : plusieurs lignes validées en un seul appel (au lieu d'un aller-retour par ligne). */
+function adminCompteOkPlusieurs(t, items) {
+  checkAdmin_(t);
+  if (!Array.isArray(items) || !items.length) throw new Error('Rien à valider.');
+  return withLock_(function () {
+    var n = 0;
+    items.slice(0, 500).forEach(function (x) {
+      var c = get_('Compta', String(x && x.id)); if (!c) return;
+      var m = x.montant == null || x.montant === '' ? Number(c.montant) : montant_(x.montant);
+      if (!(m >= 0)) return;
+      update_('Compta', c, { montant: m, statut: 'ok', majLe: now_() }); n++;
+    });
+    return n + ' ligne' + (n > 1 ? 's validées.' : ' validée.');
+  });
+}
+
 function adminCompteOk(t, id, montant) {
   checkAdmin_(t);
   return withLock_(function () {
@@ -206,4 +222,24 @@ function importHistoriqueEnAttente_() {
   setProp_('IMPORT_HIST_RESULTAT', IMPORT_HISTORIQUE.id + ' : ' + m);
   console.log('Import historique ' + IMPORT_HISTORIQUE.id + ' : ' + m);
   return m;
+}
+
+/** Libellé lisible d'un encaissement SumUp sans détail : l'événement (sans sa date), sinon le canal. */
+function libelleEncaissement_(evenement, canal) {
+  var ev = String(evenement || '').replace(/,\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*$/, '').trim();
+  return ev || (canal === 'Vente privée' ? 'Vente privée' : 'Vente');
+}
+/** Une fois : les lignes importées « Paiement carte » prennent le nom de leur événement (demande de Cyril, 20/12/2026). */
+function migrerLibellesHistorique_() {
+  if (prop_('MIGR_LIBELLES_HIST')) return;
+  var n = withLock_(function () {
+    var k = 0;
+    all_('Compta').forEach(function (c) {
+      if (String(c.importId || '').indexOf('hist:') === 0 && c.libelle === 'Paiement carte') {
+        update_('Compta', c, { libelle: libelleEncaissement_(c.evenement, c.canal), majLe: now_() }); k++;
+      }
+    });
+    return k;
+  });
+  setProp_('MIGR_LIBELLES_HIST', String(n));
 }
