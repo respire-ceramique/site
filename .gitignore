@@ -16,3 +16,5 @@ dev/photos-reelles/
 dev/videos-test/
 # pages des pièces : générées à la publication (pipeline/pages.py)
 site/p/
+# données personnelles (historique des ventes de Yara) : jamais dans le dépôt public
+prive/
